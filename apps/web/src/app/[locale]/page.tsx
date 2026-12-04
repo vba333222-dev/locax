@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ViewTransition } from "react";
 import { Calculator } from "@/components/calculator/Calculator";
 import { ExitBoards } from "@/components/calculator/ExitBoards";
@@ -101,6 +102,9 @@ export default async function Home({ params }: LocaleParams) {
                 <p data-reveal="fade" className="mt-6 max-w-sm text-pretty text-lg text-mist-200">
                   {faqPage.intro}
                 </p>
+                <Link href={localeHref(locale, "/guide")} className="draw-link mt-4 inline-flex min-h-11 items-center font-medium text-ember-300">
+                  {dict.calc.guideLink}
+                </Link>
               </div>
               <FaqList items={faq} />
             </Container>

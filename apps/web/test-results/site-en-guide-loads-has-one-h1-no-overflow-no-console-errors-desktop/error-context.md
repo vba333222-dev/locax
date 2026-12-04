@@ -40,137 +40,138 @@ Error: expect(received).toEqual(expected) // deep equality
           - link "How It Works" [ref=e19] [cursor=pointer]:
             - /url: /en#route
         - listitem [ref=e21]:
-          - link "Locations" [ref=e22] [cursor=pointer]:
-            - /url: /en#exits
-        - listitem [ref=e24]:
-          - link "FAQ" [ref=e25] [cursor=pointer]:
-            - /url: /en#faq
-      - generic [ref=e27]:
-        - generic [ref=e28]:
-          - link "English" [ref=e29] [cursor=pointer]:
+          - link "Guide" [ref=e22] [cursor=pointer]:
             - /url: /en/guide
-            - generic [ref=e31]: EN
-          - link "Русский" [ref=e32] [cursor=pointer]:
+        - listitem [ref=e25]:
+          - link "Track order" [ref=e26] [cursor=pointer]:
+            - /url: /en/track
+        - listitem [ref=e28]:
+          - link "FAQ" [ref=e29] [cursor=pointer]:
+            - /url: /en#faq
+      - generic [ref=e31]:
+        - generic [ref=e32]:
+          - link "English" [ref=e33] [cursor=pointer]:
+            - /url: /en/guide
+            - generic [ref=e35]: EN
+          - link "Русский" [ref=e36] [cursor=pointer]:
             - /url: /ru/guide
-            - generic [ref=e33]: RU
-          - link "中文" [ref=e34] [cursor=pointer]:
+            - generic [ref=e37]: RU
+          - link "中文" [ref=e38] [cursor=pointer]:
             - /url: /zh/guide
-            - generic [ref=e35]: 中
-          - link "日本語" [ref=e36] [cursor=pointer]:
+            - generic [ref=e39]: 中
+          - link "日本語" [ref=e40] [cursor=pointer]:
             - /url: /ja/guide
-            - generic [ref=e37]: 日
-        - link "Try Calculator" [ref=e39] [cursor=pointer]:
+            - generic [ref=e41]: 日
+        - link "Try Calculator" [ref=e43] [cursor=pointer]:
           - /url: /en#calculator
-  - main [ref=e42]:
-    - generic [ref=e43]:
-      - generic [ref=e45]:
-        - paragraph [ref=e46]: 5 minute read
-        - heading "Your first exchange , step by step" [level=1] [ref=e47]:
-          - generic [ref=e48]: Your
-          - generic [ref=e50]: first
-          - generic [ref=e52]: exchange
-          - generic [ref=e54]: ","
-          - generic [ref=e56]: step
-          - generic [ref=e58]: by
-          - generic [ref=e60]: step
-        - paragraph [ref=e62]: Never sent USDT before? This takes five minutes and covers the two mistakes that can't be undone.
-      - generic [ref=e64]:
-        - navigation "Contents" [ref=e65]:
-          - paragraph [ref=e66]: Contents
-          - list [ref=e69]:
-            - listitem [ref=e70]:
-              - link "01 What you need" [ref=e71] [cursor=pointer]:
+  - main [ref=e46]:
+    - generic [ref=e47]:
+      - generic [ref=e49]:
+        - paragraph [ref=e50]: 5 minute read
+        - heading "Your first exchange, step by step" [level=1] [ref=e51]:
+          - generic [ref=e52]: Your
+          - generic [ref=e54]: first
+          - generic [ref=e56]: exchange,
+          - generic [ref=e58]: step
+          - generic [ref=e60]: by
+          - generic [ref=e62]: step
+        - paragraph [ref=e64]: Never sent USDT before? This takes five minutes and covers the two mistakes that can't be undone.
+      - generic [ref=e66]:
+        - navigation "Contents" [ref=e67]:
+          - paragraph [ref=e68]: Contents
+          - list [ref=e71]:
+            - listitem [ref=e72]:
+              - link "01 What you need" [ref=e73] [cursor=pointer]:
                 - /url: "#need"
-                - generic [ref=e73]: "01"
-                - generic [ref=e74]: What you need
-            - listitem [ref=e75]:
-              - link "02 USDT travels on a network" [ref=e76] [cursor=pointer]:
+                - generic [ref=e75]: "01"
+                - generic [ref=e76]: What you need
+            - listitem [ref=e77]:
+              - link "02 USDT travels on a network" [ref=e78] [cursor=pointer]:
                 - /url: "#networks"
-                - generic [ref=e77]: "02"
-                - generic [ref=e78]: USDT travels on a network
-            - listitem [ref=e79]:
-              - link "03 Check the address, every time" [ref=e80] [cursor=pointer]:
+                - generic [ref=e79]: "02"
+                - generic [ref=e80]: USDT travels on a network
+            - listitem [ref=e81]:
+              - link "03 Check the address, every time" [ref=e82] [cursor=pointer]:
                 - /url: "#address"
-                - generic [ref=e81]: "03"
-                - generic [ref=e82]: Check the address, every time
-            - listitem [ref=e83]:
-              - link "04 Send the amount shown" [ref=e84] [cursor=pointer]:
+                - generic [ref=e83]: "03"
+                - generic [ref=e84]: Check the address, every time
+            - listitem [ref=e85]:
+              - link "04 Send the amount shown" [ref=e86] [cursor=pointer]:
                 - /url: "#amount"
-                - generic [ref=e85]: "04"
-                - generic [ref=e86]: Send the amount shown
-            - listitem [ref=e87]:
-              - link "05 What happens next" [ref=e88] [cursor=pointer]:
+                - generic [ref=e87]: "04"
+                - generic [ref=e88]: Send the amount shown
+            - listitem [ref=e89]:
+              - link "05 What happens next" [ref=e90] [cursor=pointer]:
                 - /url: "#after"
-                - generic [ref=e89]: "05"
-                - generic [ref=e90]: What happens next
-            - listitem [ref=e91]:
-              - link "06 Stay safe" [ref=e92] [cursor=pointer]:
+                - generic [ref=e91]: "05"
+                - generic [ref=e92]: What happens next
+            - listitem [ref=e93]:
+              - link "06 Stay safe" [ref=e94] [cursor=pointer]:
                 - /url: "#safety"
-                - generic [ref=e93]: "06"
-                - generic [ref=e94]: Stay safe
-        - generic [ref=e95]:
-          - region "What you need" [ref=e96]:
-            - paragraph [aria-hidden] [ref=e97]: "01"
-            - heading "What you need" [level=2] [ref=e98]:
-              - generic [ref=e99]: What
-              - generic [ref=e101]: you
-              - generic [ref=e103]: need
-            - list [ref=e106]:
-              - listitem [ref=e107]:
-                - heading "A wallet with USDT" [level=3] [ref=e112]
-                - paragraph [ref=e113]: Any wallet or exchange app that can send USDT, such as Trust Wallet, Binance or OKX.
-              - listitem [ref=e114]:
-                - heading "About ten minutes" [level=3] [ref=e119]
-                - paragraph [ref=e120]: Checking the quote, sending, and a few minutes for the network to confirm.
-              - listitem [ref=e121]:
-                - heading "Where you're staying" [level=3] [ref=e126]
-                - paragraph [ref=e127]: For cash, an address in Kuta or Denpasar. For a bank or e-wallet, the account details.
-          - region "USDT travels on a network" [ref=e128]:
-            - paragraph [aria-hidden] [ref=e129]: "02"
-            - heading "USDT travels on a network" [level=2] [ref=e130]:
-              - generic [ref=e131]: USDT
-              - generic [ref=e133]: travels
-              - generic [ref=e135]: "on"
-              - generic [ref=e137]: a
-              - generic [ref=e139]: network
-            - generic [ref=e141]:
-              - paragraph [ref=e142]: "The same USDT can move on different networks, like the same parcel on different roads. Your wallet and the LocaX address must be on the same road. Try it:"
-              - generic [ref=e143]:
-                - generic [ref=e144]:
-                  - generic [ref=e145]:
-                    - paragraph [ref=e146]: Your wallet sends on
-                    - radiogroup "Your wallet sends on" [ref=e147]:
-                      - radio "TRON (TRC-20)" [checked] [ref=e148]:
+                - generic [ref=e95]: "06"
+                - generic [ref=e96]: Stay safe
+        - generic [ref=e97]:
+          - region "What you need" [ref=e98]:
+            - paragraph [aria-hidden] [ref=e99]: "01"
+            - heading "What you need" [level=2] [ref=e100]:
+              - generic [ref=e101]: What
+              - generic [ref=e103]: you
+              - generic [ref=e105]: need
+            - list [ref=e108]:
+              - listitem [ref=e109]:
+                - heading "A wallet with USDT" [level=3] [ref=e114]
+                - paragraph [ref=e115]: Any wallet or exchange app that can send USDT, such as Trust Wallet, Binance or OKX.
+              - listitem [ref=e116]:
+                - heading "About ten minutes" [level=3] [ref=e121]
+                - paragraph [ref=e122]: Checking the quote, sending, and a few minutes for the network to confirm.
+              - listitem [ref=e123]:
+                - heading "Where you're staying" [level=3] [ref=e128]
+                - paragraph [ref=e129]: For cash, an address in Kuta or Denpasar. For a bank or e-wallet, the account details.
+          - region "USDT travels on a network" [ref=e130]:
+            - paragraph [aria-hidden] [ref=e131]: "02"
+            - heading "USDT travels on a network" [level=2] [ref=e132]:
+              - generic [ref=e133]: USDT
+              - generic [ref=e135]: travels
+              - generic [ref=e137]: "on"
+              - generic [ref=e139]: a
+              - generic [ref=e141]: network
+            - generic [ref=e143]:
+              - paragraph [ref=e144]: "The same USDT can move on different networks, like the same parcel on different roads. Your wallet and the LocaX address must be on the same road. Try it:"
+              - generic [ref=e145]:
+                - generic [ref=e146]:
+                  - generic [ref=e147]:
+                    - paragraph [ref=e148]: Your wallet sends on
+                    - radiogroup "Your wallet sends on" [ref=e149]:
+                      - radio "TRON (TRC-20)" [checked] [ref=e150]:
                         - text: TRON
-                        - generic [ref=e150]: (TRC-20)
-                      - radio "BNB Smart Chain (BEP-20)" [ref=e151]:
+                        - generic [ref=e152]: (TRC-20)
+                      - radio "BNB Smart Chain (BEP-20)" [ref=e153]:
                         - text: BNB Smart Chain
-                        - generic [ref=e152]: (BEP-20)
-                      - radio "Ethereum (ERC-20)" [ref=e153]:
+                        - generic [ref=e154]: (BEP-20)
+                      - radio "Ethereum (ERC-20)" [ref=e155]:
                         - text: Ethereum
-                        - generic [ref=e154]: (ERC-20)
-                  - generic [ref=e155]:
-                    - paragraph [ref=e156]: The LocaX address is on
-                    - radiogroup "The LocaX address is on" [ref=e157]:
-                      - radio "TRON (TRC-20)" [checked] [ref=e158]:
+                        - generic [ref=e156]: (ERC-20)
+                  - generic [ref=e157]:
+                    - paragraph [ref=e158]: The LocaX address is on
+                    - radiogroup "The LocaX address is on" [ref=e159]:
+                      - radio "TRON (TRC-20)" [checked] [ref=e160]:
                         - text: TRON
-                        - generic [ref=e160]: (TRC-20)
-                      - radio "BNB Smart Chain (BEP-20)" [ref=e161]:
+                        - generic [ref=e162]: (TRC-20)
+                      - radio "BNB Smart Chain (BEP-20)" [ref=e163]:
                         - text: BNB Smart Chain
-                        - generic [ref=e162]: (BEP-20)
-                - generic [aria-hidden] [ref=e163]:
-                  - generic [ref=e164]: W
-                  - generic [ref=e166]: LX
-                - status [ref=e167]:
-                  - generic [ref=e171]: Same network. Your USDT arrives.
-                - paragraph [ref=e172]: Your order page shows the network next to the address. Pick exactly that one in your wallet.
-          - region "Check the address, every time" [ref=e173]:
-            - paragraph [aria-hidden] [ref=e174]: "03"
-            - heading "Check the address , every time" [level=2] [ref=e175]:
-              - generic [ref=e176]: Check
-              - generic [ref=e178]: the
-              - generic [ref=e180]: address
-              - generic [ref=e182]: ","
+                        - generic [ref=e164]: (BEP-20)
+                - generic [aria-hidden] [ref=e165]:
+                  - generic [ref=e166]: W
+                  - generic [ref=e168]: LX
+                - status [ref=e169]:
+                  - generic [ref=e173]: Same network. Your USDT arrives.
+                - paragraph [ref=e174]: Your order page shows the network next to the address. Pick exactly that one in your wallet.
+          - region "Check the address, every time" [ref=e175]:
+            - paragraph [aria-hidden] [ref=e176]: "03"
+            - heading "Check the address, every time" [level=2] [ref=e177]:
+              - generic [ref=e178]: Check
+              - generic [ref=e180]: the
+              - generic [ref=e182]: address,
               - generic [ref=e184]: every
               - generic [ref=e186]: time
             - generic [ref=e188]:
@@ -236,44 +237,52 @@ Error: expect(received).toEqual(expected) // deep equality
                 - heading "Only your own order page" [level=3] [ref=e276]
                 - paragraph [ref=e277]: Send only to the address shown on the order you created, on this website.
       - generic [ref=e279]:
-        - heading "Ready ? See what you'll receive" [level=2] [ref=e280]:
-          - generic [ref=e281]: Ready
-          - generic [ref=e283]: "?"
-          - generic [ref=e285]: See
-          - generic [ref=e287]: what
-          - generic [ref=e289]: you'll
-          - generic [ref=e291]: receive
-        - paragraph [ref=e293]: The calculator shows every fee before you commit to anything.
-        - generic [ref=e294]:
-          - link "Try Calculator" [ref=e296] [cursor=pointer]:
+        - heading "Ready? See what you'll receive" [level=2] [ref=e280]:
+          - generic [ref=e281]: Ready?
+          - generic [ref=e283]: See
+          - generic [ref=e285]: what
+          - generic [ref=e287]: you'll
+          - generic [ref=e289]: receive
+        - paragraph [ref=e291]: The calculator shows every fee before you commit to anything.
+        - generic [ref=e292]:
+          - link "Try Calculator" [ref=e294] [cursor=pointer]:
             - /url: /en#calculator
-          - link "Track order" [ref=e297] [cursor=pointer]:
+          - link "Track order" [ref=e295] [cursor=pointer]:
             - /url: /en/track
-  - contentinfo [ref=e298]:
-    - generic [ref=e300]:
-      - paragraph [ref=e301]: USDT to Rupiah for travelers in Indonesia.
-      - navigation "Legal" [ref=e302]:
-        - heading "Legal" [level=2] [ref=e303]
-        - list [ref=e304]:
+  - contentinfo [ref=e296]:
+    - generic [ref=e298]:
+      - paragraph [ref=e299]: USDT to Rupiah for travelers in Indonesia.
+      - navigation "Explore" [ref=e300]:
+        - heading "Explore" [level=2] [ref=e301]
+        - list [ref=e302]:
+          - listitem [ref=e303]:
+            - link "Guide" [ref=e304] [cursor=pointer]:
+              - /url: /en/guide
           - listitem [ref=e305]:
-            - link "Terms of Service" [ref=e306] [cursor=pointer]:
+            - link "Track order" [ref=e306] [cursor=pointer]:
+              - /url: /en/track
+      - navigation "Legal" [ref=e307]:
+        - heading "Legal" [level=2] [ref=e308]
+        - list [ref=e309]:
+          - listitem [ref=e310]:
+            - link "Terms of Service" [ref=e311] [cursor=pointer]:
               - /url: /en/terms
-          - listitem [ref=e307]:
-            - link "Privacy Policy" [ref=e308] [cursor=pointer]:
+          - listitem [ref=e312]:
+            - link "Privacy Policy" [ref=e313] [cursor=pointer]:
               - /url: /en/privacy
-          - listitem [ref=e309]:
-            - link "Risk Disclosure" [ref=e310] [cursor=pointer]:
+          - listitem [ref=e314]:
+            - link "Risk Disclosure" [ref=e315] [cursor=pointer]:
               - /url: /en/risk-disclosure
-    - generic [ref=e311]:
-      - paragraph [ref=e312]: LocaX is in development and is not yet accepting orders. Crypto assets are volatile and carry risk. Nothing on this site is financial advice.
-      - paragraph [ref=e313]: © 2026 LocaX. All rights reserved.
-    - generic [aria-hidden] [ref=e314]:
-      - generic [ref=e315]: L
-      - generic [ref=e317]: o
-      - generic [ref=e319]: c
-      - generic [ref=e321]: a
-      - generic [ref=e323]: X
-  - button "Open Next.js Dev Tools" [ref=e330] [cursor=pointer]
+    - generic [ref=e316]:
+      - paragraph [ref=e317]: LocaX is in development and is not yet accepting orders. Crypto assets are volatile and carry risk. Nothing on this site is financial advice.
+      - paragraph [ref=e318]: © 2026 LocaX. All rights reserved.
+    - generic [aria-hidden] [ref=e319]:
+      - generic [ref=e320]: L
+      - generic [ref=e322]: o
+      - generic [ref=e324]: c
+      - generic [ref=e326]: a
+      - generic [ref=e328]: X
+  - button "Open Next.js Dev Tools" [ref=e335] [cursor=pointer]
 ```
 
 # Test source

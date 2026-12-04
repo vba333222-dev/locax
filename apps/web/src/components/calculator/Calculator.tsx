@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { ArrowUpLeft, ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { flow } from "@/components/motion/flow";
 import { spring } from "@/components/motion/tokens";
@@ -12,6 +13,7 @@ import { FeeBar } from "./FeeBar";
 import { RollingNumber } from "./RollingNumber";
 import { radioArrows, useQuote } from "./QuoteProvider";
 import { fmt, formatDecimal, formatIdr } from "@/i18n";
+import { localeHref } from "@/i18n/config";
 import { payoutMethodIds } from "@/lib/demo-config";
 
 const badgeClass = {
@@ -157,15 +159,20 @@ export function Calculator() {
         </div>
 
         <div className="grid gap-5 @lg:grid-cols-2 @lg:gap-4">
-          {!noNetworks && (
-            <Select label={c.network} hint={c.networkHelp} value={s.network?.id ?? ""} onChange={(e) => s.setNetworkId(e.target.value)}>
-              {s.networks.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.label} ({n.standard})
-                </option>
-              ))}
-            </Select>
-          )}
+          <div>
+            {!noNetworks && (
+              <Select label={c.network} hint={c.networkHelp} value={s.network?.id ?? ""} onChange={(e) => s.setNetworkId(e.target.value)}>
+                {s.networks.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.label} ({n.standard})
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Link href={localeHref(locale, "/guide")} className="draw-link mt-2 inline-flex min-h-11 items-center text-sm font-medium text-ember-300">
+              {c.guideLink}
+            </Link>
+          </div>
 
           <div>
             <p id="method-label" className="mb-2 text-sm font-medium text-mist-200">{c.payout}</p>

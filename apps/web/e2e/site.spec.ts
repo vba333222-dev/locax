@@ -147,7 +147,8 @@ test("mobile menu opens, traps nothing behind it, closes with Escape", async ({ 
   await page.getByRole("button", { name: "Open menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("link", { name: "Locations" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Guide" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Track order" })).toBeVisible();
   // "visible" is not enough: the menu once rendered clipped to the 64px header
   expect((await menu.boundingBox())!.height).toBe(page.viewportSize()!.height);
   await page.keyboard.press("Escape");
@@ -305,4 +306,19 @@ test.describe("beginner guide", () => {
     const select = await check.getByTestId("example-address").first().evaluate((el) => getComputedStyle(el).userSelect);
     expect(select).toBe("none");
   });
+});
+
+test("guide and track are reachable from the footer and the sitemap", async ({ page, request }) => {
+  await page.goto("/en/terms");
+  const footer = page.locator("footer");
+  await expect(footer.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/en/guide");
+  await expect(footer.getByRole("link", { name: "Track order" })).toHaveAttribute("href", "/en/track");
+  const xml = await (await request.get("/sitemap.xml")).text();
+  expect(xml).toContain("/en/guide");
+  expect(xml).toContain("/ja/track");
+});
+
+test("the calculator links first-timers to the guide", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.getByRole("region", { name: "Exchange calculator" }).getByRole("link", { name: /Read the 5-minute guide/ })).toHaveAttribute("href", "/en/guide");
 });

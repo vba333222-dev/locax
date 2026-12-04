@@ -194,6 +194,10 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }
             {method === "cash" && row(f.area, areaName)}
           </dl>
           <p className="mt-5 text-pretty text-sm text-mist-300">{f.lockNote}</p>
+          {/* a new tab: the form, its quote and what was typed stay put */}
+          <a href={localeHref(locale, "/guide#networks")} target="_blank" rel="noopener" className="draw-link mt-3 inline-flex min-h-11 items-center text-sm font-medium text-ember-300">
+            {dict.calc.guideLink}
+          </a>
         </div>
       </ViewTransition>
 

@@ -13,12 +13,20 @@ import { spring } from "@/components/motion/tokens";
 import { localeHref, switchLocalePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
-// One page: the links are its sections, addressed by hash so they also work from the legal pages.
-const sections = [
-  { hash: "#route", key: "howItWorks" },
-  { hash: "#exits", key: "locations" },
-  { hash: "#faq", key: "faq" },
+// Home sections by hash (so they also work from other pages) and the two companion pages by route.
+const links = [
+  { href: "#route", key: "howItWorks" },
+  { href: "/guide", key: "guide" },
+  { href: "/track", key: "track" },
+  { href: "#faq", key: "faq" },
 ] as const;
+const sections = links.filter((l) => l.href.startsWith("#"));
+const linkHref = (home: string, locale: Locale, href: string) => (href.startsWith("#") ? `${home}${href}` : localeHref(locale, href));
+
+/** Hash links stay plain anchors (smooth scroll handles them); routes use Link, so the page transition runs. */
+function NavLink({ href, ...rest }: React.ComponentProps<"a"> & { href: string }) {
+  return href.includes("#") ? <a href={href} {...rest} /> : <Link href={href} {...rest} />;
+}
 
 const languages = [
   { id: "en", label: "EN", name: "English" },
@@ -55,7 +63,7 @@ function LanguageSwitch({ locale, pathname, group }: { locale: Locale; pathname:
 function useActiveSection(pathname: string) {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
-    const els = sections.map((s) => document.querySelector(s.hash)).filter((e): e is Element => e !== null);
+    const els = sections.map((s) => document.querySelector(s.href)).filter((e): e is Element => e !== null);
     if (els.length === 0) return setActive(null);
     const io = new IntersectionObserver(
       (entries) => {
@@ -97,6 +105,8 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
   const [hidden, setHidden] = useState(false);
   const pathname = usePathname() ?? localeHref(locale);
   const active = useActiveSection(pathname);
+  // a companion page lights its own link; on home the section under the middle of the screen does
+  const current = links.find((l) => !l.href.startsWith("#") && pathname === localeHref(locale, l.href))?.href ?? active;
   const closeRef = useRef<HTMLButtonElement>(null);
   const home = localeHref(locale);
 
@@ -144,18 +154,21 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
             </Link>
 
             <ul className="relative hidden items-center gap-1 lg:flex">
-              {sections.map((l) => (
-                <li key={l.hash}>
-                  <a
-                    href={`${home}${l.hash}`}
-                    aria-current={active === l.hash ? "location" : undefined}
-                    className={clsx("relative inline-flex h-10 items-center rounded-full px-4 text-[0.9375rem] font-medium transition-colors duration-200", active === l.hash ? "text-mist-50" : "text-mist-200 hover:text-mist-50")}
+              {links.map((l) => {
+                const on = current === l.href;
+                return (
+                <li key={l.href}>
+                  <NavLink
+                    href={linkHref(home, locale, l.href)}
+                    aria-current={on ? (l.href.startsWith("#") ? "location" : "page") : undefined}
+                    className={clsx("relative inline-flex h-10 items-center rounded-full px-4 text-[0.9375rem] font-medium transition-colors duration-200", on ? "text-mist-50" : "text-mist-200 hover:text-mist-50")}
                   >
-                    {active === l.hash && <motion.span layoutId="nav-active" transition={spring} className="absolute inset-0 rounded-full bg-mist-50/10" />}
+                    {on && <motion.span layoutId="nav-active" transition={spring} className="absolute inset-0 rounded-full bg-mist-50/10" />}
                     <span className="relative">{dict[l.key]}</span>
-                  </a>
+                  </NavLink>
                 </li>
-              ))}
+                );
+              })}
             </ul>
 
             <div className="relative hidden items-center gap-3 lg:flex">
@@ -192,17 +205,17 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
         </div>
 
         <ul className="mt-10 flex flex-col">
-          {sections.map((l, i) => (
-            <li key={l.hash} className="overflow-clip border-b border-mist-50/10">
-              <a
-                href={`${home}${l.hash}`}
+          {links.map((l, i) => (
+            <li key={l.href} className="overflow-clip border-b border-mist-50/10">
+              <NavLink
+                href={linkHref(home, locale, l.href)}
                 onClick={closeMenu}
                 style={{ "--i": i } as React.CSSProperties}
                 className="menu-link flex min-h-20 items-baseline gap-4 py-4 font-dusk-display text-[2.5rem] font-semibold leading-none tracking-[-0.03em]"
               >
                 <span aria-hidden className="w-8 shrink-0 font-dusk-sans text-sm font-medium tabular-nums tracking-normal text-mist-300">0{i + 1}</span>
                 {dict[l.key]}
-              </a>
+              </NavLink>
             </li>
           ))}
         </ul>
