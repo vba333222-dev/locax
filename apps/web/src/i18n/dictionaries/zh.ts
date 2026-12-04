@@ -7,6 +7,8 @@ export const zh: Dictionary = {
     description: "将 USDT 兑换为印尼盾，费用透明。专为巴厘岛旅客打造。",
   },
   nav: {
+    guide: "新手指南",
+    track: "查询订单",
     tryCalculator: "试用计算器",
     howItWorks: "使用流程",
     locations: "服务区域",
@@ -32,6 +34,9 @@ export const zh: Dictionary = {
     sub: "为旅客提供透明的 USDT 兑印尼盾服务，在巴厘岛部分区域可将现金送到您的住处。",
   },
   calc: {
+    guideLink: "第一次用 USDT？5 分钟读懂",
+    stickyContinue: "继续",
+    stickySee: "查看汇率",
     continuePreview: "查看后续步骤",
     previewNote: "尚未开放下单，当前数字仅供预览。",
     title: "兑换计算器",
@@ -218,6 +223,7 @@ export const zh: Dictionary = {
     },
   },
   footer: {
+    explore: "浏览",
     credits: "图片来源",
     disclaimerOpen: "加密资产价格波动大，存在风险。本网站内容不构成任何财务建议。",
     tagline: "为印尼旅客提供 USDT 兑印尼盾服务。",
@@ -301,5 +307,85 @@ export const zh: Dictionary = {
     another: "查询其他订单",
     ctaTitle: "还没下单？",
     ctaText: "先看看您能收到多少，所有费用一目了然。",
+  },
+  guide: {
+    "metaTitle": "新手指南：第一次把 USDT 换成印尼盾",
+    "metaText": "需要准备什么、网络是什么、如何核对地址，以及发送之后会发生什么。五分钟，说人话。",
+    "title": "第一次兑换，一步一步来",
+    "intro": "从没发送过 USDT？五分钟读完，了解两个无法挽回的错误。",
+    "readTime": "约 5 分钟",
+    "contents": "目录",
+    "progress": "阅读进度",
+    "need": {
+      "title": "需要准备",
+      "items": [
+        {
+          "title": "有 USDT 的钱包",
+          "text": "任何能发送 USDT 的钱包或交易所 App，例如 Trust Wallet、币安或 OKX。"
+        },
+        {
+          "title": "大约十分钟",
+          "text": "确认报价、发送，再等几分钟网络确认。"
+        },
+        {
+          "title": "您的住处",
+          "text": "现金需要库塔或登巴萨的地址；银行或电子钱包需要账户信息。"
+        }
+      ]
+    },
+    "networks": {
+      "title": "USDT 在网络上传输",
+      "text": "同样的 USDT 可以走不同的网络，就像包裹走不同的路。您的钱包和 LocaX 地址必须在同一条路上。试试看：",
+      "wallet": "您的钱包发送网络",
+      "address": "LocaX 地址所在网络",
+      "match": "网络相同，USDT 会到账。",
+      "mismatch": "网络不同，这样发送的资金可能永久丢失。",
+      "tip": "订单页面在地址旁标明了网络。在钱包里选择完全相同的那个。"
+    },
+    "address": {
+      "title": "每次都核对地址",
+      "text": "有些恶意软件会把您复制的地址换成相似的地址。发送前请核对开头、中间和结尾。",
+      "onOrder": "订单页面上的地址",
+      "pasted": "您粘贴的地址",
+      "compare": "对比",
+      "again": "再对比一次",
+      "found": "中间有一个字符不同。请始终核对完整地址，或使用订单页面上的复制按钮。",
+      "example": "示例，请勿转账"
+    },
+    "amount": {
+      "title": "发送显示的金额",
+      "text": "在计时结束前，准确发送订单要求的 USDT 数量。",
+      "fee": "钱包会另外加收网络手续费，由您支付给网络。",
+      "hold": "报价只在限定时间内有效。超时后请新建订单，不要再发送。"
+    },
+    "after": {
+      "title": "接下来",
+      "text": "每笔存款都由人工核对，然后付款。不会发邮件或消息：订单页面会自动更新。",
+      "steps": [
+        "我们看到您的存款",
+        "核对存款和您的信息",
+        "支付印尼盾"
+      ],
+      "track": "查询订单"
+    },
+    "safety": {
+      "title": "注意安全",
+      "items": [
+        {
+          "title": "我们不会主动联系您",
+          "text": "LocaX 不会有人主动发给您新地址或更优惠的价格。"
+        },
+        {
+          "title": "绝不透露助记词",
+          "text": "给您付印尼盾不需要它。任何索要的人都想拿走您的钱。"
+        },
+        {
+          "title": "只认您自己的订单页面",
+          "text": "只向您在本网站创建的订单上显示的地址发送。"
+        }
+      ]
+    },
+    "ctaTitle": "准备好了？看看能收到多少",
+    "ctaText": "计算器在您做出任何决定之前列出所有费用。"
   },
 };

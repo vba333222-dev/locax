@@ -276,3 +276,33 @@ test.describe("track order", () => {
     await expect(list.getByText("Orders you create on this device will appear here.")).toBeVisible();
   });
 });
+
+test.describe("beginner guide", () => {
+  test("has six chapters and a contents rail", async ({ page }) => {
+    await page.goto("/en/guide");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first exchange, step by step");
+    for (const id of ["need", "networks", "address", "amount", "after", "safety"]) await expect(page.locator(`section#${id}`)).toHaveCount(1);
+  });
+
+  test("the network matcher works by keyboard and announces the result", async ({ page }) => {
+    await page.goto("/en/guide");
+    const matcher = page.getByTestId("network-matcher");
+    const result = matcher.getByRole("status");
+    await expect(result).toHaveText("Same network. Your USDT arrives.");
+    const wallet = matcher.getByRole("radiogroup", { name: "Your wallet sends on" });
+    await wallet.getByRole("radio", { checked: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(result).toHaveText("Different networks. Money sent this way can be lost for good.");
+    await page.keyboard.press("ArrowLeft");
+    await expect(result).toHaveText("Same network. Your USDT arrives.");
+  });
+
+  test("the address check finds the swapped character; the example cannot be selected", async ({ page }) => {
+    await page.goto("/en/guide");
+    const check = page.getByTestId("address-check");
+    await check.getByRole("button", { name: "Compare" }).click();
+    await expect(check.getByRole("status")).toContainText("One character in the middle is different");
+    const select = await check.getByTestId("example-address").first().evaluate((el) => getComputedStyle(el).userSelect);
+    expect(select).toBe("none");
+  });
+});

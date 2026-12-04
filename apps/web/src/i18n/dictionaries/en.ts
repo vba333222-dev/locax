@@ -9,6 +9,8 @@ export const en = {
     description: "Convert USDT to Indonesian Rupiah with transparent fees. Built for travelers in Bali.",
   },
   nav: {
+    guide: "Guide",
+    track: "Track order",
     tryCalculator: "Try Calculator",
     howItWorks: "How It Works",
     locations: "Locations",
@@ -34,6 +36,9 @@ export const en = {
     sub: "Transparent USDT to Rupiah conversion for travelers, with cash delivered where you stay in selected Bali areas.",
   },
   calc: {
+    guideLink: "New to USDT? Read the 5-minute guide",
+    stickyContinue: "Continue",
+    stickySee: "See your rate",
     continuePreview: "See What Happens Next",
     previewNote: "Orders are not open yet. This is a preview of your figures.",
     title: "Exchange calculator",
@@ -220,6 +225,7 @@ export const en = {
     },
   },
   footer: {
+    explore: "Explore",
     credits: "Photo credits",
     disclaimerOpen: "Crypto assets are volatile and carry risk. Nothing on this site is financial advice.",
     tagline: "USDT to Rupiah for travelers in Indonesia.",
@@ -303,6 +309,86 @@ export const en = {
     another: "Track another order",
     ctaTitle: "Not ordered yet?",
     ctaText: "See what you'd receive, with every fee shown.",
+  },
+  guide: {
+    "metaTitle": "Beginner guide: your first USDT to Rupiah exchange",
+    "metaText": "What you need, how networks work, how to check an address, and what happens after you send. Five minutes, plain words.",
+    "title": "Your first exchange, step by step",
+    "intro": "Never sent USDT before? This takes five minutes and covers the two mistakes that can't be undone.",
+    "readTime": "5 minute read",
+    "contents": "Contents",
+    "progress": "Reading progress",
+    "need": {
+      "title": "What you need",
+      "items": [
+        {
+          "title": "A wallet with USDT",
+          "text": "Any wallet or exchange app that can send USDT, such as Trust Wallet, Binance or OKX."
+        },
+        {
+          "title": "About ten minutes",
+          "text": "Checking the quote, sending, and a few minutes for the network to confirm."
+        },
+        {
+          "title": "Where you're staying",
+          "text": "For cash, an address in Kuta or Denpasar. For a bank or e-wallet, the account details."
+        }
+      ]
+    },
+    "networks": {
+      "title": "USDT travels on a network",
+      "text": "The same USDT can move on different networks, like the same parcel on different roads. Your wallet and the LocaX address must be on the same road. Try it:",
+      "wallet": "Your wallet sends on",
+      "address": "The LocaX address is on",
+      "match": "Same network. Your USDT arrives.",
+      "mismatch": "Different networks. Money sent this way can be lost for good.",
+      "tip": "Your order page shows the network next to the address. Pick exactly that one in your wallet."
+    },
+    "address": {
+      "title": "Check the address, every time",
+      "text": "Some malware swaps an address you copy for a lookalike. Compare the start, the middle and the end before you press send.",
+      "onOrder": "Address on your order page",
+      "pasted": "Address you pasted",
+      "compare": "Compare",
+      "again": "Compare again",
+      "found": "One character in the middle is different. Always check the whole address, or use the copy button on your order page.",
+      "example": "Example, do not send"
+    },
+    "amount": {
+      "title": "Send the amount shown",
+      "text": "Send exactly the USDT your order asks for, before the timer runs out.",
+      "fee": "Your wallet adds its own network fee on top. That fee is paid by you, to the network.",
+      "hold": "Your quote holds for a limited time. If it runs out, create a new order instead of sending."
+    },
+    "after": {
+      "title": "What happens next",
+      "text": "A person checks every deposit by hand, then pays out. There are no emails or messages: your order page updates itself.",
+      "steps": [
+        "We see your deposit",
+        "We check it and your details",
+        "Your Rupiah is paid out"
+      ],
+      "track": "Track an order"
+    },
+    "safety": {
+      "title": "Stay safe",
+      "items": [
+        {
+          "title": "We never message you first",
+          "text": "Nobody from LocaX will contact you with a new address or a better deal."
+        },
+        {
+          "title": "Never share your recovery phrase",
+          "text": "No one needs it to send you Rupiah. Anyone who asks is trying to take your money."
+        },
+        {
+          "title": "Only your own order page",
+          "text": "Send only to the address shown on the order you created, on this website."
+        }
+      ]
+    },
+    "ctaTitle": "Ready? See what you'll receive",
+    "ctaText": "The calculator shows every fee before you commit to anything."
   },
 };
 

@@ -26,7 +26,14 @@ export function SplitText({
   onLoad?: boolean;
 }) {
   let i = delay;
-  const parts = [...new Intl.Segmenter(locale, { granularity: "word" }).segment(text)].map((s, k) => {
+  // punctuation rides with the word before it, so a comma or "?" never wraps onto a line of its own
+  const segs: { segment: string }[] = [];
+  for (const g of new Intl.Segmenter(locale, { granularity: "word" }).segment(text)) {
+    const prev = segs.at(-1);
+    if (prev && !g.isWordLike && !/^\s+$/.test(g.segment) && !/^\s+$/.test(prev.segment)) prev.segment += g.segment;
+    else segs.push({ segment: g.segment });
+  }
+  const parts = segs.map((s, k) => {
     if (/^\s+$/.test(s.segment)) return s.segment;
     const word = (
       <span key={k} className="split-word">

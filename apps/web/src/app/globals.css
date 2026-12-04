@@ -461,3 +461,21 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .shake, .ref-slot[data-filled] .ref-char, .fade-in { animation: none; }
 }
+
+/* Guide: address check. Ends light up in turn, a scan sweeps the middle, the swapped character flares. */
+.addr-char { transition: color 200ms ease, background-color 200ms ease; transition-delay: calc(var(--i, 0) * 70ms); border-radius: 0.2em; }
+.addr-end { color: var(--color-ember-300); background: rgb(255 138 61 / 0.12); }
+.addr-diff { color: var(--color-night-950); background: var(--color-ember-500); animation: diff-flare 600ms var(--ease-out-expo); display: inline-block; }
+.addr-scan { position: absolute; inset: 0 auto 0 0; width: 18%; background: linear-gradient(90deg, transparent, rgb(255 197 138 / 0.28), transparent); animation: addr-scan 900ms var(--ease-out-expo) both; pointer-events: none; }
+@keyframes addr-scan { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
+@keyframes diff-flare { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* Guide: the quote ring runs down and starts again, so the idea of a time limit reads at a glance. */
+.quote-ring { stroke-dasharray: 1; animation: quote-ring 12s linear infinite; }
+@keyframes quote-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
+/* Guide: the three steps after sending are drawn down a line as they arrive. */
+.after-line { transform-origin: top; transition: transform 1.2s var(--ease-out-expo) 0.2s; }
+.js [data-reveal]:not([data-revealed]) .after-line { transform: scaleY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .addr-char, .after-line { transition: none; }
+  .addr-diff, .quote-ring { animation: none; }
+}
