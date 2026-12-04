@@ -251,3 +251,17 @@ describe("settings and constraints", () => {
     expect(t!.depositAddress).toBe(ADDR);
   });
 });
+
+describe("cardless ATM payout", () => {
+  it("creates an ATM order with no courier fee and keeps the details encrypted", async () => {
+    const o = await createOrder(db, deps(), { ...input, payoutMethod: "atm", payoutDetails: { bank: "BCA", phoneNumber: "+6281234567890", acceptsTerms: true } });
+    expect(o.payoutMethod).toBe("atm");
+    expect(o.quote.courierFeeIdr).toBe("0");
+    const [row] = await db.select().from(orders).where(eq(orders.reference, o.reference));
+    expect(row!.payoutMethod).toBe("atm");
+    expect(JSON.stringify(row)).not.toContain("6281234567890");
+  });
+  it("still refuses an unknown method", async () => {
+    expect(await code(createOrder(db, deps(), { ...input, payoutMethod: "crypto" as never }))).toBe("INVALID_INPUT");
+  });
+});

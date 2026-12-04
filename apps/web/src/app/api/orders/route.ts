@@ -3,6 +3,7 @@ import { createOrder, OrderError } from "@locax/db";
 import { allow, clientKey } from "@/lib/rate-server";
 import { getDb, orderDeps } from "@/lib/server/app";
 import { errorResponse, json, readJson, sameOrigin } from "@/lib/server/http";
+import { bankNames, ewalletNames } from "@/lib/payout";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +17,10 @@ const base = z.object({
 });
 const body = z.discriminatedUnion("payoutMethod", [
   base.extend({ payoutMethod: z.literal("cash"), payoutDetails: z.object({ deliveryAddress: text(300), phone: text(40).optional() }).strict() }),
-  base.extend({ payoutMethod: z.literal("bank"), payoutDetails: z.object({ bankName: text(60), accountNumber: z.string().regex(/^\d{5,24}$/), accountHolder: text(100) }).strict() }),
-  base.extend({ payoutMethod: z.literal("ewallet"), payoutDetails: z.object({ provider: text(40), phoneNumber: z.string().regex(/^\+?\d{8,16}$/), accountHolder: text(100) }).strict() }),
+  base.extend({ payoutMethod: z.literal("bank"), payoutDetails: z.object({ bankName: z.enum(bankNames), accountNumber: z.string().regex(/^\d{5,24}$/), accountHolder: text(100) }).strict() }),
+  base.extend({ payoutMethod: z.literal("ewallet"), payoutDetails: z.object({ provider: z.enum(ewalletNames), phoneNumber: z.string().regex(/^\+?\d{8,16}$/), accountHolder: text(100) }).strict() }),
+  // cardless ATM: the code goes to this phone; the 1 km / 30 minute conditions must be accepted, not just shown
+  base.extend({ payoutMethod: z.literal("atm"), payoutDetails: z.object({ bank: z.enum(bankNames), phoneNumber: z.string().regex(/^\+?\d{8,16}$/), acceptsTerms: z.literal(true) }).strict() }),
 ]);
 
 export async function POST(req: Request) {

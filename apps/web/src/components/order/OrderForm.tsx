@@ -13,12 +13,13 @@ import { localeHref } from "@/i18n/config";
 import { rememberOrder } from "@/lib/device-orders";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { formatDecimal } from "@/i18n";
+import { BANKS, EWALLETS, type PayoutOption } from "@/lib/payout";
 
-type Method = "cash" | "bank" | "ewallet";
-const isMethod = (v: string | null): v is Method => v === "cash" || v === "bank" || v === "ewallet";
+type Method = "cash" | "bank" | "ewallet" | "atm";
+const isMethod = (v: string | null): v is Method => v === "cash" || v === "bank" || v === "ewallet" || v === "atm";
 
 /** The fields each payout method needs. `required` drives the client check; the server validates formats. */
-type FieldDef = { k: string; label: (f: Dictionary["orderForm"]) => string; required: boolean; serverKey: string; props?: Record<string, string | boolean> };
+type FieldDef = { k: string; label: (f: Dictionary["orderForm"]) => string; required: boolean; serverKey: string; props?: Record<string, string | boolean>; options?: readonly PayoutOption[] };
 const noSpell = { spellCheck: false, autoCapitalize: "off" };
 const methodFields: Record<Method, FieldDef[]> = {
   cash: [
@@ -26,16 +27,50 @@ const methodFields: Record<Method, FieldDef[]> = {
     { k: "phone", label: (f) => f.phone, required: false, serverKey: "phone", props: { inputMode: "tel", autoComplete: "tel", ...noSpell } },
   ],
   bank: [
-    { k: "bankName", label: (f) => f.bankName, required: true, serverKey: "bankName", props: { autoComplete: "off" } },
+    { k: "bankName", label: (f) => f.bankName, required: true, serverKey: "bankName", options: BANKS },
     { k: "accountNumber", label: (f) => f.accountNumber, required: true, serverKey: "accountNumber", props: { inputMode: "numeric", autoComplete: "off", ...noSpell } },
     { k: "accountHolder", label: (f) => f.accountHolder, required: true, serverKey: "accountHolder", props: { autoComplete: "off" } },
   ],
   ewallet: [
-    { k: "provider", label: (f) => f.provider, required: true, serverKey: "provider", props: { autoComplete: "off" } },
+    { k: "provider", label: (f) => f.provider, required: true, serverKey: "provider", options: EWALLETS },
     { k: "phoneNumber", label: (f) => f.phoneNumber, required: true, serverKey: "phoneNumber", props: { inputMode: "tel", autoComplete: "off", ...noSpell } },
     { k: "accountHolder", label: (f) => f.accountHolder, required: true, serverKey: "accountHolder", props: { autoComplete: "off" } },
   ],
+  atm: [
+    { k: "atmBank", label: (f) => f.atmBank, required: true, serverKey: "bank", options: BANKS },
+    { k: "atmPhone", label: (f) => f.atmPhone, required: true, serverKey: "phoneNumber", props: { inputMode: "tel", autoComplete: "tel", ...noSpell } },
+  ],
 };
+
+/** A choice of bank or e-wallet as logo tiles. Real radios underneath, so keyboard, forms and screen readers just work. */
+function LogoChoice({ name, label, options, value, onChange, error }: { name: string; label: string; options: readonly PayoutOption[]; value: string; onChange: (v: string) => void; error?: string }) {
+  return (
+    <div>
+      <p id={`${name}-label`} className="mb-2 text-sm font-medium text-mist-200">
+        {label}
+      </p>
+      <div role="radiogroup" aria-labelledby={`${name}-label`} aria-invalid={error ? true : undefined} tabIndex={error ? -1 : undefined} className="grid grid-cols-3 gap-2 outline-none">
+        {options.map((o) => {
+          const on = o.name === value;
+          return (
+            <label key={o.name} className={clsx("logo-choice press group relative flex cursor-pointer flex-col items-center gap-2 rounded-2xl p-2 pb-2.5 ring-1 ring-inset transition-[box-shadow,background-color,transform] duration-200", on ? "bg-mist-50/[0.07] ring-2 ring-ember-500" : error ? "ring-2 ring-mist-50" : "ring-mist-50/10 hover:ring-mist-50/30")}>
+              <input type="radio" name={name} value={o.name} checked={on} onChange={() => onChange(o.name)} className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" />
+              <span className="flex h-12 w-full items-center justify-center rounded-xl bg-white px-3 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:scale-[1.02] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember-500">
+                {/* eslint-disable-next-line @next/next/no-img-element -- small local SVG logos; next/image adds nothing here */}
+                <img src={o.logo} alt="" width={96} height={28} className="max-h-7 w-auto max-w-full" />
+              </span>
+              <span className="text-sm font-semibold text-mist-50">{o.name}</span>
+              <span aria-hidden className={clsx("absolute -right-1.5 -top-1.5 inline-flex size-5 items-center justify-center rounded-full bg-ember-500 text-night-950 transition-[opacity,transform] duration-300 ease-[var(--ease-out-expo)]", on ? "scale-100 opacity-100" : "scale-50 opacity-0")}>
+                <Check strokeWidth={3} className="size-3" />
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {error && <p className="err-in mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm font-medium text-error">{error}</p>}
+    </div>
+  );
+}
 
 /** A numbered group of the form, so a long form reads as three short steps. */
 function Group({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -81,6 +116,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
   const [v, setV] = useState<Record<string, string>>({});
   const [ackNet, setAckNet] = useState(false);
   const [ackTerms, setAckTerms] = useState(false);
+  const [ackAtm, setAckAtm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [server, setServer] = useState<string[]>([]);
@@ -129,6 +165,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
       ...fields.filter((d) => d.required && !v[d.k]?.trim()).map((d) => d.k),
       ...(ackNet ? [] : ["ackNetwork"]),
       ...(ackTerms ? [] : ["ackTerms"]),
+      ...(method === "atm" && !ackAtm ? ["ackAtm"] : []),
     ];
     setMissing(need);
     setServer([]);
@@ -144,7 +181,9 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
         ? { deliveryAddress: v.deliveryAddress ?? "", ...(v.phone ? { phone: v.phone } : {}) }
         : method === "bank"
           ? { bankName: v.bankName ?? "", accountNumber: (v.accountNumber ?? "").replace(/\s/g, ""), accountHolder: v.accountHolder ?? "" }
-          : { provider: v.provider ?? "", phoneNumber: (v.phoneNumber ?? "").replace(/[\s-]/g, ""), accountHolder: v.accountHolder ?? "" };
+          : method === "ewallet"
+            ? { provider: v.provider ?? "", phoneNumber: (v.phoneNumber ?? "").replace(/[\s-]/g, ""), accountHolder: v.accountHolder ?? "" }
+            : { bank: v.atmBank ?? "", phoneNumber: (v.atmPhone ?? "").replace(/[\s-]/g, ""), acceptsTerms: ackAtm };
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -208,12 +247,34 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
         </Group>
 
         <Group n={2} title={dict.calc.methods[method]}>
-          {fields.map((d) => (
-            <Input key={d.k} label={d.label(f)} name={d.k} required={d.required} value={v[d.k] ?? ""} onChange={set(d.k)} error={fieldError(d.k, d.serverKey)} {...d.props} />
-          ))}
+          {method === "atm" && (
+            <div className="rounded-2xl bg-ember-500/[0.07] p-4 ring-1 ring-inset ring-ember-500/30 sm:p-5">
+              <p className="font-semibold text-mist-50">{f.atmTitle}</p>
+              <ol className="mt-3 grid gap-2.5 text-[0.9375rem] text-mist-100">
+                {f.atmRules.map((r, i) => (
+                  <li key={r} className="flex gap-3">
+                    <span aria-hidden className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-ember-500 text-xs font-semibold tabular-nums text-night-950">{i + 1}</span>
+                    <span className="text-pretty">{r}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {fields.map((d) =>
+            d.options ? (
+              <LogoChoice key={d.k} name={d.k} label={d.label(f)} options={d.options} value={v[d.k] ?? ""} onChange={(x) => setV((p) => ({ ...p, [d.k]: x }))} error={fieldError(d.k, d.serverKey)} />
+            ) : (
+              <Input key={d.k} label={d.label(f)} name={d.k} required={d.required} value={v[d.k] ?? ""} onChange={set(d.k)} error={fieldError(d.k, d.serverKey)} {...d.props} />
+            ),
+          )}
         </Group>
 
         <Group n={3} title={f.confirmTitle}>
+          {method === "atm" && (
+            <Ack name="ackAtm" checked={ackAtm} onChange={setAckAtm} error={missing.includes("ackAtm") ? f.ackRequired : undefined}>
+              {f.ackAtm}
+            </Ack>
+          )}
           <Ack name="ackNetwork" checked={ackNet} onChange={setAckNet} error={missing.includes("ackNetwork") ? f.ackRequired : undefined}>
             {f.ackNetwork}
           </Ack>

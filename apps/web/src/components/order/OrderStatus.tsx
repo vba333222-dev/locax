@@ -20,7 +20,7 @@ interface PublicOrder {
   reference: string;
   status: Status;
   network: { id: string; label: string; standard: string };
-  payoutMethod: "cash" | "bank" | "ewallet";
+  payoutMethod: "cash" | "bank" | "ewallet" | "atm";
   quote: { usdt: string; rate: string; grossIdr: string; serviceFeeIdr: string; serviceFeeMode: string; servicePercent: string | null; networkFeeIdr: string; networkFee: { amount: string; denomination: string }; payoutIdr: string; courierFeeIdr: string; usdtToSend: string; source: string; transport: string };
   quoteExpiresAt: string;
   quoteVersion: number;

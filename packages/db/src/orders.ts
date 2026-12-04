@@ -68,7 +68,7 @@ export interface OrderDeps {
 export interface CreateOrderInput {
   usdt: string;
   networkId: string;
-  payoutMethod: "cash" | "bank" | "ewallet";
+  payoutMethod: "cash" | "bank" | "ewallet" | "atm";
   locationSlug?: string | null;
   customerName: string;
   customerContact: string;
@@ -127,7 +127,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
   const name = input.customerName.trim();
   const contact = input.customerContact.trim();
   if (name.length < 2 || name.length > 120 || contact.length < 3 || contact.length > 200) throw new OrderError("INVALID_INPUT", "Name or contact is invalid.");
-  if (!["cash", "bank", "ewallet"].includes(input.payoutMethod)) throw new OrderError("INVALID_INPUT", "Unknown payout method.");
+  if (!["cash", "bank", "ewallet", "atm"].includes(input.payoutMethod)) throw new OrderError("INVALID_INPUT", "Unknown payout method.");
 
   const [net] = await db.select().from(networks).where(eq(networks.id, input.networkId));
   if (!net || !net.enabled || !net.depositAddress) throw new OrderError("NETWORK_UNAVAILABLE", "This network is not available.");

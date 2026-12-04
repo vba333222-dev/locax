@@ -184,7 +184,7 @@ export function Calculator() {
 
           <div>
             <p id="method-label" className="mb-2 text-sm font-medium text-mist-200">{c.payout}</p>
-            <div role="radiogroup" aria-labelledby="method-label" className="flex flex-wrap gap-1.5">
+            <div role="radiogroup" aria-labelledby="method-label" className="grid grid-cols-2 gap-1.5">
               {payoutMethodIds.map((id) => (
                 <Choice key={id} group="method-fill" active={id === s.method} onSelect={() => s.setMethod(id)} className="method-chip min-h-12 flex-auto px-3 text-center text-sm font-semibold leading-tight">
                   {c.methods[id]}

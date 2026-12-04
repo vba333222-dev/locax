@@ -490,3 +490,11 @@ test.describe("hero and fees alignment", () => {
     await expect(page.getByRole("region", { name: "Exchange calculator" }).getByTestId("no-hidden-fees")).toContainText("No hidden fees");
   });
 });
+
+test("the calculator offers cardless ATM withdrawal; choosing it hides the delivery area", async ({ page }) => {
+  await page.goto("/en");
+  const calc = page.getByRole("region", { name: "Exchange calculator" });
+  await calc.getByRole("radio", { name: "ATM cardless" }).click();
+  await expect(calc.getByRole("radiogroup", { name: "Delivery area" })).toHaveCount(0);
+  await expect(calc.getByRole("radio", { name: "ATM cardless" })).toHaveAttribute("aria-checked", "true");
+});

@@ -32,8 +32,8 @@ export const demoNetworks: NetworkOption[] = [
   { id: "bep20", label: "BNB Smart Chain", standard: "BEP-20", fee: { amount: "0.5", denomination: "USDT" } },
 ];
 
-export type PayoutMethodId = "cash" | "bank" | "ewallet";
-export const payoutMethodIds: PayoutMethodId[] = ["cash", "bank", "ewallet"];
+export type PayoutMethodId = "cash" | "bank" | "ewallet" | "atm";
+export const payoutMethodIds: PayoutMethodId[] = ["cash", "bank", "ewallet", "atm"];
 
 export type LocationStatus = "available" | "limited" | "soon";
 export interface DemoLocation {

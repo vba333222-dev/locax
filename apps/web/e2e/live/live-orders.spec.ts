@@ -14,7 +14,7 @@ const fillBank = async (page: import("@playwright/test").Page, over: Record<stri
   const v = { name: "Jane Visitor", contact: "jane@example.com", bank: "BCA", account: "1234567890", holder: "Jane Visitor", ...over };
   await page.getByLabel("Full name").fill(v.name);
   await page.getByLabel("Email or WhatsApp").fill(v.contact);
-  await page.getByLabel("Bank name").fill(v.bank);
+  await page.getByRole("radiogroup", { name: "Bank" }).getByRole("radio", { name: v.bank }).check();
   await page.getByLabel("Account number").fill(v.account);
   await page.getByLabel("Account holder name").fill(v.holder);
   await page.getByRole("checkbox").nth(0).check();
@@ -97,6 +97,13 @@ test("cross-site POSTs and malformed bodies are refused", async ({ request }) =>
   expect((await request.post("/api/orders", { headers: { origin: "https://evil.example" }, data: body })).status()).toBe(403);
   const bad = await request.post("/api/orders", { headers: { origin: "http://localhost:3101", "content-type": "application/json" }, data: "{not json" });
   expect(bad.status()).toBe(400);
+  const order = { usdt: "100", networkId: "trc20", customerName: "Jane Visitor", customerContact: "jane@example.com" };
+  const post = (data: object) => request.post("/api/orders", { headers: { origin: "http://localhost:3101" }, data: { ...order, ...data } });
+  // only the listed banks and e-wallets, and ATM only with its conditions accepted
+  expect((await post({ payoutMethod: "bank", payoutDetails: { bankName: "Bank Jago", accountNumber: "1234567890", accountHolder: "Jane" } })).status()).toBe(400);
+  expect((await post({ payoutMethod: "ewallet", payoutDetails: { provider: "ShopeePay", phoneNumber: "081234567890", accountHolder: "Jane" } })).status()).toBe(400);
+  expect((await post({ payoutMethod: "atm", payoutDetails: { bank: "BCA", phoneNumber: "081234567890", acceptsTerms: false } })).status()).toBe(400);
+  expect((await post({ payoutMethod: "atm", payoutDetails: { bank: "BRI", phoneNumber: "081234567890", acceptsTerms: true } })).status()).toBe(400);
   const big = await request.post("/api/orders", { headers: { origin: "http://localhost:3101", "content-type": "application/json" }, data: JSON.stringify({ x: "a".repeat(20_000) }) });
   expect(big.status()).toBe(413);
 });
@@ -115,4 +122,19 @@ test("config endpoint exposes no deposit addresses", async ({ request }) => {
   const text = JSON.stringify(await r.json());
   expect(text).not.toMatch(/TE2ETest|depositAddress|deposit_address/);
   expect(JSON.parse(text)).toMatchObject({ ordersOpen: true });
+});
+
+test("cardless ATM: pick the bank's ATM, give a phone for the code, accept the 1 km / 30 minute conditions", async ({ page }) => {
+  await page.goto("/en/exchange/order?usdt=1000&network=trc20&method=atm");
+  await page.getByLabel("Full name").fill("Jane Visitor");
+  await page.getByLabel("Email or WhatsApp").fill("jane@example.com");
+  // the conditions are stated before the order and accepted in the confirm step
+  await expect(page.getByText("Order only when you are within 1 km of that bank's ATM.")).toBeVisible();
+  await expect(page.getByText(/within 30 minutes\. After that the code expires/)).toBeVisible();
+  await page.getByRole("radiogroup", { name: "ATM bank" }).getByRole("radio", { name: "Mandiri" }).check();
+  await page.getByLabel("Phone number for the code").fill("081234567890");
+  for (const box of await page.getByRole("checkbox").all()) await box.check();
+  await page.getByRole("button", { name: "Create order and lock quote" }).click();
+  await page.waitForURL(/\/en\/order\/LX-/);
+  await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "PENDING_DEPOSIT");
 });
