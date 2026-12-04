@@ -224,6 +224,25 @@ test.describe("track order", () => {
     await expect(field(page)).toHaveValue(REF);
   });
 
+  test("a tap anywhere on the strip edits from the end, never inside the prefix", async ({ page }) => {
+    await page.goto("/en/track");
+    await field(page).fill(REF);
+    const box = (await field(page).boundingBox())!;
+    await page.mouse.click(box.x + 8, box.y + box.height / 2);
+    await page.keyboard.press("Backspace");
+    await expect(field(page)).toHaveValue("LX-7K2M9-QX4T");
+    await page.keyboard.type("p");
+    await expect(field(page)).toHaveValue(REF);
+  });
+
+  test("backspace clears a lone prefix", async ({ page }) => {
+    await page.goto("/en/track");
+    await field(page).pressSequentially("l");
+    await expect(field(page)).toHaveValue("LX-");
+    await page.keyboard.press("Backspace");
+    await expect(field(page)).toHaveValue("");
+  });
+
   test("pasting an order link fills the reference", async ({ page }) => {
     await page.goto("/en/track");
     await field(page).focus();
@@ -242,6 +261,7 @@ test.describe("track order", () => {
     await page.getByRole("button", { name: "Track order" }).click();
     await expect(page.getByText("No order with this reference")).toBeVisible();
     await expect(page).toHaveURL(/\/en\/track$/);
+    await expect(field(page)).toBeFocused();
   });
 
   test("too many tries says so and stays", async ({ page }) => {

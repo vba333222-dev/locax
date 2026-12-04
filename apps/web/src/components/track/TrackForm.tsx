@@ -24,15 +24,20 @@ export function TrackForm({ locale, t }: { locale: Locale; t: Dictionary["track"
   const [shake, setShake] = useState(false);
   const [stagger, setStagger] = useState(0);
   const fromL = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  // the strip only grows and shrinks at its end, so the caret lives there too: no edits inside the printed prefix
+  const toEnd = () => requestAnimationFrame(() => input.current?.setSelectionRange(input.current.value.length, input.current.value.length));
 
   const body = value.replace(/^LX-?/, "").replace("-", "");
   const ready = REFERENCE.test(value);
 
-  const set = (next: string) => {
+  const set = (next: string, rawLength = next.length) => {
     // a jump of more than one character is a paste: the slots fill in a quick run instead of all at once
     setStagger(next.length - value.length > 1 ? 1 : 0);
-    setValue(next === "LX-" && next.length < value.length ? "" : next);
+    // deleting into the bare prefix clears the field
+    setValue(next === "LX-" && rawLength < value.length ? "" : next);
     setErr(null);
+    toEnd();
   };
 
   const onChange = (raw: string) => {
@@ -42,7 +47,7 @@ export function TrackForm({ locale, t }: { locale: Locale; t: Dictionary["track"
       return;
     }
     fromL.current = raw.trim().toUpperCase() === "L";
-    set(raw.trim() === "" ? "" : normalizeReference(raw));
+    set(raw.trim() === "" ? "" : normalizeReference(raw), raw.length);
   };
 
   async function submit(e: FormEvent) {
@@ -63,6 +68,7 @@ export function TrackForm({ locale, t }: { locale: Locale; t: Dictionary["track"
   function fail(kind: Exclude<Err, null>) {
     setBusy(false);
     setErr(kind);
+    input.current?.focus();
     setShake(true);
     setTimeout(() => setShake(false), 320);
   }
@@ -97,8 +103,16 @@ export function TrackForm({ locale, t }: { locale: Locale; t: Dictionary["track"
           })}
         </div>
         <input
+          ref={input}
           id="ref"
           name="reference"
+          onFocus={toEnd}
+          onClick={toEnd}
+          onKeyDown={(e) => {
+            // synchronously, before the key acts: wherever a tap put the caret, the edit happens at the end
+            const el = e.currentTarget;
+            if (el.selectionStart !== el.value.length || el.selectionEnd !== el.value.length) el.setSelectionRange(el.value.length, el.value.length);
+          }}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onPaste={(e) => {

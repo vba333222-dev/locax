@@ -9,6 +9,7 @@ import { spring } from "@/components/motion/tokens";
 import { useConfig } from "@/hooks/useConfig";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { demoNetworks } from "@/lib/demo-config";
+import { chosen } from "./selection";
 
 type Net = { id: string; label: string; standard: string };
 // Wallets offer more roads than LocaX does: Ethereum is the classic wrong choice, so the wallet side always has it.
@@ -58,8 +59,10 @@ export function NetworkMatcher({ t, live: isLive }: { t: Dictionary["guide"]["ne
   const live = config?.networks.filter((n) => n.orderable) ?? [];
   const lx: Net[] = live.length ? live : demoNetworks;
   const wallet: Net[] = [...lx, ...(lx.some((n) => n.id === ETHEREUM.id) ? [] : [ETHEREUM])];
-  const [w, setW] = useState(lx[0]!.id);
-  const [a, setA] = useState(lx[0]!.id);
+  const [wPick, setW] = useState(lx[0]!.id);
+  const [aPick, setA] = useState(lx[0]!.id);
+  const w = chosen(wallet.map((n) => n.id), wPick);
+  const a = chosen(lx.map((n) => n.id), aPick);
   const reduce = useReducedMotion();
   const match = w === a;
   const half = (side: -1 | 1) => ({
