@@ -5,6 +5,7 @@ import { ExitBoards } from "@/components/calculator/ExitBoards";
 import { FeeBoard } from "@/components/calculator/FeeBoard";
 import { QuoteProvider } from "@/components/calculator/QuoteProvider";
 import { FaqList } from "@/components/faq/FaqList";
+import { Mood } from "@/components/home/Mood";
 import { RouteTrack } from "@/components/home/RouteTrack";
 import { WhenOpen } from "@/components/layout/OrderingStatus";
 import { Container } from "@/components/layout/Section";
@@ -46,18 +47,20 @@ export default async function Home({ params }: LocaleParams) {
   return (
     <QuoteProvider locale={locale} dict={dict} continueHref="#route" orderHref={localeHref(locale, "/exchange/order")} rateMode={getRateMode()}>
       <PageTransition>
-        <div data-surface="dark" className="home overflow-x-clip bg-night-950 text-mist-50">
+        <div data-surface="dark" className="home relative isolate overflow-x-clip text-mist-50">
+          {/* one current behind the whole page; each section sets its light (data-glow / data-warm) */}
+          <Shader fixed />
+          <Mood />
           {/* Hero: slides under the transparent header. The calculator panel is readable from the first frame. */}
-          <section id="calculator" className="relative -mt-16 overflow-clip pt-16">
-            <Shader />
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_9_12/0.55),transparent_30%,transparent_70%,var(--color-night-950))]" />
+          <section id="calculator" data-glow="1" data-warm="0.7" className="relative -mt-16 overflow-clip pt-16">
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_9_12/0.55),transparent_30%)]" />
             <Container className="relative grid min-h-[calc(100svh-4rem)] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14 lg:py-16">
-              <div>
+              <div className="hero-copy">
                 <h1 className="hero-display font-dusk-display">
-                  <SplitText text={h.title1} locale={locale} className="block" />
-                  <SplitText text={h.title2} locale={locale} delay={5} className="block text-ember-300" />
+                  <SplitText text={h.title1} locale={locale} className="block" onLoad />
+                  <SplitText text={h.title2} locale={locale} delay={5} className="block text-ember-300" onLoad />
                 </h1>
-                <p data-reveal="fade" style={{ "--i": 3 } as React.CSSProperties} className="mt-6 max-w-md text-pretty text-lg text-mist-200 sm:text-xl">
+                <p data-reveal="fade-load" className="mt-6 max-w-md text-pretty text-lg text-mist-200 sm:text-xl">
                   {h.sub}
                 </p>
               </div>
@@ -75,7 +78,7 @@ export default async function Home({ params }: LocaleParams) {
 
           <RouteTrack title={how.title} intro={how.intro} steps={how.steps} locale={locale} />
 
-          <section id="exits" className="py-24 lg:py-36">
+          <section id="exits" data-glow="0.6" data-warm="0.9" className="py-24 lg:py-36">
             <Container>
               <p aria-hidden className="section-index">03</p>
               <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
@@ -91,7 +94,7 @@ export default async function Home({ params }: LocaleParams) {
             </Container>
           </section>
 
-          <section id="faq" className="py-24 lg:py-36">
+          <section id="faq" data-glow="0.22" data-warm="0.4" className="py-24 lg:py-36">
             <Container className="grid items-start gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
               <div className="lg:sticky lg:top-28">
                 <p aria-hidden className="section-index">04</p>
@@ -105,9 +108,7 @@ export default async function Home({ params }: LocaleParams) {
           </section>
 
           {/* The close: the current returns, one line, one way back to the calculator. */}
-          <section className="relative overflow-clip py-32 lg:py-48">
-            <Shader />
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,var(--color-night-950),transparent_35%,transparent_65%,var(--color-night-950))]" />
+          <section data-glow="1" data-warm="0.75" className="relative overflow-clip py-32 lg:py-48">
             <Container className="relative flex flex-col items-center text-center">
               <SplitText as="h2" text={dict.cta.title} locale={locale} className="cta-display max-w-4xl" />
               <p data-reveal="fade" className="mt-6 max-w-xl text-pretty text-lg text-mist-100 sm:text-xl">

@@ -2,14 +2,14 @@
 
 import clsx from "clsx";
 import { ArrowRight, Menu, X } from "lucide-react";
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "motion/react";
+import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { WhenOpen } from "@/components/layout/OrderingStatus";
 import { Magnetic } from "@/components/motion/Magnetic";
-import { ease, spring } from "@/components/motion/tokens";
+import { spring } from "@/components/motion/tokens";
 import { localeHref, switchLocalePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
@@ -97,9 +97,7 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
   const [hidden, setHidden] = useState(false);
   const pathname = usePathname() ?? localeHref(locale);
   const active = useActiveSection(pathname);
-  const reduce = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const openRef = useRef<HTMLButtonElement>(null);
   const home = localeHref(locale);
 
   const { scrollY, scrollYProgress } = useScroll();
@@ -110,26 +108,22 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
     if (Math.abs(delta) > 6) setHidden(delta > 0 && y > 480);
   });
 
-  useEffect(() => setOpen(false), [pathname]);
-
+  // The mobile menu is a native popover: it opens, closes on Escape or a tap outside, and returns focus to the
+  // button even before hydration, so a first tap on a slow phone is never lost. React only mirrors its state.
+  const menuRef = useRef<HTMLDivElement>(null);
+  const closeMenu = () => menuRef.current?.hidePopover?.();
+  useEffect(() => closeMenu(), [pathname]);
   useEffect(() => {
-    if (!open) return;
-    const trigger = openRef.current;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-      trigger?.focus();
+    const menu = menuRef.current;
+    if (!menu) return;
+    const onToggle = (e: Event) => {
+      const isOpen = (e as ToggleEvent).newState === "open";
+      setOpen(isOpen);
+      if (isOpen) closeRef.current?.focus();
     };
-  }, [open]);
-
-  // the wipe grows from the menu button; reduced motion gets a plain fade
-  const wipe = reduce
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-    : { initial: { clipPath: "circle(0vmax at 92% 32px)" }, animate: { clipPath: "circle(150vmax at 92% 32px)" }, exit: { clipPath: "circle(0vmax at 92% 32px)" } };
+    menu.addEventListener("toggle", onToggle);
+    return () => menu.removeEventListener("toggle", onToggle);
+  }, []);
 
   return (
     <>
@@ -174,13 +168,11 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
             </div>
 
             <button
-              ref={openRef}
               type="button"
+              popoverTarget="mobile-menu"
               className="relative inline-flex size-11 items-center justify-center rounded-full bg-mist-50/[0.08] transition-colors duration-200 hover:bg-mist-50/15 lg:hidden"
               aria-label={dict.openMenu}
-              aria-expanded={open}
               aria-controls="mobile-menu"
-              onClick={() => setOpen(true)}
             >
               <Menu aria-hidden className="size-5" />
             </button>
@@ -190,60 +182,40 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
         </div>
       </header>
 
-      {/* outside the header: its backdrop blur would trap a fixed child inside the bar */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="mobile-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label={dict.menu}
-            data-surface="dark"
-            {...wipe}
-            transition={{ duration: 0.65, ease: ease.inOutQuart }}
-            className="fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-night-950 font-dusk-sans px-4 pb-6 pt-2 text-mist-50 lg:hidden"
-          >
-            <div className="flex h-14 items-center justify-between pl-1">
-              <Logo />
-              <button ref={closeRef} type="button" aria-label={dict.closeMenu} className="inline-flex size-11 items-center justify-center rounded-full bg-mist-50/[0.08]" onClick={() => setOpen(false)}>
-                <X aria-hidden className="size-5" />
-              </button>
-            </div>
+      {/* outside the header: its backdrop blur would trap a fixed child inside the bar. Wipe and stagger: .mobile-menu in globals.css */}
+      <div ref={menuRef} id="mobile-menu" popover="auto" role="dialog" aria-label={dict.menu} data-surface="dark" className="mobile-menu inset-0 m-0 size-full max-h-none max-w-none flex-col overflow-y-auto overscroll-contain bg-night-950 px-4 pb-6 pt-2 font-dusk-sans text-mist-50">
+        <div className="flex h-14 items-center justify-between pl-1">
+          <Logo />
+          <button ref={closeRef} type="button" popoverTarget="mobile-menu" popoverTargetAction="hide" aria-label={dict.closeMenu} className="inline-flex size-11 items-center justify-center rounded-full bg-mist-50/[0.08]">
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
 
-            <ul className="mt-10 flex flex-col">
-              {sections.map((l, i) => (
-                <li key={l.hash} className="overflow-clip border-b border-mist-50/10">
-                  <motion.a
-                    href={`${home}${l.hash}`}
-                    onClick={() => setOpen(false)}
-                    initial={{ y: "100%" }}
-                    animate={{ y: 0 }}
-                    transition={{ duration: 0.7, ease: ease.outExpo, delay: 0.2 + i * 0.07 }}
-                    className="flex min-h-20 items-baseline gap-4 py-4 font-dusk-display text-[2.5rem] font-semibold leading-none tracking-[-0.03em]"
-                  >
-                    <span aria-hidden className="w-8 shrink-0 font-dusk-sans text-sm font-medium tabular-nums tracking-normal text-mist-300">0{i + 1}</span>
-                    {dict[l.key]}
-                  </motion.a>
-                </li>
-              ))}
-            </ul>
+        <ul className="mt-10 flex flex-col">
+          {sections.map((l, i) => (
+            <li key={l.hash} className="overflow-clip border-b border-mist-50/10">
+              <a
+                href={`${home}${l.hash}`}
+                onClick={closeMenu}
+                style={{ "--i": i } as React.CSSProperties}
+                className="menu-link flex min-h-20 items-baseline gap-4 py-4 font-dusk-display text-[2.5rem] font-semibold leading-none tracking-[-0.03em]"
+              >
+                <span aria-hidden className="w-8 shrink-0 font-dusk-sans text-sm font-medium tabular-nums tracking-normal text-mist-300">0{i + 1}</span>
+                {dict[l.key]}
+              </a>
+            </li>
+          ))}
+        </ul>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.45 }}
-              className="mt-auto flex flex-col gap-5 pt-10"
-            >
-              <div className="self-start">
-                <LanguageSwitch locale={locale} pathname={pathname} group="sheet" />
-              </div>
-              <CtaLink href={`${home}#calculator`} onClick={() => setOpen(false)} className="min-h-14 text-lg">
-                <WhenOpen open={dict.getStarted} closed={dict.tryCalculator} />
-              </CtaLink>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <div className="menu-foot mt-auto flex flex-col gap-5 pt-10">
+          <div className="self-start">
+            <LanguageSwitch locale={locale} pathname={pathname} group="sheet" />
+          </div>
+          <CtaLink href={`${home}#calculator`} onClick={closeMenu} className="min-h-14 text-lg">
+            <WhenOpen open={dict.getStarted} closed={dict.tryCalculator} />
+          </CtaLink>
+        </div>
+      </div>
     </>
   );
 }

@@ -1,363 +1,219 @@
 ---
 name: LocaX
-description: The calculator is the green guide sign over the road. Asphalt ground, sign-green boards with an inset white border, white Highway-Gothic type, one amber for the action and the payout.
+description: Dusk. One continuous current of light behind a night page; warm paper type; ember for the one action and the payout. The calculator is the hero and the price is never held back.
 colors:
-  almond-50: "#FFFFFF"
-  almond-100: "#EEF1EF"
-  almond-200: "#DDE4E0"
-  almond-300: "#C5CFC9"
-  almond-400: "#BFDCCB"
-  cypress-950: "#0D1210"
-  cypress-900: "#006A44"
-  cypress-800: "#00583A"
-  cypress-700: "#3E5A4C"
-  cypress-600: "#5E7A6C"
-  orange-50: "#FFF6D6"
-  orange-100: "#FFEBA6"
-  orange-500: "#FFC20E"
-  orange-600: "#F2B000"
-  orange-700: "#7A5200"
-  brown-700: "#5A3B22"
-  steel: "#39403C"
+  night-950: "#07090C"
+  night-900: "#0C1117"
+  night-800: "#141B24"
+  night-700: "#1F2935"
+  night-600: "#2E3A48"
+  mist-50: "#F4F1EA"
+  mist-100: "#E4E0D6"
+  mist-200: "#C9C4B8"
+  mist-300: "#9E9A90"
+  mist-400: "#6F6C66"
+  dusk-300: "#6FC3BC"
+  dusk-500: "#2B8A8A"
+  dusk-700: "#0F4C52"
+  ember-300: "#FFC58A"
+  ember-500: "#FF8A3D"
+  ember-600: "#F06F1E"
+  ember-700: "#A9440B"
   success: "#1F6B4A"
   warning: "#8F5A00"
   error: "#B3261E"
 typography:
-  display:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 5.2vw, 4.75rem)"
-    fontWeight: 850
+  hero:
+    fontFamily: "Geologica, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.75rem, 6.4vw, 6rem)"
+    fontWeight: 600
+    lineHeight: 0.94
+    letterSpacing: "-0.045em"
+  section:
+    fontFamily: "Geologica, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.25rem, 5vw, 4.25rem)"
+    fontWeight: 600
     lineHeight: 0.98
-    letterSpacing: "-0.02em"
-  headline:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2rem, 4vw, 3.25rem)"
-    fontWeight: 850
-    lineHeight: 1.02
-    letterSpacing: "-0.015em"
-  destination:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 6vw, 4.25rem)"
-    fontWeight: 900
+    letterSpacing: "-0.04em"
+  cta:
+    fontFamily: "Geologica, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.75rem, 7.5vw, 7rem)"
+    fontWeight: 600
+    lineHeight: 0.92
+    letterSpacing: "-0.05em"
+  payout:
+    fontFamily: "Geologica, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.25rem, 9cqi, 3.5rem)"
+    fontWeight: 600
     lineHeight: 1
+    letterSpacing: "-0.03em"
+    fontFeature: "tnum"
   figure:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2rem, 5vw, 3.25rem)"
-    fontWeight: 900
-    lineHeight: 1
+    fontFamily: "Geologica, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.5rem, 3vw, 2.25rem)"
+    fontWeight: 500
     fontFeature: "tnum"
-  value:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 800
-    fontFeature: "tnum"
-  board-label:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 800
-    letterSpacing: "0.025em"
   title:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 800
-    lineHeight: 1.375
+    fontFamily: "Geologica, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    letterSpacing: "-0.01em"
   lead:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Onest, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 400
   body:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Onest, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
   label:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Onest, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 600
-  km-post:
-    fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
+    fontWeight: 500
+  index:
+    fontFamily: "Onest, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 900
-    lineHeight: 1.2
-    letterSpacing: "0.06em"
+    fontWeight: 500
     fontFeature: "tnum"
 rounded:
-  sign: "1.75rem"
-  sign-sm: "1.25rem"
-  card: "1.5rem"
-  exit-option: "0.9rem"
-  control: "0.75rem"
-  sign-tab: "0.6rem"
-  km-post: "0.4rem"
+  panel: "2rem"
+  field: "1rem"
+  chip: "1rem"
   pill: "9999px"
 spacing:
   gutter: "1rem"
   gutter-sm: "1.5rem"
-  board: "1.5rem"
-  board-lg: "2.5rem"
-  section: "5rem"
-  section-lg: "7rem"
+  panel: "1.25rem"
+  panel-lg: "2rem"
+  section: "6rem"
+  section-lg: "9rem"
 components:
   button-primary:
-    backgroundColor: "{colors.orange-500}"
-    textColor: "{colors.cypress-950}"
-    rounded: "{rounded.control}"
-    padding: "0 1.5rem"
-    height: "3rem"
-  button-primary-hover:
-    backgroundColor: "{colors.orange-600}"
-  button-primary-lg:
-    backgroundColor: "{colors.orange-500}"
-    textColor: "{colors.cypress-950}"
-    rounded: "{rounded.control}"
+    backgroundColor: "{colors.ember-500}"
+    textColor: "{colors.night-950}"
+    rounded: "{rounded.pill}"
     padding: "0 2rem"
     height: "3.5rem"
+  button-primary-hover:
+    backgroundColor: "{colors.ember-600}"
   button-secondary:
-    backgroundColor: "{colors.cypress-900}"
-    textColor: "{colors.almond-200}"
-    rounded: "{rounded.control}"
-    padding: "0 1.5rem"
-    height: "3rem"
-  button-secondary-hover:
-    backgroundColor: "{colors.cypress-800}"
-  button-board-outline:
-    textColor: "{colors.almond-50}"
-    rounded: "{rounded.control}"
-    padding: "0 1.25rem"
-    height: "3rem"
-  button-board-outline-active:
-    backgroundColor: "{colors.almond-50}"
-    textColor: "{colors.cypress-900}"
-  input-field:
-    backgroundColor: "{colors.almond-50}"
-    textColor: "{colors.cypress-950}"
-    rounded: "{rounded.control}"
-    padding: "0 1rem"
-    height: "3rem"
-  exit-option:
-    textColor: "{colors.almond-50}"
-    rounded: "{rounded.exit-option}"
-    padding: "0.5rem 0.75rem"
-    height: "4rem"
-  exit-option-active:
-    backgroundColor: "{colors.almond-50}"
-    textColor: "{colors.cypress-900}"
-  sign-board:
-    backgroundColor: "{colors.cypress-900}"
-    textColor: "{colors.almond-50}"
-    rounded: "{rounded.sign}"
-    padding: "2.5rem"
-  sign-board-brown:
-    backgroundColor: "{colors.brown-700}"
-    textColor: "{colors.almond-50}"
-    rounded: "{rounded.sign}"
-    padding: "2.25rem"
-  sign-tab:
-    textColor: "{colors.almond-50}"
-    typography: "{typography.value}"
-    rounded: "{rounded.sign-tab}"
-    padding: "0 0.75rem"
-    height: "2.75rem"
-  km-post:
-    backgroundColor: "{colors.almond-50}"
-    textColor: "{colors.cypress-900}"
-    typography: "{typography.km-post}"
-    rounded: "{rounded.km-post}"
-    padding: "0.2rem 0.55rem"
-  rate-badge:
-    backgroundColor: "{colors.orange-500}"
-    textColor: "{colors.cypress-950}"
-    typography: "{typography.label}"
+    backgroundColor: "rgb(244 241 234 / 0.10)"
+    textColor: "{colors.mist-50}"
     rounded: "{rounded.pill}"
-    padding: "0.25rem 0.75rem"
-  nav-header:
-    backgroundColor: "{colors.cypress-950}"
-    textColor: "{colors.almond-200}"
-    height: "4rem"
+    height: "3rem"
+  button-ghost:
+    textColor: "{colors.mist-50}"
+    borderColor: "{colors.mist-200}"
+    rounded: "{rounded.pill}"
+    height: "3rem"
+  panel:
+    backgroundColor: "{colors.night-900}"
+    borderColor: "rgb(244 241 234 / 0.10)"
+    rounded: "{rounded.panel}"
+    padding: "2rem"
+  field:
+    backgroundColor: "rgb(7 9 12 / 0.6)"
+    textColor: "{colors.mist-50}"
+    borderColor: "{colors.mist-400}"
+    focusRing: "{colors.ember-500}"
+    rounded: "{rounded.field}"
+    height: "3.5rem"
+  choice-selected:
+    backgroundColor: "{colors.mist-50}"
+    textColor: "{colors.night-950}"
+    rounded: "{rounded.chip}"
+  rate-badge-demo:
+    backgroundColor: "{colors.ember-500}"
+    textColor: "{colors.night-950}"
+    rounded: "{rounded.pill}"
+  nav-pill:
+    backgroundColor: "rgb(12 17 23 / 0.72)"
+    backdropBlur: "18px"
+    rounded: "{rounded.pill}"
+    height: "3.5rem"
 ---
 
 # Design System: LocaX
 
 ## Overview
 
-**Creative North Star: "The Gantry"**
+**Dusk.** The page is night, and behind it runs one current of light: a WebGL fragment shader (`components/motion/flow.ts`) drifting from left to right, USDT in, Rupiah out. It is the same current from the top of the home page to the closing call: each section sets its light (`data-glow`, `data-warm`), so it is bright behind the hero, sinks while you read the fee sum, turns sea-teal for the steps, warms to ember at the cash areas and returns full at the close. Typing an amount swells it; scrolling stirs it.
 
-The public site is a drive under an Indonesian overhead gantry at night. The ground is asphalt, near-black with a green cast. Information lives on guide signs: sign-green plates with generous rounded corners, a white border inset from the edge, white type cut in Overpass, the open descendant of Highway Gothic. Kuta and Denpasar are exits with arrows that point the way they leave the road. Amber is lane paint: it marks the one action, the payout figure, and the dashes that run between sections.
+Type is warm paper on night. Ember is the one action and the one number that matters: the payout. Everything else is quiet so those two can be loud.
 
-The page reads like signage, not like a fintech landing page. Every number sits in one label grid (name on the left, value right-aligned, unit beside it) with tabular figures, and the payout is always the largest figure on any board. One calculator state drives every board on the page, so the fee board, the exit boards and the hero calculator never disagree. Sections are addressed like kilometre posts (KM 1 to KM 4), and scrolling is the drive: boards approach, rows settle, the route's centre line draws itself.
-
-Density is low and the type is big. Boards are few and large, set on open asphalt; the steel truss, posts and hangers are drawn in CSS, never photographed. Confirmed rejections: the fintech hero (headline, card, trust row), the tropical tourist poster, coral, indigo, and photography as decoration.
-
-**Key Characteristics:**
-- Dark asphalt ground for the whole public page; light neutrals only on plain working pages (legal body, order flow).
-- Sign-green boards with an inset white rule are the only container on the asphalt.
-- One amber, rationed to the action, the payout and lane paint.
-- One label grid for every number, tabular figures, payout largest.
-- Overpass at heavy weights (800 to 900) for everything that reads as a sign.
-- Motion is the drive: arrival, approach, pass-under, all optional and behind reduced-motion and `@supports` gates.
+It must never feel like crypto trading (no neon purple, no charts, no tickers, no coins), a stiff bank, or Bali-tourist ornament. The calculator is the hero, and **the price is readable from the first frame**: nothing that holds the payout is ever hidden for an entrance.
 
 ## Colors
 
-A night road: near-black asphalt, retroreflective white, sign green, one amber, and a brown sign for rest.
+Source of truth: `src/lib/tokens.ts` (palette, `dusk` roles, contrast pairs under test), mirrored in `src/app/globals.css` `@theme`.
 
-The scale names are historical (almond = light neutrals, cypress = asphalt and sign green, orange = amber). Use the names as they are; `src/lib/tokens.ts` and `globals.css` `@theme` are the source and a test keeps them in sync.
-
-### Primary
-- **Guide-Sign Green** (cypress-900): the plate of every board, the secondary button fill, the text colour of a selected option on a white chip, and sign-green headings on light pages. White on it passes 4.5:1.
-- **Deep Sign Green** (cypress-800): pressed or hover state of green fills; the pending rate badge.
-
-### Secondary
-- **Lane Amber** (orange-500): the primary button, the payout figure, the second line of the hero headline, lane-paint dashes and centre lines, the route's drawn centre line, the km progress bar, nav link underlines, text selection. Amber is a fill or a large figure: on green it is only for large text (3:1); on asphalt it passes 4.5:1.
-- **Worn Amber** (orange-600): hover of the primary button.
-- **Amber Ink** (orange-700): the one amber that may be text on a light ground (accent badge text, the input caret).
-- **Amber Wash** (orange-100, orange-50): accent badge ground on light pages.
-
-### Tertiary
-- **Tourist-Sign Brown** (brown-700): the rest-stop FAQ board only, as Indonesian tourist-information signs are brown.
-
-### Neutral
-- **Asphalt** (cypress-950): the page ground of the public site, the header, footer and mobile menu, and the label colour on amber.
-- **Truss Steel** (steel): the truss lattice and scrollbar thumb; the truss rails and posts use the slightly lighter #4a524d and darker #2c322f in their gradients. The road shoulder under the route is #171d1a.
-- **Retroreflective White** (almond-50): type on boards, the inset border, the km-post plate, selected options, input fields.
-- **Pale Road** (almond-100): page ground of light working pages; skeleton loading.
-- **Dim White** (almond-200): secondary text on boards, form labels on dark, the focus ring on dark surfaces.
-- **Rule Grey** (almond-300): borders and dividers on light pages.
-- **Sign Mint** (almond-400): muted text on green and asphalt (notes, intros, footer), the input's resting border, one fee-bar segment.
-- **Muted Asphalt** (cypress-700, cypress-600): muted ink and placeholders on light grounds.
-- **Status** (success, warning, error): only with a label, never colour alone; on boards they sit on a white chip.
+- **Night** (`night-950…600`): the ground and the panels. `night-950` page, `night-900` panels and cards, `night-800` the order ticket, `night-600` hairlines.
+- **Mist** (`mist-50…400`): type. `mist-50` headings and values, `mist-200` body, `mist-300` notes and labels (the lowest text tone: it passes 4.5:1 on every night surface), `mist-400` only for control borders (3:1, never text).
+- **Dusk** (`dusk-300/500/700`): the cool side of the current; `dusk-300` as accent text.
+- **Ember** (`ember-300/500/600/700`): `ember-500` the primary action fill (night label) and the payout figure; `ember-300` the second line of display headings.
+- **Status** (`success`, `warning`, `error`): always as text on a `mist-50` paper chip (tested), never on night.
 
 ### Named Rules
-**The One Amber Rule.** Amber is lane paint. It marks the single action per view, the payout figure (and the payout share of the fee bar), and road markings. It is never body text on a light ground and never carries white text.
 
-**The Asphalt Label Rule.** Anything set on amber is asphalt (cypress-950) and bold. White on amber is a forbidden pair and a test asserts it fails.
-
-**The Plate Rule.** Colour areas on the asphalt are signs: green, or brown for the rest stop. There are no other tinted panels, gradients or glows on the public page.
+- One ember fill per view. The payout is ember; nothing else of that size is.
+- Paper text on ember is forbidden (test asserts it fails).
+- Errors sit on a paper chip next to their field.
 
 ## Typography
 
-**Display Font:** Overpass (self-hosted variable 100 to 900, latin subset, with ui-sans-serif, system-ui fallback)
-**Body Font:** Overpass (same family)
-
-**Character:** One family, the open descendant of Highway Gothic, does everything. Signs are set heavy (800 to 900) and tight; running text is regular at a relaxed 1.6. Russian, Chinese and Japanese fall back to the system sans because the subset is latin only.
+**Geologica** (display) and **Onest** (body/UI), self-hosted (`src/lib/fonts.ts`, CSP is `font-src 'self'`), Latin plus a lazily loaded Cyrillic file. Chinese and Japanese use the system CJK fonts.
 
 ### Hierarchy
-- **Display** (850, clamp 2.5 to 4.75rem, 0.98, -0.02em, balanced): the hero headline on the gantry board and legal page titles. The second line of the hero is amber.
-- **Headline** (850, clamp 2 to 3.25rem, 1.02, -0.015em, balanced): section titles, each led by its km-post.
-- **Destination** (900, clamp 2.5 to 4.25rem, 1): exit names on the delivery boards.
-- **Figure** (900, clamp 2 to 3.25rem, 1, tabular): the payout, amber. In the hero calculator it scales with the container (clamp 2.1rem, 7cqi, 3rem) and rolls digit by digit.
-- **Value** (800, 1.25 to 1.5rem, tabular): every other value in a label grid, right-aligned.
-- **Board label** (800, 1.25rem, uppercase, wide tracking): the name of a board (calculator, fee breakdown).
-- **Title** (800, 1.25rem, 1.375): step titles on the route signs, FAQ questions (700).
-- **Lead** (400, 1.125rem): section intros, max 28 to 36rem.
-- **Body** (400, 1rem, 1.6): answers, notes, legal text, max about 42rem.
-- **Label** (600, 0.875rem): form labels, hints, badges, disclaimers.
-- **Km-post** (900, 0.875rem, 0.06em, tabular): the section address.
+
+`.hero-display` (h1 on home), `.section-display` (h2 sections, h1 of inner pages), `.cta-display` (the close), the payout figure, `figure` for fee values, `title` for panel headings, then lead/body/label. Numbers are always `tabular-nums`.
 
 ### Named Rules
-**The Label Grid Rule.** Every number is a row: name left, value right-aligned in Overpass extrabold with tabular figures, unit or note beneath the name or beside the value. Rows are divided by 2px white rules at 25% on boards.
 
-**The Largest Figure Rule.** On any board, the payout is the biggest number, in amber, weight 900. No other figure competes with it.
-
-**The CJK Leading Rule.** Chinese and Japanese headings drop the negative tracking and take line-height 1.25. Place names, payout-method chips and exit-board names never break inside a word (`word-break: keep-all`); exit-board names drop to clamp(1.75rem, 4.2vw, 3.5rem). The Japanese hero title shrinks to clamp(2rem, 3.6vw, 3.25rem); the Russian one to clamp(2rem, 3.9vw, 3.5rem) and hyphenates.
+- Display headings rise word by word (`SplitText`, split with `Intl.Segmenter` so CJK splits into words). Real text stays in the DOM.
+- Russian display sizes step down and hyphenate; CJK gets more leading and no negative tracking (`globals.css`, Home block).
+- A split word may never be wider than its line (`overflow-wrap: anywhere` on split words).
 
 ## Layout
 
-One centred container (max 72rem, 1rem gutter, 1.5rem from 640px) on a full-bleed asphalt ground. Sections run 5rem top and bottom, 7rem from 1024px, and are separated by lane paint rather than background changes: a dashed amber line (56px dash, 112px period, 6px high) or a double amber centre line (two 3px rules). The footer opens with a centre line.
-
-The hero is a single sign across the container, hung from a truss (2.25rem high) by two hangers at 18% from each edge, with posts at both page edges from 768px. On wide screens the sign splits into headline and calculator with a 3px white divider between; on phones it stacks and the hero subhead is dropped below 640px. Continue has two render points, one hidden per breakpoint: below 1024px it comes right after the payout and fee legend, with network, payout method and area after it; from 1024px it sits at the foot of the board. No action sticks to the viewport.
-
-Inside the calculator (a size container) the network select and payout method sit side by side from a 32rem container. Payout methods are a wrapping row of chips that grow to fill the line and never get narrower than their longest word. The area selector is one column below a 20rem container and two above.
-
-Text-plus-board sections use a 0.8 : 1.2 two-column grid from 1024px (title and lead left, board right). The route is four signs in a row joined by a drawn road segment under each, on phones one road down the left edge with the stops beside it. The exit boards are a two-column grid from 768px, mirrored so each arrow points outward. The FAQ sign is sticky beside its list on wide screens.
-
-Breakpoints follow Tailwind defaults: 640px (gutter, sign radius), 768px (posts, exit grid), 1024px (two-column layouts, pass-under, desktop nav).
+Max width 72rem with 1rem/1.5rem gutters. One idea per screen on the home page, each section numbered (`.section-index`, 01–04). Wide screens pin two sections: the fee sum (230vh) and the steps track (320vh), both only with JS and without reduced motion.
 
 ## Elevation & Depth
 
-Depth is physical: signs are plates hanging in the dark, lifted by a tight contact shadow and a long soft drop below. The inset white border is drawn with stacked inset shadows rather than a CSS border so it sits a few pixels inside the edge, as on a real sign. Nothing else on the asphalt casts a shadow except the header once the page scrolls.
-
-### Shadow Vocabulary
-- **Sign plate** (`box-shadow: inset 0 0 0 6px <plate>, inset 0 0 0 9px #fff, 0 2px 3px rgb(0 0 0 / 0.35), 0 40px 60px -30px rgb(0 0 0 / 0.7)`): every sign. Under 640px the inset is 4px / 6.5px and the drop 0 30px 50px -30px.
-- **Header lift** (`box-shadow: 0 12px 28px -18px rgb(0 0 0 / 0.8)`): animated onto the sticky header over the first 5rem of scroll.
-- **Card** (`--shadow-card`): light surface cards on working pages only.
-
-### Named Rules
-**The Hanging Plate Rule.** A sign's depth comes from its inset rule and its drop into the dark. Do not add glows, coloured shadows, blur or glass to a sign.
+Depth comes from light, not shadows: the current behind, glass where something floats over it (the nav pill: night at 72% with an 18px blur), solid night panels for anything you read. Panels have a 1px paper hairline at 10%.
 
 ## Shapes
 
-Generous, sign-like rounding: 1.75rem on signs (1.25rem under 640px), 0.9rem on exit options, 0.75rem on controls, 0.6rem on sign tabs, 0.4rem on km-posts, and full pills for badges and the fee bar. Borders on the asphalt are white: 2px on fields and segment options, 3px on exit options, sign tabs and the board-outline button. The inset white rule is the signature silhouette; every board carries it.
-
-Exit arrows are thick-stroked (3 to 3.25) diagonal arrows pointing the way each exit leaves the road: Kuta up-left, Denpasar up-right.
+Panels 2rem radius, fields and choices 1rem, actions and badges are pills.
 
 ## Components
 
-### Buttons
-Heavy, flat, sign-coloured.
-- **Shape:** gently rounded (0.75rem), minimum height 3rem (3.5rem large).
-- **Primary:** amber fill, asphalt bold label at 1.175rem (1.25rem large). One per view. The small size is refused in code for primary.
-- **Hover / Focus:** a 2px lift on hover (motion-safe), 1px press on active, amber deepens to orange-600. Focus is a 3px outline 3px out, asphalt on light, dim white on dark.
-- **Secondary:** sign-green fill, dim white label; hover to deep green.
-- **Board outline:** on a sign, a 3px white outline with white label; hover or selected fills white with a green label ("Choose this area").
-- **Ghost:** 2px green outline on light working pages.
+- **Buttons** (`ui/Button.tsx`): primary ember pill (never small), secondary paper tint, ghost outline. All lift 2px on hover and press down on tap.
+- **Calculator** (`calculator/Calculator.tsx`): dark fields with an ember focus ring; method and area are radio rows whose selected fill slides between options (`layoutId`); the payout is an odometer (`RollingNumber`, structure read by an e2e test).
+- **Fee sum** (`calculator/FeeBoard.tsx`): gross, minus each fee, a drawn rule, equals the payout. Lines settle as you scroll via one CSS variable `--p`.
+- **Steps** (`home/RouteTrack.tsx`): outlined numerals that fill with ember as the track passes.
+- **Cash areas** (`calculator/ExitBoards.tsx`): cards that tilt towards the pointer with a following glow and a route drawn on arrival.
+- **Navigation** (`layout/Navbar.tsx`): transparent over the home hero, a floating glass pill once scrolled, hides while reading down, active-section pill, scroll progress line; mobile sheet opens with a circular wipe.
+- **Order ticket** (`order/OrderForm.tsx`): the selection with a torn edge; it shares a view-transition name with the calculator panel, so the panel morphs into it.
+- **Status screen** (`layout/StatusScreen.tsx`): 404 and errors over the current.
 
-### Chips
-- **Rate badge:** a pill with a dot and words, never colour alone: amber for demo and delayed, white chip with green or red text for live and down, deep green for pending.
-- **Status badge:** the same pill family on light pages (neutral, success, warning, error, accent).
+## Motion
 
-### Cards / Containers
-- **Sign:** the container of the public page. Green plate, 1.75rem corners, inset white rule, padding 1.5rem rising to 2.5rem.
-- **Brown sign:** the same plate in tourist-sign brown, for the FAQ.
-- **Surface card:** white, 1.5rem corners, rule-grey border and the card shadow, for light working pages only.
+Tokens: `--ease-out-expo` (cubic-bezier(0.16, 1, 0.3, 1)), `--ease-in-out-quart`, 200/450/800 ms; JS mirror in `components/motion/tokens.ts` with one spring.
 
-### Inputs / Fields
-- **Style:** white field, 2px mint border, 0.75rem corners, min 3rem, 1.125rem medium text, suffix unit (USDT) in bold muted ink at the end.
-- **Focus:** the border turns sign green and a 4px amber ring surrounds the whole field; the inner control draws no second outline.
-- **Error:** red border; on a board the error message sits on a white chip so it keeps 4.5:1.
-- **Method chips:** payout method as a wrapping row of chips that grow to fill the line (never narrower than their longest word), 2px white at 50% at rest, solid white with green text when chosen. Exit options are the larger version: arrow, area name and courier fee.
+### Named Rules
 
-### Navigation
-- **Header:** sticky, asphalt at 95% with backdrop blur, 4rem high. Links are dim white semibold, turning white with a 2px amber underline 8px below. A 3px amber km bar along the bottom edge fills with scroll progress (hidden where scroll timelines are unsupported).
-- **Language switch:** a 2px outlined group; the active language is a white chip with asphalt text.
-- **Mobile:** a full-screen asphalt menu where each link is its own sign in display type.
+- **The price is never held back.** No `data-reveal` on the calculator or anything holding the payout; the panel only slides (transform).
+- **Above the fold animates in CSS** (`data-reveal="split-load"` / `"fade-load"`), so it never waits for hydration (LCP).
+- **Below the fold reveals once** through one IntersectionObserver (`MotionRoot`), and content is hidden only after an inline script has set `html.js`: without JS everything is visible.
+- **Transform and opacity only**, scroll state in motion values or CSS variables, never React state. Known exceptions: the mobile menu's clip-path wipe and `flex-grow` on the 6px fee bar.
+- **Interruptible**: CSS transitions and springs, never chained timeouts.
+- **Reduced motion**: no Lenis, no pinning, a still shader frame, instant page swaps, loops run once.
+- **Shader budget**: one WebGL context per page, half resolution (a third on touch, 30 fps), starts when the browser is idle, pauses off screen and in hidden tabs, CSS gradient fallback.
+- Lenis smooths the wheel only; touch scrolling stays native.
 
-### Km-post
-A small white plate with green tabular text ("KM 1") set inline at the start of a section headline, decorative to assistive tech. It is the section's address on the drive, numbers only.
+## Do and Don't
 
-### Sign tab
-The exit-number tab: a 2.75rem square-ish plate with a 3px white border and a heavy tabular numeral, used on the route signs.
-
-### Fee board
-The quote as a sign: board label and rate badge on top, then label-grid rows (rate, gross, service fee, network fee, courier fee), the amber payout row, and what you will send. It reads the same state as the hero calculator.
-
-### Fee bar
-A 0.75rem pill split into proportional segments with 2px gaps, decorative; the legend under it carries the shares as text. Segments are amber for the payout share (it is the payout, as on the board), white for the service fee, mint (almond-400) for the network fee; a fee too small to see keeps a 4px sliver.
-
-### Motion (the drive)
-All motion sits behind `prefers-reduced-motion: no-preference`; scroll effects sit behind `@supports (animation-timeline: ...)`, so content is complete without any of it. One easing everywhere, `cubic-bezier(0.16, 1, 0.3, 1)`.
-- **Arrival:** the truss drops in (0.9s), the hangers draw down (0.7s, 0.2s delay), the board swings down from a 10° tilt (0.7s), a headlight sweep crosses it once (1.6s, 0.35s delay), the hero text rises in steps of 0.08s.
-- **Approach:** boards rise from 3rem below at 0.9 scale and 0.2 opacity across their entry.
-- **Pass-under:** on screens 1024px and wider only, the hero board tips back 22° and fades to 0.35 as it leaves the top. Phones keep it still because it holds the input.
-- **Rows and stops:** fee rows and FAQ items slide in from 1.5rem left, staggered by entry range; exit boards swing in from their own side; route signs light up from 0.55 brightness; the centre line draws stretch by stretch.
-- **Numbers:** digits roll like a mechanical counter, 0.7s with 35ms per place; fee bar segments grow over 0.6s.
-- **Details:** FAQ answers open by animating block size (0.45s); the plus turns 45°; exit arrows nudge 6px outward on hover.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** put every block of content on the asphalt into a sign: green plate, 1.75rem corners, the inset white rule.
-- **Do** set every figure in the label grid with tabular numbers, and make the payout the largest, amber, weight 900.
-- **Do** use exactly one amber primary action per view, with an asphalt bold label.
-- **Do** separate sections with lane paint (amber dashes or the double centre line), not background changes.
-- **Do** address sections with a km-post in the headline line, numbers only.
-- **Do** gate every animation behind `prefers-reduced-motion: no-preference` and every scroll effect behind `@supports`; the page must be complete without them.
-- **Do** keep text pairs to the tested contrast list in `src/lib/tokens.ts`; add a pair there before using a new one.
-
-### Don't:
-- **Don't** set amber as text on a light ground or put white text on amber (both are tested forbidden pairs).
-- **Don't** use coral, indigo, or photography as decoration on the public page.
-- **Don't** build a fintech hero (headline, floating card, trust row) or a tropical poster.
-- **Don't** add blur to titles or to approaching boards, and don't animate the hero board away on phones.
-- **Don't** add tinted panels, gradients, glows or glass to the asphalt (the sticky header's 95% asphalt with backdrop blur is the one exception); depth comes from the hanging plate.
-- **Don't** use colour alone for status; every badge has words.
-- **Don't** apply this system to `/admin`; it keeps its previous look under `.legacy`.
+- Do let the current change light between sections; don't put a second canvas on a page.
+- Do keep one ember action per view; don't colour secondary actions ember.
+- Don't invent numbers, testimonials or licences; don't animate a figure the user is reading after it settles.

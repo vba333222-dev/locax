@@ -39,7 +39,7 @@ Cash delivered where you are staying, with the full price visible before you com
 ## Brand Commitments
 
 - Name: LocaX ("Loca", local, plus "X", exchange). This is the only fixed identity element.
-- The logo, colours, type and layout currently in the repo are open to replacement.
+- Visual identity (2026-12-04): "Dusk", see `DESIGN.md`. A mark of two crossing strokes (mist under ember), night ground, one WebGL current behind the home page, Geologica and Onest. Admin keeps its older `.legacy` look.
 - Redesign preference (2026-12-04, replaces the 2026-12-01 "conventional fintech, no themed metaphors" preference): nothing generic, an Awwwards-level "Impressive" bar, lots of animation and scroll effects. The public site is one page built around the calculator; few pages of quality over many generic ones. Still must not feel like crypto trading, a stiff bank or Bali-tourist ornament, and motion must not get in the way of reading the price.
 
 ## Evidence on Hand

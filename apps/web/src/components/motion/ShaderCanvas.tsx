@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FRAG, VERT, flow } from "./flow";
+import { FRAG, VERT, flow, glow, warmth } from "./flow";
 
 /**
  * Full-bleed WebGL2 fragment shader. Loaded only on the client (see Shader.tsx).
- * Budget: device pixel ratio capped at 1.5, half resolution on touch screens, paused when off screen or in a hidden tab,
- * a single still frame under reduced motion. Any WebGL failure leaves the CSS gradient behind it showing, silently.
+ * Budget: the noise is soft, so it renders at half resolution (a third on touch screens, which also draw every
+ * other frame) and is upscaled by the browser; the loop starts only once the browser is idle after hydration, and
+ * pauses off screen or in a hidden tab. Reduced motion: one still frame. Any WebGL failure leaves the CSS gradient.
  * shortcut: raw WebGL2, no three/ogl. Upgrade only if a scene needs real geometry.
  */
 export default function ShaderCanvas() {
@@ -36,41 +37,52 @@ export default function ShaderCanvas() {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const uRes = u("uRes"), uTime = u("uTime"), uPointer = u("uPointer"), uScroll = u("uScroll"), uFlow = u("uFlow");
+    const uRes = u("uRes"), uTime = u("uTime"), uPointer = u("uPointer"), uFlow = u("uFlow"), uGlow = u("uGlow"), uWarm = u("uWarm");
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const scale = Math.min(devicePixelRatio, 1.5) * (matchMedia("(pointer: coarse)").matches ? 0.5 : 1);
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    const scale = Math.min(devicePixelRatio, 1.5) * (coarse ? 0.35 : 0.5);
+
+    // transient values live here, not in React state; each eases towards its target every frame
+    const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+    const s = { flow: flow.get(), glow: glow.get(), warm: warmth.get(), time: 8, lastY: scrollY, last: 0, frame: 0 };
+    let raf = 0, visible = true, started = false;
+
+    const draw = () => {
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, s.time);
+      gl.uniform2f(uPointer, pointer.x, pointer.y);
+      gl.uniform1f(uFlow, s.flow);
+      gl.uniform1f(uGlow, s.glow);
+      gl.uniform1f(uWarm, s.warm);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      canvas.dataset.ready = "";
+    };
     const resize = () => {
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
-      if (reduce) draw(8);
+      if (reduce && started) draw();
     };
-
-    // transient values live here, not in React state
-    const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
-    let f = flow.get();
-    let raf = 0, visible = true, t0 = performance.now();
-
-    function draw(time: number) {
-      const rect = canvas!.getBoundingClientRect();
-      gl!.uniform2f(uRes, canvas!.width, canvas!.height);
-      gl!.uniform1f(uTime, time);
-      gl!.uniform2f(uPointer, pointer.x, pointer.y);
-      gl!.uniform1f(uScroll, Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height))));
-      gl!.uniform1f(uFlow, f);
-      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
-      canvas!.dataset.ready = "";
-    }
     const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (coarse && s.frame++ % 2) return; // touch screens: 30 fps is plenty for a slow current
+      const dt = s.last ? Math.min(0.1, (now - s.last) / 1000) : 0.016;
+      s.last = now;
+      // scrolling stirs the current: speed follows scroll velocity, then settles
+      const v = Math.abs(scrollY - s.lastY) / Math.max(dt, 0.001);
+      s.lastY = scrollY;
+      s.time += dt * (1 + Math.min(5, v / 600));
       pointer.x += (pointer.tx - pointer.x) * 0.05;
       pointer.y += (pointer.ty - pointer.y) * 0.05;
-      f += (flow.get() - f) * 0.04;
-      draw((now - t0) / 1000);
-      raf = requestAnimationFrame(loop);
+      s.flow += (flow.get() - s.flow) * 0.04;
+      s.glow += (glow.get() - s.glow) * 0.035;
+      s.warm += (warmth.get() - s.warm) * 0.035;
+      draw();
     };
     const start = () => {
-      if (reduce || raf || !visible || document.hidden) return;
+      if (!started || reduce || raf || !visible || document.hidden) return;
+      s.last = 0;
       raf = requestAnimationFrame(loop);
     };
     const stop = () => {
@@ -79,9 +91,8 @@ export default function ShaderCanvas() {
     };
 
     const onPointer = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      pointer.tx = (e.clientX - r.left) / r.width;
-      pointer.ty = 1 - (e.clientY - r.top) / r.height;
+      pointer.tx = e.clientX / innerWidth;
+      pointer.ty = 1 - e.clientY / innerHeight;
     };
     const onVisibility = () => (document.hidden ? stop() : start());
     const ro = new ResizeObserver(resize);
@@ -96,15 +107,25 @@ export default function ShaderCanvas() {
       delete canvas.dataset.ready;
     };
 
+    // first frame only once the page is interactive: hydration and the first input come before the current
+    const begin = () => {
+      started = true;
+      resize();
+      if (reduce) draw();
+      else start();
+    };
+    const hasIdle = typeof requestIdleCallback === "function"; // Safari has no idle callback
+    const idle = hasIdle ? requestIdleCallback(begin, { timeout: 1500 }) : setTimeout(begin, 400);
+
     ro.observe(canvas);
     io.observe(canvas);
     addEventListener("pointermove", onPointer, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     canvas.addEventListener("webglcontextlost", onLost);
-    resize();
-    start();
 
     return () => {
+      if (hasIdle) cancelIdleCallback(idle as number);
+      else clearTimeout(idle);
       stop();
       ro.disconnect();
       io.disconnect();

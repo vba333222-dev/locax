@@ -12,6 +12,7 @@ export function SplitText({
   className,
   delay = 0,
   accent,
+  onLoad,
 }: {
   text: string;
   locale: string;
@@ -21,6 +22,8 @@ export function SplitText({
   delay?: number;
   /** Wraps every word, e.g. to colour a second line. */
   accent?: (word: ReactNode) => ReactNode;
+  /** Above the fold: rise on first paint in pure CSS, without waiting for hydration or the scroll observer. */
+  onLoad?: boolean;
 }) {
   let i = delay;
   const parts = [...new Intl.Segmenter(locale, { granularity: "word" }).segment(text)].map((s, k) => {
@@ -35,7 +38,7 @@ export function SplitText({
     return accent ? <span key={k}>{accent(word)}</span> : word;
   });
   return (
-    <Tag className={className} data-reveal="split">
+    <Tag className={className} data-reveal={onLoad ? "split-load" : "split"}>
       {parts}
     </Tag>
   );

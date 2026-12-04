@@ -43,7 +43,7 @@ export function RouteTrack({ title, intro, steps, locale }: { title: string; int
   });
 
   return (
-    <section ref={ref} id="route" data-pinned={pinned || undefined} className="route relative">
+    <section ref={ref} id="route" data-glow="0.55" data-warm="0.1" data-pinned={pinned || undefined} className="route relative">
       <div className="route-stage overflow-clip">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <p aria-hidden className="section-index">02</p>

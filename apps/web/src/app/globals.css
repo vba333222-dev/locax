@@ -89,6 +89,9 @@
   color-scheme: dark;
 }
 
+/* taps: no double-tap zoom delay, and a tap flash in the brand's ember instead of the browser's grey */
+:where(a, button, summary, label, select, input) { touch-action: manipulation; -webkit-tap-highlight-color: rgb(255 138 61 / 0.18); }
+
 /* in the base layer, so a utility on <html> (bg-night-950 in the locale layout) wins over this default */
 @layer base {
 html {
@@ -122,6 +125,8 @@ html { scrollbar-color: var(--color-night-600) var(--color-night-950); }
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    /* an infinite loop at 0.01ms would flicker (spinners): run once and rest on the last frame */
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -224,6 +229,13 @@ html.lenis { scroll-behavior: auto; }
   }
   .js [data-reveal="split"]:not([data-revealed]) .split-inner { transform: translateY(105%); }
 }
+/* Above the fold (hero): the same rise, run by CSS on first paint, so it never waits for hydration (and LCP doesn't either). */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="split-load"] .split-inner { animation: split-rise 1.1s var(--ease-out-expo) both; animation-delay: calc(0.08s + var(--i, 0) * 55ms); }
+  [data-reveal="fade-load"] { animation: fade-rise 1s var(--ease-out-expo) 0.45s both; }
+}
+@keyframes split-rise { from { transform: translateY(105%); } }
+@keyframes fade-rise { from { opacity: 0; transform: translateY(1.5rem); } }
 /* Each word clips its own rise. The padding keeps descenders and CJK glyphs from being cut. */
 .split-word { display: inline-block; overflow: clip; padding-block: 0.08em; margin-block: -0.08em; vertical-align: top; }
 .split-inner { display: inline-block; }
@@ -293,6 +305,14 @@ html.lenis { scroll-behavior: auto; }
 :lang(ru) .section-display { font-size: clamp(2rem, 4.2vw, 3.5rem); }
 :is(:lang(ja), :lang(zh)) :is(.hero-display, .section-display, .cta-display) { letter-spacing: -0.01em; line-height: 1.12; }
 :is(:lang(ja), :lang(zh)) .hero-display { font-size: clamp(2.25rem, 4.8vw, 4.5rem); }
+
+/* depth: the headline drifts up and fades slower than the page while the calculator stays sharp (progressive: scroll timelines only) */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  @supports (animation-timeline: scroll()) {
+    .hero-copy { animation: hero-drift linear both; animation-timeline: scroll(root); animation-range: 0 90vh; }
+  }
+}
+@keyframes hero-drift { to { transform: translateY(-7rem); opacity: 0.25; } }
 
 /* the calculator panel settles into place: transform only, so the price is readable from the first frame */
 @media (prefers-reduced-motion: no-preference) {
@@ -381,3 +401,25 @@ dialog.confirm { overscroll-behavior: contain; }
 
 /* the calculator panel morphs into the order ticket (React ViewTransition share="morph") */
 ::view-transition-group(.morph) { animation-duration: 550ms; animation-timing-function: var(--ease-out-expo); }
+
+/* ---------- Mobile menu (a native popover in Navbar.tsx: works before hydration) ---------- */
+.mobile-menu:popover-open { display: flex; }
+@media (min-width: 1024px) { .mobile-menu:popover-open { display: none; } }
+body:has(.mobile-menu:popover-open) { overflow: hidden; }
+.mobile-menu {
+  clip-path: circle(0 at 92% 32px);
+  transition: clip-path 0.65s var(--ease-in-out-quart), overlay 0.65s allow-discrete, display 0.65s allow-discrete;
+}
+.mobile-menu:popover-open { clip-path: circle(150vmax at 92% 32px); }
+@starting-style { .mobile-menu:popover-open { clip-path: circle(0 at 92% 32px); } }
+.menu-link { transform: translateY(100%); transition: transform 0.7s var(--ease-out-expo) calc(0.2s + var(--i, 0) * 70ms); }
+.mobile-menu:popover-open .menu-link { transform: none; }
+@starting-style { .mobile-menu:popover-open .menu-link { transform: translateY(100%); } }
+.menu-foot { opacity: 0; transition: opacity 0.5s 0.45s; }
+.mobile-menu:popover-open .menu-foot { opacity: 1; }
+@starting-style { .mobile-menu:popover-open .menu-foot { opacity: 0; } }
+/* reduced motion: no wipe, no travel (the global rule then makes the remaining fades instant) */
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu, .mobile-menu:popover-open { clip-path: none; }
+  .menu-link { transform: none; }
+}
