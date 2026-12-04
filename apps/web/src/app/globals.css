@@ -336,7 +336,8 @@ html.lenis { scroll-behavior: auto; }
 .fee-total dd { text-align: left; }
 .fee-rule { height: 1px; background: var(--color-mist-50); transform-origin: left; }
 @media (prefers-reduced-motion: no-preference) {
-  .fee-line { opacity: calc(0.18 + var(--t) * 0.82); transform: translateX(calc((1 - var(--t)) * 2.5rem)); }
+  /* never below 0.8: even before its turn a line stays readable (mist-300 keeps >= 4.5:1); the slide carries the motion */
+  .fee-line { opacity: calc(0.8 + var(--t) * 0.2); transform: translateX(calc((1 - var(--t)) * 3rem)); }
   .fee-rule { transform: scaleX(var(--t)); }
   .fees-rail { transform: scaleY(var(--p, 1)); }
 }
