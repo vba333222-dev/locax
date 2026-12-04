@@ -66,7 +66,7 @@ function Choice({ group, active, onSelect, className, children }: { group: strin
       onClick={onSelect}
       onKeyDown={radioArrows}
       className={clsx(
-        "relative isolate rounded-2xl text-left ring-1 ring-inset transition-[color,box-shadow] duration-200",
+        "press relative isolate rounded-2xl text-left ring-1 ring-inset transition-[color,box-shadow,transform] duration-200",
         active ? "text-night-950 ring-transparent" : "text-mist-50 ring-mist-400 hover:ring-mist-200",
         className,
       )}

@@ -26,15 +26,17 @@ export default async function OgImage({ params }: LocaleParams) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          {/* the mark: mist under ember, crossing */}
+          {/* the mark: X marks the spot */}
           <svg width="72" height="72" viewBox="0 0 48 48">
-            <rect width="48" height="48" rx="14" fill="#0C1117" />
-            <path d="M15 15 33 33" stroke="#F4F1EA" strokeWidth="5.5" strokeLinecap="round" />
-            <path d="M15 33 33 15" stroke="#0C1117" strokeWidth="10" strokeLinecap="round" />
-            <path d="M15 33 33 15" stroke="#FF8A3D" strokeWidth="5.5" strokeLinecap="round" />
+            <rect width="48" height="48" rx="13" fill="#0C1117" />
+            <path d="M13 13 35 35" stroke="#F4F1EA" strokeWidth="5" strokeLinecap="round" fill="none" />
+            <path d="M13 35C18 34 21 28 24 24S30 14 35 13" stroke="#0C1117" strokeWidth="10" strokeLinecap="round" fill="none" />
+            <path d="M13 35C18 34 21 28 24 24S30 14 35 13" stroke="#FF8A3D" strokeWidth="5" strokeLinecap="round" fill="none" />
+            <circle cx="24" cy="24" r="5.6" fill="#0C1117" />
+            <circle cx="24" cy="24" r="3.8" fill="#FFC58A" />
           </svg>
           <div style={{ display: "flex", fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>
-            Loca<span style={{ color: "#FF8A3D" }}>X</span>
+            LocaX
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>

@@ -173,5 +173,5 @@ describe("config sync from the database", () => {
     } finally {
       sync.stop();
     }
-  });
+  }, 15_000); // an in-process Postgres (PGlite) starts slowly on a busy machine; the logic itself takes milliseconds
 });

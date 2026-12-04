@@ -1,0 +1,20 @@
+[Unit]
+Description=LocaX market worker (live USDT/IDR rate from Indodax and Tokocrypto)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=locax
+Group=locax
+WorkingDirectory=/opt/locax/app/apps/market-worker
+EnvironmentFile=/etc/locax/worker.env
+ExecStart=/opt/node/bin/node dist/main.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

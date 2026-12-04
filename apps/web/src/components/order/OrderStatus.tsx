@@ -95,6 +95,28 @@ function CopyButton({ value, label, copiedLabel, className }: { value: string; l
   );
 }
 
+/**
+ * The reference. The first time someone lands here (right after creating the order) its characters rise one by one:
+ * (a left-to-right wipe): a once-per-order moment. Later visits and reduced motion show it still; the text node stays whole.
+ */
+function Reference({ value }: { value: string }) {
+  const [first, setFirst] = useState(false);
+  useEffect(() => {
+    const k = `locax:seen:${value}`;
+    try {
+      if (!sessionStorage.getItem(k)) setFirst(true);
+      sessionStorage.setItem(k, "1");
+    } catch {
+      /* storage blocked: no flourish */
+    }
+  }, [value]);
+  return (
+    <p translate="no" className={clsx("mt-1 select-all font-dusk-display text-[clamp(1.75rem,4vw,2.5rem)] font-semibold tracking-[0.02em] tabular-nums text-mist-50", first && "ref-arrive")} data-testid="order-reference">
+      {value}
+    </p>
+  );
+}
+
 /** The address with its first and last four characters set apart: those are what people compare in their wallet. */
 function Address({ value }: { value: string }) {
   return (
@@ -187,23 +209,32 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
         <Card className="grid gap-7">
           <div className="min-w-0">
             <p className="text-sm font-medium text-mist-200">{t.reference}</p>
-            <p translate="no" className="mt-1 select-all font-dusk-display text-[clamp(1.75rem,4vw,2.5rem)] font-semibold tracking-[0.02em] tabular-nums text-mist-50" data-testid="order-reference">
-              {order.reference}
-            </p>
+            <Reference value={order.reference} />
           </div>
           <p className="-mt-3 text-pretty text-sm text-mist-300">{t.keepRef}</p>
 
           <Timeline status={order.status} steps={t.steps} />
 
-          <div className={clsx("rounded-2xl p-5", STOPPED.includes(order.status) ? "bg-mist-50/[0.06]" : "bg-ember-500/10 ring-1 ring-inset ring-ember-500/30")} role="status" data-testid="order-status" data-status={order.status}>
-            <p className="font-dusk-display text-xl font-semibold text-mist-50">{st.label}</p>
-            <p className="mt-1 text-pretty text-mist-200">{st.text}</p>
+          {/* a status change (seen by polling) is the moment people wait for: the new text rises in and the card flashes once */}
+          <div className={clsx("relative overflow-clip rounded-2xl p-5", STOPPED.includes(order.status) ? "bg-mist-50/[0.06]" : "bg-ember-500/10 ring-1 ring-inset ring-ember-500/30")} role="status" data-testid="order-status" data-status={order.status}>
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.div key={order.status} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.18 } }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
+                <p className="font-dusk-display text-xl font-semibold text-mist-50">{st.label}</p>
+                <p className="mt-1 text-pretty text-mist-200">{st.text}</p>
+              </motion.div>
+            </AnimatePresence>
+            <AnimatePresence initial={false}>
+              <motion.span key={order.status} aria-hidden initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.9 }} className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-ember-500" />
+            </AnimatePresence>
           </div>
 
           {pending && <Countdown expiresAt={order.quoteExpiresAt} t={t} onExpire={() => setExpired(true)} />}
         </Card>
 
+        {/* when the quote expires or the order is cancelled the address leaves, and the page closes the gap instead of jumping */}
+        <AnimatePresence initial={false}>
         {live && order.depositAddress && (
+          <motion.div key="deposit" exit={{ opacity: 0, scale: 0.98, height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-clip">
           <Card className="grid gap-6">
             <h2 className="font-dusk-display text-2xl font-semibold tracking-[-0.01em] text-mist-50">{t.deposit}</h2>
             <dl className="grid gap-6">
@@ -231,7 +262,9 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
             <p className="rounded-2xl bg-mist-50 p-4 text-sm font-medium text-night-950">{t.depositWarn}</p>
             <p className="text-pretty text-sm text-mist-300">{t.lateWarn}</p>
           </Card>
+          </motion.div>
         )}
+        </AnimatePresence>
 
         {pending && (
           <div>

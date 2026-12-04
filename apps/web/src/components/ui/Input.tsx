@@ -10,7 +10,7 @@ function Field({ id, label, hint, error, className, children }: { id: string; la
       </label>
       {children}
       {error ? (
-        <p id={`${id}-err`} role="alert" className="mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm font-medium text-error">
+        <p id={`${id}-err`} role="alert" className="err-in mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm font-medium text-error">
           {error}
         </p>
       ) : hint ? (

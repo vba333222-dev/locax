@@ -1,0 +1,11 @@
+[Unit]
+Description=LocaX maintenance (expire quotes, purge sessions)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=locax
+WorkingDirectory=/opt/locax/app
+EnvironmentFile=/etc/locax/web.env
+Environment=PATH=/opt/node/bin:/usr/bin:/bin
+ExecStart=/opt/node/bin/npm run --silent maintenance -w packages/db

@@ -1,20 +1,26 @@
 import clsx from "clsx";
 
 /**
- * The LocaX mark: two strokes crossing, mist (what you send) under ember (what you get). The same drawing as /public/brand.
- * Inline, so the header costs no image request; the strokes are drawn on hover via .logo-mark in globals.css.
+ * The LocaX mark: X marks the spot. A straight stroke (the transfer) crossed by a curved one (the route the cash
+ * travels), meeting at an ember point (where it arrives). Same drawing as /public/brand and the favicon.
+ * On hover (.logo-link in globals.css) the transfer draws, then the route, then the point lands.
  */
-export function Mark({ className }: { className?: string }) {
+export const MARK = {
+  straight: "M13 13 35 35",
+  route: "M13 35C18 34 21 28 24 24S30 14 35 13",
+} as const;
+
+export function Mark({ className, framed }: { className?: string; framed?: boolean }) {
+  const halo = framed ? "var(--color-night-900)" : "var(--color-night-950)";
   return (
     <svg viewBox="0 0 48 48" aria-hidden className={clsx("logo-mark", className)}>
-      <rect width="48" height="48" rx="14" fill="var(--color-night-900)" />
-      <g className="logo-stroke-a">
-        <path d="M15 15 33 33" stroke="var(--color-mist-50)" strokeWidth="5.5" strokeLinecap="round" pathLength={1} />
-      </g>
-      <g className="logo-stroke-b">
-        <path d="M15 33 33 15" stroke="var(--color-night-900)" strokeWidth="10" strokeLinecap="round" />
-        <path d="M15 33 33 15" stroke="var(--color-ember-500)" strokeWidth="5.5" strokeLinecap="round" pathLength={1} />
-      </g>
+      {framed && <rect width="48" height="48" rx="13" fill="var(--color-night-900)" />}
+      <path className="logo-straight" d={MARK.straight} stroke="var(--color-mist-50)" strokeWidth="5" strokeLinecap="round" fill="none" pathLength={1} />
+      {/* a night halo lifts the route over the straight stroke where they cross */}
+      <path d={MARK.route} stroke={halo} strokeWidth="10" strokeLinecap="round" fill="none" />
+      <path className="logo-route" d={MARK.route} stroke="var(--color-ember-500)" strokeWidth="5" strokeLinecap="round" fill="none" pathLength={1} />
+      <circle className="logo-point" cx="24" cy="24" r="5.6" fill={halo} />
+      <circle className="logo-point" cx="24" cy="24" r="3.8" fill="var(--color-ember-300)" />
     </svg>
   );
 }
@@ -24,15 +30,13 @@ export function Logo({ surface = "dark", variant = "full", className }: { surfac
   if (variant === "icon")
     return (
       <span role="img" aria-label="LocaX" translate="no" className={className}>
-        <Mark className="size-10" />
+        <Mark framed className="size-10" />
       </span>
     );
   return (
-    <span translate="no" className={clsx("logo inline-flex items-center gap-2.5", className)}>
+    <span translate="no" className={clsx("logo inline-flex items-center gap-2", className)}>
       <Mark className="size-9 shrink-0" />
-      <span className={clsx("font-dusk-display text-[1.375rem] font-bold tracking-[-0.03em]", surface === "dark" ? "text-mist-50" : "text-night-950")}>
-        Loca<span className="text-ember-500">X</span>
-      </span>
+      <span className={clsx("font-dusk-display text-[1.375rem] font-semibold tracking-[-0.035em]", surface === "dark" ? "text-mist-50" : "text-night-950")}>LocaX</span>
     </span>
   );
 }

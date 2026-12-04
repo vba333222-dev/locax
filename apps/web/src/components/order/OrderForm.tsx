@@ -62,7 +62,7 @@ function Ack({ name, checked, onChange, error, children }: { name: string; check
         </span>
         <span className="text-[0.9375rem] text-mist-100">{children}</span>
       </label>
-      {error && <p className="mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm font-medium text-error">{error}</p>}
+      {error && <p className="err-in mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm font-medium text-error">{error}</p>}
     </div>
   );
 }
@@ -223,7 +223,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }
           </Ack>
 
           <div aria-live="polite">
-            {error && <p className="rounded-2xl bg-mist-50 p-4 text-sm font-medium text-error">{error}</p>}
+            {error && <p className="err-in rounded-2xl bg-mist-50 p-4 text-sm font-medium text-error">{error}</p>}
           </div>
           <Button type="submit" variant="primary" size="lg" className="w-full" aria-busy={busy || undefined}>
             {busy && <LoaderCircle aria-hidden className="size-5 animate-spin" />}

@@ -259,13 +259,16 @@ html.lenis { scroll-behavior: auto; }
 .nav-progress { opacity: 0; transition: opacity var(--duration-base); }
 .site-nav[data-scrolled] .nav-progress { opacity: 1; }
 
-/* The mark draws its two strokes again on hover: what you send, then what you get. */
-@media (prefers-reduced-motion: no-preference) {
-  .logo-mark path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 0; }
-  .logo-link:hover .logo-mark path[pathLength] { animation: draw-stroke 0.7s var(--ease-out-expo) both; }
-  .logo-link:hover .logo-stroke-b path[pathLength] { animation-delay: 0.12s; }
+/* The mark redraws on hover: the transfer, then the route, then the point lands where they meet. */
+.logo-point { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .logo-mark :is(.logo-straight, .logo-route) { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .logo-link:hover .logo-straight { animation: draw-stroke 0.45s var(--ease-out-expo) both; }
+  .logo-link:hover .logo-route { animation: draw-stroke 0.6s var(--ease-out-expo) 0.15s both; }
+  .logo-link:hover .logo-point { animation: point-land 0.5s var(--ease-out-expo) 0.55s both; }
 }
 @keyframes draw-stroke { from { stroke-dashoffset: 1; } }
+@keyframes point-land { from { transform: scale(0); } 60% { transform: scale(1.25); } }
 
 /* Underline that draws from the left on hover and retracts to the right. */
 .draw-link { position: relative; }
@@ -423,3 +426,17 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
   .mobile-menu, .mobile-menu:popover-open { clip-path: none; }
   .menu-link { transform: none; }
 }
+
+/* ---------- Small feedback (find-animation-opportunities, 2026-12-04) ---------- */
+
+/* press: options and small actions answer the tap (scale stays subtle: these are pressed tens of times) */
+.press:active { transform: scale(0.97); transition-duration: 160ms; }
+/* errors arrive instead of appearing: CSS only, also before hydration */
+.err-in { transition: opacity 200ms var(--ease-out-expo), transform 200ms var(--ease-out-expo); }
+@starting-style { .err-in { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .err-in { transform: none; } }
+/* the reference, the first time: it is written out from left to right */
+@media (prefers-reduced-motion: no-preference) {
+  .ref-arrive { animation: ref-wipe 900ms var(--ease-out-expo) 150ms both; }
+}
+@keyframes ref-wipe { from { clip-path: inset(0 100% 0 0); } }

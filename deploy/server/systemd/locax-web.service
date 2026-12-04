@@ -1,0 +1,23 @@
+[Unit]
+Description=LocaX web (Next.js)
+After=network-online.target postgresql.service locax-worker.service
+Wants=network-online.target
+
+[Service]
+User=locax
+Group=locax
+WorkingDirectory=/opt/locax/app/apps/web
+EnvironmentFile=/etc/locax/web.env
+Environment=PATH=/opt/node/bin:/usr/bin:/bin
+ExecStart=/opt/node/bin/node /opt/locax/app/node_modules/next/dist/bin/next start -p 3000 -H 127.0.0.1
+Restart=always
+RestartSec=3
+# sandbox: read-only system, the app may only write its Next cache
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/locax/app/apps/web/.next
+
+[Install]
+WantedBy=multi-user.target

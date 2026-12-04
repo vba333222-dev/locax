@@ -40,7 +40,7 @@ function LanguageSwitch({ locale, pathname, group }: { locale: Locale; pathname:
             lang={l.id}
             aria-label={l.name}
             aria-current={active ? "true" : undefined}
-            className={clsx("relative inline-flex size-10 items-center justify-center rounded-full text-sm font-semibold transition-colors duration-200", active ? "text-night-950" : "text-mist-200 hover:text-mist-50")}
+            className={clsx("press relative inline-flex size-10 items-center justify-center rounded-full text-sm font-semibold transition-[color,transform] duration-200", active ? "text-night-950" : "text-mist-200 hover:text-mist-50")}
           >
             {active && <motion.span layoutId={`lang-${group}`} transition={spring} className="absolute inset-0 rounded-full bg-mist-50" />}
             <span className="relative">{l.label}</span>

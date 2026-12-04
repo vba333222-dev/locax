@@ -87,7 +87,7 @@ function AreaCard({ s, slug, name, fee, index }: { s: QuoteState; slug: string; 
           aria-pressed={active}
           onClick={choose}
           className={clsx(
-            "inline-flex min-h-12 items-center rounded-full px-6 font-semibold ring-1 ring-inset transition-[background-color,color,box-shadow] duration-200",
+            "press inline-flex min-h-12 items-center rounded-full px-6 font-semibold ring-1 ring-inset transition-[background-color,color,box-shadow,transform] duration-200",
             active ? "bg-mist-50 text-night-950 ring-mist-50" : "text-mist-50 ring-mist-200 hover:bg-mist-50 hover:text-night-950",
           )}
         >
