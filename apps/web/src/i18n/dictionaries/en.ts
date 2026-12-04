@@ -283,6 +283,27 @@ export const en = {
     backHome: "Back to home",
   },
   cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide" },
+  track: {
+    metaTitle: "Track your order",
+    metaText: "Find your LocaX order by its reference and see where it is.",
+    title: "Track your order",
+    intro: "Enter the reference from your order page. It starts with LX-.",
+    label: "Order reference",
+    help: "Format LX-XXXXX-XXXXX. You can paste the whole order link.",
+    submit: "Track order",
+    checking: "Checking…",
+    notFound: "No order with this reference. Check each character and try again.",
+    incomplete: "The reference has 10 characters after LX-.",
+    rateLimited: "Too many tries. Wait a moment and try again.",
+    deviceTitle: "Orders on this device",
+    deviceNote: "Kept only in this browser. Anyone using this device can see this list.",
+    deviceEmpty: "Orders you create on this device will appear here.",
+    remove: "Remove {ref} from this device",
+    noLookup: "We can't look up orders by name or contact details.",
+    another: "Track another order",
+    ctaTitle: "Not ordered yet?",
+    ctaText: "See what you'd receive, with every fee shown.",
+  },
 };
 
 export type Dictionary = typeof en;

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { useConfig } from "@/hooks/useConfig";
 import type { Locale } from "@/i18n/config";
 import { localeHref } from "@/i18n/config";
+import { rememberOrder } from "@/lib/device-orders";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { formatDecimal } from "@/i18n";
 
@@ -153,6 +154,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }
       const body = await res.json().catch(() => ({}));
       if (res.status === 201) {
         leaving.current = true;
+        rememberOrder(body.reference);
         router.push(localeHref(locale, `/order/${body.reference}`));
         return;
       }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const paths = ["", "/terms", "/privacy", "/risk-disclosure"];
+const paths = ["", "/guide", "/track", "/terms", "/privacy", "/risk-disclosure"];
 const locales = ["en", "ru", "zh", "ja"];
 
 for (const locale of locales) {
@@ -210,4 +210,69 @@ test("pages load without console errors or CSP violations", async ({ page }) => 
     await page.waitForLoadState("networkidle");
   }
   expect(problems).toEqual([]);
+});
+
+test.describe("track order", () => {
+  const REF = "LX-7K2M9-QX4TP";
+  const field = (page: import("@playwright/test").Page) => page.getByLabel("Order reference");
+
+  test("typing is normalised into the reference format", async ({ page }) => {
+    await page.goto("/en/track");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Track your order");
+    await field(page).pressSequentially("lx7k2m9qx4tp");
+    await expect(field(page)).toHaveValue(REF);
+  });
+
+  test("pasting an order link fills the reference", async ({ page }) => {
+    await page.goto("/en/track");
+    await field(page).focus();
+    await page.evaluate((text) => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", text);
+      document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, `https://example.com/en/order/${REF}?x=1`);
+    await expect(field(page)).toHaveValue(REF);
+  });
+
+  test("an unknown reference stays on the page with a message", async ({ page }) => {
+    await page.route("**/api/orders/*", (r) => r.fulfill({ status: 404, json: { error: "NOT_FOUND" } }));
+    await page.goto("/en/track");
+    await field(page).fill(REF);
+    await page.getByRole("button", { name: "Track order" }).click();
+    await expect(page.getByText("No order with this reference")).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/track$/);
+  });
+
+  test("too many tries says so and stays", async ({ page }) => {
+    await page.route("**/api/orders/*", (r) => r.fulfill({ status: 429, json: { error: "RATE_LIMITED" } }));
+    await page.goto("/en/track");
+    await field(page).fill(REF);
+    await page.getByRole("button", { name: "Track order" }).click();
+    await expect(page.getByText("Too many tries")).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/track$/);
+  });
+
+  test("a found order opens its status page", async ({ page }) => {
+    await page.route("**/api/orders/*", (r) => r.fulfill({ status: 200, json: { reference: REF, status: "PENDING_DEPOSIT" } }));
+    await page.goto("/en/track");
+    await field(page).fill(REF);
+    await page.getByRole("button", { name: "Track order" }).click();
+    await expect(page).toHaveURL(new RegExp(`/en/order/${REF}$`));
+  });
+
+  test("orders on this device can be removed", async ({ page }) => {
+    await page.addInitScript((ref) => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("locax.orders", JSON.stringify([{ reference: ref, createdAt: Date.now() }]));
+    }, REF);
+    await page.route("**/api/orders/*", (r) => r.fulfill({ status: 404, json: { error: "NOT_FOUND" } }));
+    await page.goto("/en/track");
+    const list = page.getByRole("region", { name: "Orders on this device" });
+    await expect(list.getByRole("link", { name: new RegExp(REF) })).toBeVisible();
+    await list.getByRole("button", { name: `Remove ${REF} from this device` }).click();
+    await expect(list.getByText("Orders you create on this device will appear here.")).toBeVisible();
+    await page.reload();
+    await expect(list.getByText("Orders you create on this device will appear here.")).toBeVisible();
+  });
 });

@@ -443,3 +443,21 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
 
 /* CtaBand: its own ember glow, for pages without the current (legal, 404); under the shader it only adds warmth. */
 .cta-band-glow { background: radial-gradient(60% 55% at 50% 60%, rgb(255 138 61 / 0.14), transparent 70%); }
+
+/* Track: the reference strip. A character lands in its slot with a short rise; a paste fills them in a quick run (--i). */
+.fade-in { animation: fade-in 0.45s var(--ease-out-expo) both; }
+.ref-strip { transition: box-shadow 200ms ease; }
+.ref-strip:focus-within { box-shadow: 0 0 0 2px var(--color-ember-500); }
+.ref-slot[data-filled] .ref-char { display: inline-block; animation: slot-land 180ms var(--ease-out-expo) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.ref-slot[data-filled] { background: rgb(242 244 246 / 0.08); }
+.ref-strip:focus-within .ref-slot[data-next]::after { content: ""; position: absolute; inset: 22% auto 22% 50%; width: 2px; background: var(--color-ember-500); animation: caret 1s steps(1) infinite; }
+@keyframes slot-land { from { opacity: 0; transform: translateY(40%); } }
+@keyframes caret { 50% { opacity: 0; } }
+.shake { animation: shake 300ms var(--ease-out-expo); }
+@keyframes shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+.track-submit { background: transparent; color: var(--color-mist-100); --tw-ring-color: var(--color-mist-400); }
+.track-submit[data-ready] { background: var(--color-ember-500); color: var(--color-night-950); --tw-ring-color: transparent; }
+.track-submit[data-ready]:hover { background: var(--color-ember-600); }
+@media (prefers-reduced-motion: reduce) {
+  .shake, .ref-slot[data-filled] .ref-char, .fade-in { animation: none; }
+}

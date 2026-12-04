@@ -3,10 +3,12 @@
 import clsx from "clsx";
 import { Check, Copy } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type { Locale } from "@/i18n/config";
+import { localeHref, type Locale } from "@/i18n/config";
+import { rememberOrder } from "@/lib/device-orders";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { formatDecimal, formatIdr } from "@/i18n";
 
@@ -102,6 +104,7 @@ function CopyButton({ value, label, copiedLabel, className }: { value: string; l
 function Reference({ value }: { value: string }) {
   const [first, setFirst] = useState(false);
   useEffect(() => {
+    rememberOrder(value);
     const k = `locax:seen:${value}`;
     try {
       if (!sessionStorage.getItem(k)) setFirst(true);
@@ -111,9 +114,11 @@ function Reference({ value }: { value: string }) {
     }
   }, [value]);
   return (
+    <ViewTransition name="order-ref" share="morph" default="none">
     <p translate="no" className={clsx("mt-1 select-all font-dusk-display text-[clamp(1.75rem,4vw,2.5rem)] font-semibold tracking-[0.02em] tabular-nums text-mist-50", first && "ref-arrive")} data-testid="order-reference">
       {value}
     </p>
+    </ViewTransition>
   );
 }
 
@@ -306,6 +311,9 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
         </dl>
         <p className="mt-4 text-sm text-mist-300">{t.refresh}</p>
       </Card>
+      <Link href={localeHref(locale, "/track")} className="draw-link inline-flex min-h-11 items-center self-start font-medium text-mist-100 transition-colors duration-200 hover:text-mist-50">
+        {dict.track.another}
+      </Link>
     </div>
   );
 }
