@@ -1,7 +1,8 @@
 "use client";
 
+import * as m from "motion/react-m";
 import clsx from "clsx";
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "motion/react";
+import { AnimatePresence, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { spring } from "@/components/motion/tokens";
 
@@ -64,12 +65,12 @@ export function GuideRail({ items, contents, target }: { items: Item[]; contents
         <p className="text-sm font-medium text-mist-300">{contents}</p>
         <div className="relative mt-4 pl-4">
           <span aria-hidden className="absolute inset-y-0 left-0 w-px bg-mist-50/10" />
-          <motion.span aria-hidden style={{ scaleY: progress }} className="absolute inset-y-0 left-0 w-px origin-top bg-ember-500" />
+          <m.span aria-hidden style={{ scaleY: progress }} className="absolute inset-y-0 left-0 w-px origin-top bg-ember-500" />
           <ol className="flex flex-col gap-0.5">
             {items.map((it, i) => (
               <li key={it.id}>
                 <a href={`#${it.id}`} aria-current={active === it.id ? "location" : undefined} className={clsx("relative flex min-h-11 items-center gap-3 rounded-full px-3 text-[0.9375rem] font-medium transition-colors duration-200", active === it.id ? "text-mist-50" : "text-mist-300 hover:text-mist-100")}>
-                  {active === it.id && <motion.span layoutId="guide-active" transition={spring} className="absolute inset-0 rounded-full bg-mist-50/10" />}
+                  {active === it.id && <m.span layoutId="guide-active" transition={spring} className="absolute inset-0 rounded-full bg-mist-50/10" />}
                   <span className="relative tabular-nums text-ember-500">{String(i + 1).padStart(2, "0")}</span>
                   <span className="relative">{it.title}</span>
                 </a>
@@ -82,7 +83,7 @@ export function GuideRail({ items, contents, target }: { items: Item[]; contents
       <div className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 lg:hidden">
         <AnimatePresence>
           {!atEnd && (
-            <motion.a
+            <m.a
               data-testid="chapter-pill"
               href={`#${active}`}
               initial={reduce ? { opacity: 0 } : { y: "120%", opacity: 0 }}
@@ -98,8 +99,8 @@ export function GuideRail({ items, contents, target }: { items: Item[]; contents
                 {items[index]!.title}
               </span>
               {/* decorative: the "03 / 06" already says where you are, so the bar stays out of the link's name */}
-              <motion.span aria-hidden style={{ scaleX: progress }} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-ember-500" />
-            </motion.a>
+              <m.span aria-hidden style={{ scaleX: progress }} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-ember-500" />
+            </m.a>
           )}
         </AnimatePresence>
       </div>

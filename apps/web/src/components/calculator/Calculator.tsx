@@ -1,8 +1,8 @@
 "use client";
 
+import * as m from "motion/react-m";
 import clsx from "clsx";
 import { ArrowUpLeft, ArrowUpRight } from "lucide-react";
-import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { flow } from "@/components/motion/flow";
@@ -73,7 +73,7 @@ function Choice({ group, active, onSelect, className, children }: { group: strin
         className,
       )}
     >
-      {active && <motion.span layoutId={group} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-2xl bg-mist-50" />}
+      {active && <m.span layoutId={group} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-2xl bg-mist-50" />}
       {children}
     </button>
   );

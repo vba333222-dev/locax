@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import * as m from "motion/react-m";
+import { useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import type { PointerEvent, ReactNode } from "react";
 import { spring } from "./tokens";
 
@@ -25,8 +26,8 @@ export function Magnetic({ children, strength = 0.3, className }: { children: Re
   };
 
   return (
-    <motion.span className={className ?? "inline-flex"} style={{ x, y }} onPointerMove={move} onPointerLeave={leave}>
+    <m.span className={className ?? "inline-flex"} style={{ x, y }} onPointerMove={move} onPointerLeave={leave}>
       {children}
-    </motion.span>
+    </m.span>
   );
 }

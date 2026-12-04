@@ -1,8 +1,9 @@
 "use client";
 
+import * as m from "motion/react-m";
 import clsx from "clsx";
 import { Check, X } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { radioArrows } from "@/components/calculator/QuoteProvider";
 import { spring } from "@/components/motion/tokens";
@@ -35,7 +36,7 @@ function Group({ label, id, nets, value, onChange }: { label: string; id: string
               onKeyDown={radioArrows}
               className={clsx("press relative isolate min-h-12 rounded-2xl px-3.5 text-sm font-semibold ring-1 ring-inset transition-[color,box-shadow] duration-200", active ? "text-night-950 ring-transparent" : "text-mist-50 ring-mist-400 hover:ring-mist-200")}
             >
-              {active && <motion.span layoutId={`${id}-fill`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-2xl bg-mist-50" />}
+              {active && <m.span layoutId={`${id}-fill`} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-2xl bg-mist-50" />}
               {n.label} <span className={active ? "text-night-700" : "text-mist-300"}>({n.standard})</span>
             </button>
           );
@@ -83,7 +84,7 @@ export function NetworkMatcher({ t, live: isLive }: { t: Dictionary["guide"]["ne
         {/* two halves of one road, keyed by the pair so every new choice draws it again */}
         <span className="relative flex h-6 min-w-0 flex-1 items-center">
           {([1, -1] as const).map((side) => (
-            <motion.span
+            <m.span
               key={`${side}-${w}-${a}`}
               initial={{ scaleX: reduce ? 1 : 0 }}
               animate={{ scaleX: 1, ...half(side) }}

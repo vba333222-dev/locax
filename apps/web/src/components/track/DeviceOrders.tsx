@@ -1,7 +1,8 @@
 "use client";
 
+import * as m from "motion/react-m";
 import { ArrowUpRight, X } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -77,7 +78,7 @@ export function DeviceOrders({ locale, t, statuses, links }: { locale: Locale; t
           {orders?.map((o, i) => {
             const st = status[o.reference];
             return (
-              <motion.li
+              <m.li
                 key={o.reference}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0, transition: { duration: 0.45, delay: i * 0.05, ease: [0.16, 1, 0.3, 1] } }}
@@ -106,7 +107,7 @@ export function DeviceOrders({ locale, t, statuses, links }: { locale: Locale; t
                 >
                   <X aria-hidden className="size-4" />
                 </button>
-              </motion.li>
+              </m.li>
             );
           })}
         </AnimatePresence>

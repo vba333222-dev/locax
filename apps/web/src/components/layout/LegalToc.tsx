@@ -1,7 +1,7 @@
 "use client";
 
+import * as m from "motion/react-m";
 import clsx from "clsx";
-import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { spring } from "@/components/motion/tokens";
 
@@ -25,7 +25,7 @@ export function LegalToc({ items, label }: { items: ReadonlyArray<string>; label
       <ol className="relative border-l border-mist-50/10">
         {items.map((h, i) => (
           <li key={h} className="relative">
-            {active === i && <motion.span layoutId="toc-marker" transition={spring} aria-hidden className="absolute -left-px top-0 h-full w-px bg-ember-500" />}
+            {active === i && <m.span layoutId="toc-marker" transition={spring} aria-hidden className="absolute -left-px top-0 h-full w-px bg-ember-500" />}
             <a href={`#s${i}`} aria-current={active === i ? "location" : undefined} className={clsx("block py-2 pl-5 text-[0.9375rem] leading-snug transition-colors duration-200", active === i ? "text-mist-50" : "text-mist-300 hover:text-mist-100")}>
               {h}
             </a>

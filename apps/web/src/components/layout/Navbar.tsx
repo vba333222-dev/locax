@@ -1,8 +1,9 @@
 "use client";
 
+import * as m from "motion/react-m";
 import clsx from "clsx";
 import { ArrowRight, Menu, X } from "lucide-react";
-import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
+import { useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -50,7 +51,7 @@ function LanguageSwitch({ locale, pathname, group }: { locale: Locale; pathname:
             aria-current={active ? "true" : undefined}
             className={clsx("press relative inline-flex size-10 items-center justify-center rounded-full text-sm font-semibold transition-[color,transform] duration-200", active ? "text-night-950" : "text-mist-200 hover:text-mist-50")}
           >
-            {active && <motion.span layoutId={`lang-${group}`} transition={spring} className="absolute inset-0 rounded-full bg-mist-50" />}
+            {active && <m.span layoutId={`lang-${group}`} transition={spring} className="absolute inset-0 rounded-full bg-mist-50" />}
             <span className="relative">{l.label}</span>
           </Link>
         );
@@ -163,7 +164,7 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
                     aria-current={on ? (l.href.startsWith("#") ? "location" : "page") : undefined}
                     className={clsx("relative inline-flex h-10 items-center rounded-full px-4 text-[0.9375rem] font-medium transition-colors duration-200", on ? "text-mist-50" : "text-mist-200 hover:text-mist-50")}
                   >
-                    {on && <motion.span layoutId="nav-active" transition={spring} className="absolute inset-0 rounded-full bg-mist-50/10" />}
+                    {on && <m.span layoutId="nav-active" transition={spring} className="absolute inset-0 rounded-full bg-mist-50/10" />}
                     <span className="relative">{dict[l.key]}</span>
                   </NavLink>
                 </li>
@@ -190,7 +191,7 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
               <Menu aria-hidden className="size-5" />
             </button>
 
-            <motion.span aria-hidden style={{ scaleX: progress }} className="nav-progress absolute inset-x-6 bottom-0 h-px origin-left bg-ember-500" />
+            <m.span aria-hidden style={{ scaleX: progress }} className="nav-progress absolute inset-x-6 bottom-0 h-px origin-left bg-ember-500" />
           </nav>
         </div>
       </header>

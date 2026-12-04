@@ -1,8 +1,9 @@
 "use client";
 
+import * as m from "motion/react-m";
 import clsx from "clsx";
 import { Check, Copy } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import { Button } from "@/components/ui/Button";
@@ -85,9 +86,9 @@ function CopyButton({ value, label, copiedLabel, className }: { value: string; l
     <Button type="button" variant="secondary" onClick={copy} className={clsx("px-5", className)}>
       <span className="relative inline-flex size-4">
         <AnimatePresence initial={false} mode="popLayout">
-          <motion.span key={copied ? "y" : "n"} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0">
+          <m.span key={copied ? "y" : "n"} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0">
             {copied ? <Check aria-hidden className="size-4 text-ember-500" /> : <Copy aria-hidden className="size-4" />}
-          </motion.span>
+          </m.span>
         </AnimatePresence>
       </span>
       {copied ? copiedLabel : label}
@@ -224,13 +225,13 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
           {/* a status change (seen by polling) is the moment people wait for: the new text rises in and the card flashes once */}
           <div className={clsx("relative overflow-clip rounded-2xl p-5", STOPPED.includes(order.status) ? "bg-mist-50/[0.06]" : "bg-ember-500/10 ring-1 ring-inset ring-ember-500/30")} role="status" data-testid="order-status" data-status={order.status}>
             <AnimatePresence initial={false} mode="popLayout">
-              <motion.div key={order.status} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.18 } }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
+              <m.div key={order.status} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.18 } }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
                 <p className="font-dusk-display text-xl font-semibold text-mist-50">{st.label}</p>
                 <p className="mt-1 text-pretty text-mist-200">{st.text}</p>
-              </motion.div>
+              </m.div>
             </AnimatePresence>
             <AnimatePresence initial={false}>
-              <motion.span key={order.status} aria-hidden initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.9 }} className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-ember-500" />
+              <m.span key={order.status} aria-hidden initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.9 }} className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-ember-500" />
             </AnimatePresence>
           </div>
 
@@ -240,7 +241,7 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
         {/* when the quote expires or the order is cancelled the address leaves, and the page closes the gap instead of jumping */}
         <AnimatePresence initial={false}>
         {live && order.depositAddress && (
-          <motion.div key="deposit" exit={{ opacity: 0, scale: 0.98, height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-clip">
+          <m.div key="deposit" exit={{ opacity: 0, scale: 0.98, height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-clip">
           <Card className="grid gap-6">
             <h2 className="font-dusk-display text-2xl font-semibold tracking-[-0.01em] text-mist-50">{t.deposit}</h2>
             <dl className="grid gap-6">
@@ -268,7 +269,7 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
             <p className="rounded-2xl bg-mist-50 p-4 text-sm font-medium text-night-950">{t.depositWarn}</p>
             <p className="text-pretty text-sm text-mist-300">{t.lateWarn}</p>
           </Card>
-          </motion.div>
+          </m.div>
         )}
         </AnimatePresence>
 

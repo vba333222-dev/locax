@@ -1,7 +1,8 @@
 "use client";
 
+import * as m from "motion/react-m";
 import { ArrowRight } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { spring } from "@/components/motion/tokens";
@@ -9,7 +10,7 @@ import { formatIdr } from "@/i18n";
 import { useQuote } from "./QuoteProvider";
 
 // a Link, so continuing to the order form is a page transition, not a reload
-const MotionLink = motion.create(Link);
+const MotionLink = m.create(Link);
 const typing = () => document.activeElement?.matches("input, select, textarea") ?? false;
 
 /**

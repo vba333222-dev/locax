@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
+import * as m from "motion/react-m";
+import { useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { SplitText } from "@/components/motion/SplitText";
 
@@ -59,10 +60,10 @@ export function RouteTrack({ title, intro, steps, locale }: { title: string; int
           {/* the road the steps travel along; it fills as you go */}
           <div aria-hidden className="mx-auto w-full max-w-6xl px-4 sm:px-6 max-lg:hidden">
             <div className="h-px bg-mist-50/10">
-              <motion.div style={{ scaleX: pinned ? scrollYProgress : 1 }} className="h-px origin-left bg-ember-500" />
+              <m.div style={{ scaleX: pinned ? scrollYProgress : 1 }} className="h-px origin-left bg-ember-500" />
             </div>
           </div>
-          <motion.ol ref={track} style={{ x }} className="route-track relative mt-8 grid gap-4 px-4 sm:px-6 lg:mt-10 lg:flex lg:w-max lg:gap-6 lg:pl-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
+          <m.ol ref={track} style={{ x }} className="route-track relative mt-8 grid gap-4 px-4 sm:px-6 lg:mt-10 lg:flex lg:w-max lg:gap-6 lg:pl-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
             {steps.map((s, i) => (
               <li key={s.title} data-reveal="fade" style={{ "--k": i, "--i": i } as React.CSSProperties} className="route-step relative flex flex-col overflow-clip rounded-[2rem] bg-night-900 p-7 ring-1 ring-inset ring-mist-50/10 sm:p-9 lg:min-h-[26rem] lg:w-[min(30rem,38vw)]">
                 <span aria-hidden className="route-num font-dusk-display text-[clamp(5rem,9vw,8.5rem)] font-semibold leading-[0.8] tracking-[-0.06em] tabular-nums">
@@ -72,7 +73,7 @@ export function RouteTrack({ title, intro, steps, locale }: { title: string; int
                 <p className="mt-3 text-pretty text-mist-200">{s.text}</p>
               </li>
             ))}
-          </motion.ol>
+          </m.ol>
         </div>
       </div>
     </section>

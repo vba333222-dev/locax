@@ -1,16 +1,20 @@
 "use client";
 
 import Lenis from "lenis";
-import { MotionConfig } from "motion/react";
+import { LazyMotion, MotionConfig } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 /**
  * Mounted once in the locale layout:
  * - MotionConfig makes every motion component follow the OS reduced-motion setting.
+ * - LazyMotion: components are the light `m` ones; the animation features load after first paint (strict: a stray
+ *   full `motion` component inside would throw, so the saving cannot silently regress).
  * - Lenis smooths wheel scrolling only (touch stays native, syncTouch is off) and handles #hash links. Off under reduced motion.
  * - One IntersectionObserver reveals every [data-reveal] element (CSS in globals.css does the animating).
  */
+const loadFeatures = () => import("./features").then((f) => f.default);
+
 export function MotionRoot({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
@@ -44,5 +48,9 @@ export function MotionRoot({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  return (
+    <LazyMotion features={loadFeatures} strict>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </LazyMotion>
+  );
 }
