@@ -52,6 +52,6 @@ bash deploy/server/deploy.sh
 ssh locax 'ALIASES="www.loca.exchange 147.79.18.155.sslip.io" bash /opt/locax/app/deploy/server/enable-site.sh loca.exchange <your-ip>'
 ```
 
-Rerun the last line when your IP changes (the `/admin` allowlist). Remove the `X-Robots-Tag` line from `nginx/locax.conf` when the site may be indexed.
+Rerun the last line when your IP changes (the `/admin` allowlist).
 
 Real-money ordering stays off (`ORDERS_ENABLED=false`, and the switch in Admin) until `docs/GO_LIVE_CHECKLIST.md` is complete.

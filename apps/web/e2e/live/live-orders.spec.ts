@@ -31,7 +31,9 @@ test("calculator sends the visitor to the order form with their selection when o
 
 test("full flow: create order, see locked quote, deposit instructions, countdown; cancel hides the address", async ({ page }) => {
   await page.goto(ORDER_URL);
-  await expect(page.getByRole("button", { name: "Create order and lock quote" })).toBeDisabled();
+  // the submit stays enabled (validation runs on submit); an empty submit names what is missing and stays on the form
+  await page.getByRole("button", { name: "Create order and lock quote" }).click();
+  await expect(page).toHaveURL(/exchange\/order/);
   await fillBank(page);
   await page.getByRole("button", { name: "Create order and lock quote" }).click();
   await page.waitForURL(/\/en\/order\/LX-/);
@@ -83,8 +85,10 @@ test("when ordering is closed the API refuses and the calculator does not link t
   const r = await request.post("/api/orders", { headers: { origin: "http://localhost:3101" }, data: { usdt: "100", networkId: "trc20", payoutMethod: "bank", customerName: "Jane Visitor", customerContact: "jane@example.com", payoutDetails: { bankName: "BCA", accountNumber: "1234567890", accountHolder: "Jane" } } });
   expect(r.status()).toBe(403);
   expect((await r.json()).error).toBe("ORDERS_CLOSED");
-  await page.goto("/en/exchange");
-  await expect(page.getByRole("link", { name: "Continue Exchange" })).toHaveAttribute("href", "#summary", { timeout: 20_000 });
+  await page.goto("/en");
+  // closed: Continue becomes a preview of the steps on the same page, never a link to the form
+  await expect(page.getByRole("link", { name: "See What Happens Next" })).toHaveAttribute("href", "#route", { timeout: 20_000 });
+  await expect(page.locator('a[href*="/exchange/order"]')).toHaveCount(0);
 });
 
 test("cross-site POSTs and malformed bodies are refused", async ({ request }) => {

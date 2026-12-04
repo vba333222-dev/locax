@@ -1,0 +1,11 @@
+{
+  "pages": {},
+  "app": {
+    "[project]/apps/web/src/app/[locale]/track/page": [
+      "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
+      "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
+    ]
+  },
+  "appUsingSizeAdjust": true,
+  "pagesUsingSizeAdjust": false
+}

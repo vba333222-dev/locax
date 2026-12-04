@@ -1,0 +1,18 @@
+User-Agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /en/design
+Disallow: /en/order/
+Disallow: /en/exchange/order
+Disallow: /ru/design
+Disallow: /ru/order/
+Disallow: /ru/exchange/order
+Disallow: /zh/design
+Disallow: /zh/order/
+Disallow: /zh/exchange/order
+Disallow: /ja/design
+Disallow: /ja/order/
+Disallow: /ja/exchange/order
+
+Sitemap: http://localhost:3000/sitemap.xml

@@ -12,7 +12,7 @@ const healthy = async () => {
 test.beforeEach(healthy);
 test.afterAll(healthy);
 
-const badge = (page: Page) => page.getByTestId("rate-badge");
+const badge = (page: Page) => page.getByTestId("rate-badge").first();
 
 test("shows the live primary-source rate with source and age", async ({ page }) => {
   await page.goto("/en");

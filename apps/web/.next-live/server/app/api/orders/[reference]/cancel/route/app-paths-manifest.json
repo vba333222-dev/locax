@@ -1,0 +1,3 @@
+{
+  "/api/orders/[reference]/cancel/route": "app/api/orders/[reference]/cancel/route.js"
+}

@@ -1,0 +1,42 @@
+3:"$Sreact.fragment"
+4:"/_next/static/chunks/1ua2kfq9s-me6.js"
+5:I[39756,["$4"],"default"]
+6:I[37457,["$4"],"default"]
+b:"$Sreact.view_transition"
+c:"/_next/static/chunks/0bf9u4x0hj3kt.js"
+d:"/_next/static/chunks/3wb-8b130zcy5.js"
+e:"/_next/static/chunks/3mu95c8pad956.js"
+f:"/_next/static/chunks/1wcj-zlfdbqnl.js"
+10:"/_next/static/chunks/11igjjpap4ihx.js"
+11:I[53942,["$c","$d","$e","$f","$10"],"Shader"]
+12:I[13472,["$c","$d","$e","$f","$10"],"Mood"]
+13:I[68101,["$c","$d","$e","$f","$10"],"TrackForm"]
+14:I[2594,["$c","$d","$e","$f","$10"],"DeviceOrders"]
+15:I[76218,["$c","$d","$e","$f","$10"],"Magnetic"]
+16:I[22016,["$c","$d","$e","$f","$10"],""]
+1c:"ViewportBoundary"
+1d:I[97367,["$4"],"$1c"]
+1e:"MetadataBoundary"
+1f:I[97367,["$4"],"$1e"]
+20:"$Sreact.suspense"
+21:I[27201,["$4"],"IconMark"]
+8:X
+8:C
+9:X
+a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$b",null,{"enter":"page-in","exit":"page-out","default":"none","children":["$","div",null,{"data-surface":"dark","className":"relative isolate overflow-x-clip text-mist-50","children":[["$","$L11",null,{"fixed":true}],["$","$L12",null,{}],["$","section",null,{"data-glow":"0.45","data-warm":"0.5","className":"pb-10 pt-12 sm:pt-20 lg:pt-28","children":["$","div",null,{"className":"mx-auto max-w-6xl px-4 sm:px-6","children":[["$","h1",null,{"className":"section-display max-w-3xl","data-reveal":"split-load","children":[["$","span","0",{"className":"split-word","children":["$","span",null,{"className":"split-inner","style":{"--i":0},"children":"查询"}]}],["$","span","1",{"className":"split-word","children":["$","span",null,{"className":"split-inner","style":{"--i":1},"children":"订单"}]}]]}],["$","p",null,{"data-reveal":"fade-load","className":"mt-6 max-w-xl text-pretty text-lg text-mist-200 sm:text-xl","children":"输入订单页面上的编号，以 LX- 开头。"}],["$","$L13",null,{"locale":"zh","t":{"metaTitle":"查询订单","metaText":"用订单编号查找您的 LocaX 订单并查看进度。","title":"查询订单","intro":"输入订单页面上的编号，以 LX- 开头。","label":"订单编号","help":"格式 LX-XXXXX-XXXXX。也可以粘贴完整的订单链接。","submit":"查询订单","checking":"查询中…","notFound":"没有找到这个编号的订单。请逐个核对字符后重试。","incomplete":"LX- 后面应有 10 个字符。","rateLimited":"尝试次数过多，请稍候再试。","deviceTitle":"本设备上的订单","deviceNote":"仅保存在此浏览器中。使用这台设备的任何人都能看到此列表。","deviceEmpty":"您在本设备上创建的订单会显示在这里。","remove":"从本设备移除 {ref}","noLookup":"我们无法通过姓名或联系方式查询订单。","another":"查询其他订单","ctaTitle":"还没下单？","ctaText":"先看看您能收到多少，所有费用一目了然。"}}],["$","p",null,{"className":"mt-8 max-w-xl text-sm text-mist-300","children":"我们无法通过姓名或联系方式查询订单。"}],["$","$L14",null,{"locale":"zh","t":"$a:0:1:d:r:props:children:0:props:children:props:children:2:props:children:props:children:2:props:t","statuses":{"PENDING_DEPOSIT":{"label":"等待您的款项","text":"请在报价过期前发送下方所示的 USDT。"},"DEPOSIT_RECEIVED":{"label":"已收到款项","text":"我们已记录您的款项，将进行核实。"},"UNDER_REVIEW":{"label":"审核中","text":"正在核实款项和资料。可能需要身份核验。"},"REQUOTE_REQUIRED":{"label":"需要重新报价","text":"款项在报价过期后到达。付款前我们会联系您确认新报价。"},"APPROVED":{"label":"已批准","text":"订单已批准，正在准备付款。"},"PAYING_OUT":{"label":"付款中","text":"印尼盾正在发出。时间取决于收款方式。"},"COMPLETED":{"label":"已完成","text":"付款已完成。"},"REJECTED":{"label":"无法办理","text":"我们无法办理此订单。已收到的 USDT 将退回。请带订单编号联系我们。"},"REFUNDED":{"label":"已退款","text":"您的 USDT 已退回。"},"EXPIRED":{"label":"报价已过期","text":"记录到款项前报价已过期。请勿为此订单发送 USDT，请新建订单。"},"CANCELLED":{"label":"已取消","text":"此订单已取消。"}},"links":{"guide":"第一次用 USDT？5 分钟读懂","calculator":"试用计算器"}}]]}]}],["$","section",null,{"data-glow":"1","data-warm":"0.75","className":"cta-band relative isolate overflow-clip py-32 lg:py-48","children":[["$","div",null,{"aria-hidden":true,"className":"cta-band-glow pointer-events-none absolute inset-0 -z-10"}],["$","div",null,{"className":"mx-auto max-w-6xl px-4 sm:px-6 relative flex flex-col items-center text-center","children":[["$","h2",null,{"className":"cta-display max-w-4xl","data-reveal":"split","children":[["$","span","0",{"className":"split-word","children":["$","span",null,{"className":"split-inner","style":{"--i":0},"children":"还"}]}],["$","span","1",{"className":"split-word","children":["$","span",null,{"className":"split-inner","style":{"--i":1},"children":"没"}]}],["$","span","2",{"className":"split-word","children":["$","span",null,{"className":"split-inner","style":{"--i":2},"children":"下"}]}],["$","span","3",{"className":"split-word","children":["$","span",null,{"className":"split-inner","style":{"--i":3},"children":"单？"}]}]]}],["$","p",null,{"data-reveal":"fade","className":"mt-6 max-w-xl text-pretty text-lg text-mist-100 sm:text-xl","children":"先看看您能收到多少，所有费用一目了然。"}],["$","div",null,{"data-reveal":"fade","style":{"--i":1},"className":"mt-10 flex flex-col items-center gap-5","children":[["$","$L15",null,{"children":["$","$L16",null,{"href":"/zh#calculator","className":"inline-flex items-center justify-center gap-2 font-semibold transition-[transform,background-color,box-shadow] duration-200 motion-safe:hover:-translate-y-0.5 active:translate-y-px active:scale-[0.99] disabled:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 min-h-12 rounded-full bg-ember-500 text-night-950 font-bold hover:bg-ember-600 hover:shadow-[0_12px_32px_-12px_var(--color-ember-500)] px-8 text-[1.25rem] min-h-14 px-10","children":"试用计算器"}]}],"$L17"]}]]}]]}]]}]}],["$L18","$L19"],"$L1a"]}],"p":"$@1b","v":null,"s":"$9"}}]]
+2:[["children",{"s":"track","h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
+1:[["children",{"s":{"n":"locale","t":"d","k":"zh","s":["admin","api"]},"h":65584,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":131152,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1d",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#07090C"}]]}],["$","$L1f",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$20",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"查询订单 | LocaX"}],["$","meta","1",{"name":"description","content":"用订单编号查找您的 LocaX 订单并查看进度。"}],["$","link","2",{"rel":"canonical","href":"http://localhost:3000/zh/track"}],["$","link","3",{"rel":"alternate","hrefLang":"en","href":"http://localhost:3000/en/track"}],["$","link","4",{"rel":"alternate","hrefLang":"ru","href":"http://localhost:3000/ru/track"}],["$","link","5",{"rel":"alternate","hrefLang":"zh","href":"http://localhost:3000/zh/track"}],["$","link","6",{"rel":"alternate","hrefLang":"ja","href":"http://localhost:3000/ja/track"}],["$","meta","7",{"property":"og:title","content":"查询订单"}],["$","meta","8",{"property":"og:description","content":"用订单编号查找您的 LocaX 订单并查看进度。"}],["$","meta","9",{"property":"og:url","content":"http://localhost:3000/zh/track"}],["$","meta","10",{"property":"og:site_name","content":"LocaX"}],["$","meta","11",{"property":"og:locale","content":"zh_CN"}],["$","meta","12",{"property":"og:type","content":"website"}],["$","meta","13",{"name":"twitter:card","content":"summary"}],["$","meta","14",{"name":"twitter:title","content":"查询订单"}],["$","meta","15",{"name":"twitter:description","content":"用订单编号查找您的 LocaX 订单并查看进度。"}],["$","link","16",{"rel":"icon","href":"/icon.svg?icon.0yc8t1uynvop2.svg","sizes":"any","type":"image/svg+xml"}],["$","$L21","17",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@22","v":null,"s":"$9"}},"a":"$@23","u":"$@24","b":"H_mGwznPD1sRg0-LlHC71"}
+25:I[97367,["$4"],"OutletBoundary"]
+17:["$","$L16",null,{"href":"/zh/guide","className":"draw-link inline-flex min-h-11 items-center font-medium text-mist-100 transition-colors duration-200 hover:text-mist-50","children":"第一次使用 USDT？先看新手指南"}]
+18:["$","script","script-0",{"src":"/_next/static/chunks/1wcj-zlfdbqnl.js","async":true}]
+19:["$","script","script-1",{"src":"/_next/static/chunks/11igjjpap4ihx.js","async":true}]
+1a:["$","$L25",null,{"children":["$","$20",null,{"name":"Next.MetadataOutlet","children":"$@26"}]}]
+24:true
+9:300
+26:null
+9:C
+23:0
+7:"$undefined"
+22:"$undefined"
+1b:"$undefined"
