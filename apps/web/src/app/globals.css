@@ -390,3 +390,34 @@ html.lenis { scroll-behavior: auto; }
 
 /* The header is transparent over the home hero until you scroll. */
 .site-nav[data-overlay]:not([data-scrolled]) .nav-solid { opacity: 0; }
+
+/* ---------- Order pages ---------- */
+
+/* The ticket's tear line: a dashed rule with a notch bitten out at each edge. */
+.ticket-tear { position: relative; height: 1px; background: repeating-linear-gradient(90deg, rgb(244 241 234 / 0.2) 0 8px, transparent 8px 14px); }
+.ticket-tear::before, .ticket-tear::after { content: ""; position: absolute; top: -0.75rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--color-night-950); }
+.ticket-tear::before { left: -2.25rem; }
+.ticket-tear::after { right: -2.25rem; }
+@media (min-width: 640px) { .ticket-tear::before { left: -2.75rem; } .ticket-tear::after { right: -2.75rem; } }
+
+/* the tick draws in when a box is ticked */
+.ack-tick polyline, .ack-tick path { stroke-dasharray: 24; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .peer:checked ~ .ack-tick path, .peer:checked ~ .ack-tick polyline { animation: tick-draw 0.35s var(--ease-out-expo) both; }
+  .timeline-fill { transition: transform 0.9s var(--ease-out-expo) calc(var(--i, 0) * 120ms); }
+  .timeline-current { animation: timeline-breathe 2.4s ease-in-out infinite; }
+  .loading-bar::after { content: ""; display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--color-ember-500); animation: loading 1.4s var(--ease-in-out-quart) infinite; }
+  .countdown-ring { transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+  dialog.confirm[open] { animation: dialog-in 0.35s var(--ease-out-expo); }
+  dialog.confirm[open]::backdrop { animation: fade-in 0.35s ease-out; }
+}
+@keyframes tick-draw { from { stroke-dashoffset: 24; } }
+@keyframes timeline-breathe { 0%, 100% { transform: scaleX(0.35); } 50% { transform: scaleX(0.6); } }
+@keyframes loading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(1rem) scale(0.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+.timeline-current { transform: scaleX(0.5); }
+dialog.confirm { overscroll-behavior: contain; }
+
+/* the calculator panel morphs into the order ticket (React ViewTransition share="morph") */
+::view-transition-group(.morph) { animation-duration: 550ms; animation-timing-function: var(--ease-out-expo); }

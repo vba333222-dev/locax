@@ -1,7 +1,9 @@
 "use client";
 
+import clsx from "clsx";
+import { Check, LoaderCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, ViewTransition, type FormEvent, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -13,6 +15,57 @@ import { formatDecimal } from "@/i18n";
 
 type Method = "cash" | "bank" | "ewallet";
 const isMethod = (v: string | null): v is Method => v === "cash" || v === "bank" || v === "ewallet";
+
+/** The fields each payout method needs. `required` drives the client check; the server validates formats. */
+type FieldDef = { k: string; label: (f: Dictionary["orderForm"]) => string; required: boolean; serverKey: string; props?: Record<string, string | boolean> };
+const noSpell = { spellCheck: false, autoCapitalize: "off" };
+const methodFields: Record<Method, FieldDef[]> = {
+  cash: [
+    { k: "deliveryAddress", label: (f) => f.deliveryAddress, required: true, serverKey: "deliveryAddress", props: { autoComplete: "street-address" } },
+    { k: "phone", label: (f) => f.phone, required: false, serverKey: "phone", props: { inputMode: "tel", autoComplete: "tel", ...noSpell } },
+  ],
+  bank: [
+    { k: "bankName", label: (f) => f.bankName, required: true, serverKey: "bankName", props: { autoComplete: "off" } },
+    { k: "accountNumber", label: (f) => f.accountNumber, required: true, serverKey: "accountNumber", props: { inputMode: "numeric", autoComplete: "off", ...noSpell } },
+    { k: "accountHolder", label: (f) => f.accountHolder, required: true, serverKey: "accountHolder", props: { autoComplete: "off" } },
+  ],
+  ewallet: [
+    { k: "provider", label: (f) => f.provider, required: true, serverKey: "provider", props: { autoComplete: "off" } },
+    { k: "phoneNumber", label: (f) => f.phoneNumber, required: true, serverKey: "phoneNumber", props: { inputMode: "tel", autoComplete: "off", ...noSpell } },
+    { k: "accountHolder", label: (f) => f.accountHolder, required: true, serverKey: "accountHolder", props: { autoComplete: "off" } },
+  ],
+};
+
+/** A numbered group of the form, so a long form reads as three short steps. */
+function Group({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <fieldset className="grid gap-5 border-t border-mist-50/10 pt-7 first:border-t-0 first:pt-0">
+      <legend className="float-left flex w-full items-center gap-3 font-dusk-display text-xl font-semibold tracking-[-0.01em] text-mist-50">
+        <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-full bg-mist-50/10 text-sm font-medium tabular-nums">
+          {n}
+        </span>
+        {title}
+      </legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/** A native checkbox, drawn large: label and box share one hit target, the tick draws in. */
+function Ack({ name, checked, onChange, error, children }: { name: string; checked: boolean; onChange: (v: boolean) => void; error?: string; children: ReactNode }) {
+  return (
+    <div>
+      <label className={clsx("ack flex cursor-pointer items-start gap-3.5 rounded-2xl p-3.5 ring-1 ring-inset transition-[box-shadow,background-color] duration-200", checked ? "bg-mist-50/[0.06] ring-mist-50/20" : error ? "ring-2 ring-mist-50" : "ring-mist-50/10 hover:ring-mist-50/25")}>
+        <span className="relative mt-0.5 inline-flex size-6 shrink-0">
+          <input type="checkbox" name={name} aria-invalid={error ? true : undefined} className="peer size-6 cursor-pointer appearance-none rounded-lg bg-night-950 ring-1 ring-inset ring-mist-400 transition-colors checked:bg-ember-500 checked:ring-ember-500" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+          <Check aria-hidden strokeWidth={3} className="ack-tick pointer-events-none absolute inset-1 size-4 text-night-950 opacity-0 peer-checked:opacity-100" />
+        </span>
+        <span className="text-[0.9375rem] text-mist-100">{children}</span>
+      </label>
+      {error && <p className="mt-2 rounded-xl bg-mist-50 px-3 py-2 text-sm font-medium text-error">{error}</p>}
+    </div>
+  );
+}
 
 export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const f = dict.orderForm;
@@ -29,15 +82,30 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }
   const [ackTerms, setAckTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fields, setFields] = useState<string[]>([]);
+  const [server, setServer] = useState<string[]>([]);
+  const [missing, setMissing] = useState<string[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
+  const leaving = useRef(false);
   const set = (k: string) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
+  const dirty = Object.values(v).some((x) => x.trim() !== "");
+
+  // typed details are personal and slow to re-enter: warn before the tab or the page is left with them
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      if (leaving.current) return;
+      e.preventDefault();
+    };
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const complete = /^\d+(\.\d+)?$/.test(usdt) && networkId !== "" && isMethod(method) && (method !== "cash" || area !== "");
   if (!complete || !isMethod(method)) {
     return (
-      <Card>
-        <p>{f.missing}</p>
-        <ButtonLink href={`${localeHref(locale)}#calculator`} variant="secondary" className="mt-4">
+      <Card className="max-w-xl">
+        <p className="text-lg text-mist-100">{f.missing}</p>
+        <ButtonLink href={`${localeHref(locale)}#calculator`} variant="secondary" className="mt-6 px-6">
           {f.back}
         </ButtonLink>
       </Card>
@@ -47,13 +115,29 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }
   const network = cfg.config?.networks.find((n) => n.id === networkId);
   const loc = cfg.config?.locations.find((l) => l.slug === area);
   const areaName = (dict.locations.items as Record<string, { name: string } | undefined>)[area]?.name ?? loc?.name ?? area;
-  const fieldError = (k: string) => (fields.includes(`payoutDetails.${k}`) || fields.includes(k) ? f.errors.INVALID_INPUT : undefined);
+  const fields = methodFields[method];
+  const fieldError = (k: string, serverKey = k) =>
+    missing.includes(k) ? f.required : server.includes(`payoutDetails.${serverKey}`) || server.includes(serverKey) ? f.errors.INVALID_INPUT : undefined;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy || !isMethod(method)) return;
+    // client check: only what is plainly missing; formats are the server's call
+    const need = [
+      ...(["name", "contact"] as const).filter((k) => !v[k]?.trim()),
+      ...fields.filter((d) => d.required && !v[d.k]?.trim()).map((d) => d.k),
+      ...(ackNet ? [] : ["ackNetwork"]),
+      ...(ackTerms ? [] : ["ackTerms"]),
+    ];
+    setMissing(need);
+    setServer([]);
+    if (need.length) {
+      setError(f.errors.INVALID_INPUT);
+      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
     setBusy(true);
     setError(null);
-    setFields([]);
     const details =
       method === "cash"
         ? { deliveryAddress: v.deliveryAddress ?? "", ...(v.phone ? { phone: v.phone } : {}) }
@@ -68,12 +152,16 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 201) {
+        leaving.current = true;
         router.push(localeHref(locale, `/order/${body.reference}`));
         return;
       }
       const code = (body.error ?? "INTERNAL") as keyof typeof f.errors;
       setError(f.errors[code] ?? f.errors.INTERNAL);
-      if (Array.isArray(body.detail?.fields)) setFields(body.detail.fields);
+      if (Array.isArray(body.detail?.fields)) {
+        setServer(body.detail.fields);
+        requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      }
     } catch {
       setError(f.errors.INTERNAL);
     } finally {
@@ -81,63 +169,67 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }
     }
   }
 
+  const row = (label: string, value: ReactNode) => (
+    <div className="flex items-baseline justify-between gap-4 py-3">
+      <dt className="text-mist-300">{label}</dt>
+      <dd className="text-right font-medium text-mist-50">{value}</dd>
+    </div>
+  );
+
   return (
-    <form onSubmit={submit} className="grid items-start gap-8 lg:grid-cols-[0.8fr_1.2fr]" noValidate>
-      <Card>
-        <h2 className="font-display text-2xl font-bold">{f.summary}</h2>
-        <dl className="mt-4 divide-y divide-almond-400">
-          <div className="flex justify-between gap-4 py-2.5"><dt>{f.amount}</dt><dd className="font-semibold tabular-nums">{formatDecimal(usdt, locale)} USDT</dd></div>
-          <div className="flex justify-between gap-4 py-2.5"><dt>{f.network}</dt><dd className="font-semibold">{network ? `${network.label} (${network.standard})` : networkId}</dd></div>
-          <div className="flex justify-between gap-4 py-2.5"><dt>{f.payout}</dt><dd className="font-semibold">{dict.calc.methods[method]}</dd></div>
-          {method === "cash" && <div className="flex justify-between gap-4 py-2.5"><dt>{f.area}</dt><dd className="font-semibold">{areaName}</dd></div>}
-        </dl>
-        <p className="mt-4 text-sm text-ink-muted">{f.lockNote}</p>
-      </Card>
+    <form ref={formRef} onSubmit={submit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10" noValidate>
+      {/* the ticket: the selection carried over from the calculator (same view-transition name, so it morphs from there) */}
+      <ViewTransition name="quote-ticket" share="morph" default="none">
+        <div className="ticket relative overflow-clip rounded-[2rem] bg-night-800 p-6 ring-1 ring-inset ring-mist-50/10 sm:p-8 lg:sticky lg:top-24">
+          <h2 className="text-sm font-medium text-mist-200">{f.summary}</h2>
+          <p className="mt-3 font-dusk-display text-[clamp(2.5rem,5vw,3.5rem)] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ember-500">
+            {formatDecimal(usdt, locale)} <span className="text-xl tracking-normal text-mist-200">USDT</span>
+          </p>
+          <div aria-hidden className="ticket-tear my-6" />
+          <dl className="divide-y divide-mist-50/10">
+            {row(f.network, network ? `${network.label} (${network.standard})` : networkId)}
+            {row(f.payout, dict.calc.methods[method])}
+            {method === "cash" && row(f.area, areaName)}
+          </dl>
+          <p className="mt-5 text-pretty text-sm text-mist-300">{f.lockNote}</p>
+        </div>
+      </ViewTransition>
 
-      <Card>
-        <h2 className="font-display text-2xl font-bold">{f.yourDetails}</h2>
-        <div className="mt-5 space-y-5">
-          <Input label={f.name} autoComplete="name" required value={v.name ?? ""} onChange={set("name")} error={fieldError("customerName")} />
-          <Input label={f.contact} hint={f.contactHint} autoComplete="email" required value={v.contact ?? ""} onChange={set("contact")} error={fieldError("customerContact")} />
-          {method === "cash" && (
-            <>
-              <Input label={f.deliveryAddress} required value={v.deliveryAddress ?? ""} onChange={set("deliveryAddress")} error={fieldError("deliveryAddress")} />
-              <Input label={f.phone} inputMode="tel" autoComplete="tel" value={v.phone ?? ""} onChange={set("phone")} />
-            </>
-          )}
-          {method === "bank" && (
-            <>
-              <Input label={f.bankName} required value={v.bankName ?? ""} onChange={set("bankName")} error={fieldError("bankName")} />
-              <Input label={f.accountNumber} inputMode="numeric" autoComplete="off" required value={v.accountNumber ?? ""} onChange={set("accountNumber")} error={fieldError("accountNumber")} />
-              <Input label={f.accountHolder} required value={v.accountHolder ?? ""} onChange={set("accountHolder")} error={fieldError("accountHolder")} />
-            </>
-          )}
-          {method === "ewallet" && (
-            <>
-              <Input label={f.provider} required value={v.provider ?? ""} onChange={set("provider")} error={fieldError("provider")} />
-              <Input label={f.phoneNumber} inputMode="tel" required value={v.phoneNumber ?? ""} onChange={set("phoneNumber")} error={fieldError("phoneNumber")} />
-              <Input label={f.accountHolder} required value={v.accountHolder ?? ""} onChange={set("accountHolder")} error={fieldError("accountHolder")} />
-            </>
-          )}
+      <Card className="grid gap-8">
+        <Group n={1} title={f.yourDetails}>
+          <Input label={f.name} name="name" autoComplete="name" required value={v.name ?? ""} onChange={set("name")} error={fieldError("name", "customerName")} />
+          <Input label={f.contact} name="contact" hint={f.contactHint} autoComplete="email" spellCheck={false} autoCapitalize="off" required value={v.contact ?? ""} onChange={set("contact")} error={fieldError("contact", "customerContact")} />
+        </Group>
 
-          <label className="flex items-start gap-3">
-            <input type="checkbox" className="mt-1 size-5 accent-cypress-900" checked={ackNet} onChange={(e) => setAckNet(e.target.checked)} />
-            <span className="text-sm font-medium">{f.ackNetwork}</span>
-          </label>
-          <label className="flex items-start gap-3">
-            <input type="checkbox" className="mt-1 size-5 accent-cypress-900" checked={ackTerms} onChange={(e) => setAckTerms(e.target.checked)} />
-            <span className="text-sm font-medium">
-              {f.ackTerms}{" "}
-              <a className="underline" href={localeHref(locale, "/terms")} target="_blank" rel="noreferrer">{f.terms}</a>{" · "}
-              <a className="underline" href={localeHref(locale, "/risk-disclosure")} target="_blank" rel="noreferrer">{f.risk}</a>
-            </span>
-          </label>
+        <Group n={2} title={dict.calc.methods[method]}>
+          {fields.map((d) => (
+            <Input key={d.k} label={d.label(f)} name={d.k} required={d.required} value={v[d.k] ?? ""} onChange={set(d.k)} error={fieldError(d.k, d.serverKey)} {...d.props} />
+          ))}
+        </Group>
 
-          {error && <p role="alert" className="rounded-xl border-2 border-error p-3 text-sm font-semibold text-error">{error}</p>}
-          <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy || !ackNet || !ackTerms}>
+        <Group n={3} title={f.confirmTitle}>
+          <Ack name="ackNetwork" checked={ackNet} onChange={setAckNet} error={missing.includes("ackNetwork") ? f.ackRequired : undefined}>
+            {f.ackNetwork}
+          </Ack>
+          <Ack name="ackTerms" checked={ackTerms} onChange={setAckTerms} error={missing.includes("ackTerms") ? f.ackRequired : undefined}>
+            {f.ackTerms}{" "}
+            <a className="draw-link font-medium text-mist-50" href={localeHref(locale, "/terms")} target="_blank" rel="noopener noreferrer">
+              {f.terms}
+            </a>
+            {" · "}
+            <a className="draw-link font-medium text-mist-50" href={localeHref(locale, "/risk-disclosure")} target="_blank" rel="noopener noreferrer">
+              {f.risk}
+            </a>
+          </Ack>
+
+          <div aria-live="polite">
+            {error && <p className="rounded-2xl bg-mist-50 p-4 text-sm font-medium text-error">{error}</p>}
+          </div>
+          <Button type="submit" variant="primary" size="lg" className="w-full" aria-busy={busy || undefined}>
+            {busy && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
             {busy ? f.submitting : f.submit}
           </Button>
-        </div>
+        </Group>
       </Card>
     </form>
   );

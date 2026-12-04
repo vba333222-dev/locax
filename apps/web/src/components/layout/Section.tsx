@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
+import { SplitText } from "@/components/motion/SplitText";
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={clsx("mx-auto max-w-6xl px-4 sm:px-6", className)}>{children}</div>;
@@ -13,11 +14,16 @@ export function Section({ id, className, children }: { id?: string; className?: 
   );
 }
 
-export function PageHeader({ title, intro, split }: { title: string; intro?: string; split?: boolean }) {
+/** A page's title on the night ground, rising word by word. */
+export function PageHeader({ title, intro, locale }: { title: string; intro?: string; locale: string }) {
   return (
     <header className="max-w-3xl">
-      <h1 className={clsx("text-balance font-display text-4xl font-extrabold leading-[1.05] hyphens-auto break-words sm:text-6xl", split && "lg:text-4xl")}>{title}</h1>
-      {intro && <p className="mt-4 text-lg text-ink-muted">{intro}</p>}
+      <SplitText as="h1" text={title} locale={locale} className="section-display" />
+      {intro && (
+        <p data-reveal="fade" className="mt-5 max-w-xl text-pretty text-lg text-mist-200">
+          {intro}
+        </p>
+      )}
     </header>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewTransition } from "react";
 import { Calculator } from "@/components/calculator/Calculator";
 import { ExitBoards } from "@/components/calculator/ExitBoards";
 import { FeeBoard } from "@/components/calculator/FeeBoard";
@@ -60,9 +61,12 @@ export default async function Home({ params }: LocaleParams) {
                   {h.sub}
                 </p>
               </div>
-              <div className="calc-panel rounded-[2rem] bg-night-900/80 p-5 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl sm:p-7">
-                <Calculator />
-              </div>
+              {/* morphs into the order form's ticket when Continue opens it */}
+              <ViewTransition name="quote-ticket" share="morph" default="none">
+                <div className="calc-panel rounded-[2rem] bg-night-900/80 p-5 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl sm:p-7">
+                  <Calculator />
+                </div>
+              </ViewTransition>
             </Container>
             <span aria-hidden className="scroll-cue absolute bottom-6 left-1/2 hidden h-12 w-px -translate-x-1/2 overflow-clip bg-mist-50/15 lg:block" />
           </section>

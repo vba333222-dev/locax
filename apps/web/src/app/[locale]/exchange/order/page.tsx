@@ -17,14 +17,16 @@ export default async function OrderFormPage({ params }: LocaleParams) {
   const dict = getDictionary(locale);
   return (
     <PageTransition>
-    <Section className="pt-10 sm:pt-14">
-      <PageHeader title={dict.orderForm.title} intro={dict.orderForm.intro} />
-      <div className="mt-10">
+    <div data-surface="dark" className="min-h-[80svh] bg-night-950 text-mist-50">
+    <Section className="pt-10 sm:pt-16">
+      <PageHeader title={dict.orderForm.title} intro={dict.orderForm.intro} locale={locale} />
+      <div className="mt-10 lg:mt-14">
         <Suspense fallback={null}>
           <OrderForm locale={locale} dict={dict} />
         </Suspense>
       </div>
     </Section>
+    </div>
     </PageTransition>
   );
 }

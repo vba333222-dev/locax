@@ -19,12 +19,14 @@ export default async function OrderPage({ params }: P) {
   const dict = getDictionary(locale);
   return (
     <PageTransition>
-    <Section className="pt-10 sm:pt-14">
-      <PageHeader title={dict.orderStatus.title} />
-      <div className="mt-10">
+    <div data-surface="dark" className="min-h-[80svh] bg-night-950 text-mist-50">
+    <Section className="pt-10 sm:pt-16">
+      <PageHeader title={dict.orderStatus.title} locale={locale} />
+      <div className="mt-10 lg:mt-14">
         <OrderStatus reference={reference} locale={locale} dict={dict} />
       </div>
     </Section>
+    </div>
     </PageTransition>
   );
 }

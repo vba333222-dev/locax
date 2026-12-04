@@ -110,7 +110,6 @@ export function Calculator() {
 
       <div className="mt-5 space-y-5">
         <Input
-          tone="dark"
           label={c.send}
           suffix="USDT"
           inputMode="decimal"
@@ -150,7 +149,7 @@ export function Calculator() {
         </div>
 
         <div className="grid gap-5 @lg:grid-cols-2 @lg:gap-4">
-          <Select tone="dark" label={c.network} hint={c.networkHelp} value={s.network?.id ?? ""} onChange={(e) => s.setNetworkId(e.target.value)}>
+          <Select label={c.network} hint={c.networkHelp} value={s.network?.id ?? ""} onChange={(e) => s.setNetworkId(e.target.value)}>
             {s.networks.map((n) => (
               <option key={n.id} value={n.id}>
                 {n.label} ({n.standard})

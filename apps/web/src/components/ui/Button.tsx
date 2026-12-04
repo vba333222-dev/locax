@@ -5,8 +5,8 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
 /**
  * Variants:
  *  - primary   ember pill: ONE per view, the main action. Night label, bold. Never use the small size for primary.
- *  - secondary sign-green fill
- *  - ghost     outline on the light ground
+ *  - secondary soft paper tint on night
+ *  - ghost     outline on night
  */
 type Variant = "primary" | "secondary" | "ghost";
 type Size = "md" | "lg" | "sm";
@@ -16,8 +16,8 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary: "rounded-full bg-ember-500 text-night-950 font-bold hover:bg-ember-600 hover:shadow-[0_12px_32px_-12px_var(--color-ember-500)]",
-  secondary: "rounded-[var(--radius-control)] bg-cypress-900 text-almond-200 hover:bg-cypress-800",
-  ghost: "rounded-[var(--radius-control)] border-2 border-cypress-900 text-cypress-900 hover:bg-almond-300/60",
+  secondary: "rounded-full bg-mist-50/10 text-mist-50 hover:bg-mist-50/[0.16]",
+  ghost: "rounded-full text-mist-50 ring-1 ring-inset ring-mist-200 hover:bg-mist-50 hover:text-night-950",
 };
 
 // primary text is at least 1.175rem bold on purpose (contrast rule for the small size)
