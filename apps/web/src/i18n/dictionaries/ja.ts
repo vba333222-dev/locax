@@ -280,5 +280,5 @@ export const ja: Dictionary = {
     notFoundText: "お探しのページは存在しないか、移動しました。",
     backHome: "ホームに戻る",
   },
-  cta: { title: "受取額を確認しませんか？", text: "シミュレーターで、すべての手数料を含めた交換内容を確認できます。", button: "USDTを交換" },
+  cta: { title: "受取額を確認しませんか？", text: "シミュレーターで、すべての手数料を含めた交換内容を確認できます。", button: "USDTを交換", secondaryGuide: "USDTは初めて？ガイドを読む" },
 };

@@ -23,7 +23,7 @@ describe("device orders", () => {
     for (let i = 1; i <= 12; i++) rememberOrder(ref(i), i);
     const list = listOrders();
     expect(list).toHaveLength(10);
-    expect(list[0].reference).toBe(ref(12));
+    expect(list[0]!.reference).toBe(ref(12));
     expect(list.at(-1)!.reference).toBe(ref(3));
   });
   it("forgets an order", () => {

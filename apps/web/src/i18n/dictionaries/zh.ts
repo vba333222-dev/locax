@@ -280,5 +280,5 @@ export const zh: Dictionary = {
     notFoundText: "您访问的页面不存在或已移动。",
     backHome: "返回首页",
   },
-  cta: { title: "想看看您的数字吗？", text: "用计算器预览兑换结果，所有费用一目了然。", button: "兑换 USDT" },
+  cta: { title: "想看看您的数字吗？", text: "用计算器预览兑换结果，所有费用一目了然。", button: "兑换 USDT", secondaryGuide: "第一次使用 USDT？先看新手指南" },
 };

@@ -440,3 +440,6 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
   .ref-arrive { animation: ref-wipe 900ms var(--ease-out-expo) 150ms both; }
 }
 @keyframes ref-wipe { from { clip-path: inset(0 100% 0 0); } }
+
+/* CtaBand: its own ember glow, for pages without the current (legal, 404); under the shader it only adds warmth. */
+.cta-band-glow { background: radial-gradient(60% 55% at 50% 60%, rgb(255 138 61 / 0.14), transparent 70%); }

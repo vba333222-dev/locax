@@ -282,7 +282,7 @@ export const en = {
     notFoundText: "The page you are looking for does not exist or has moved.",
     backHome: "Back to home",
   },
-  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT" },
+  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide" },
 };
 
 export type Dictionary = typeof en;

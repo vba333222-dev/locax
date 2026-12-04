@@ -21,6 +21,6 @@ export function normalizeReference(raw: string): string {
 export function extractReference(raw: string): string | null {
   const m = raw.toUpperCase().match(/LX-?([0-9A-Z]{5})-?([0-9A-Z]{5})/);
   if (!m) return null;
-  const ref = normalizeReference(m[1] + m[2]);
+  const ref = normalizeReference(`${m[1]}${m[2]}`);
   return REFERENCE.test(ref) ? ref : null;
 }
