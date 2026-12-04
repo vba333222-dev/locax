@@ -4,9 +4,13 @@ import { ExitBoards } from "@/components/calculator/ExitBoards";
 import { FeeBoard } from "@/components/calculator/FeeBoard";
 import { QuoteProvider } from "@/components/calculator/QuoteProvider";
 import { FaqList } from "@/components/faq/FaqList";
+import { RouteTrack } from "@/components/home/RouteTrack";
 import { WhenOpen } from "@/components/layout/OrderingStatus";
 import { Container } from "@/components/layout/Section";
+import { Magnetic } from "@/components/motion/Magnetic";
 import { PageTransition } from "@/components/motion/PageTransition";
+import { Shader } from "@/components/motion/Shader";
+import { SplitText } from "@/components/motion/SplitText";
 import { ButtonLink } from "@/components/ui/Button";
 import { localeHref } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
@@ -22,7 +26,10 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 // The questions a first-timer asks before sending money, in the order they ask them (indexes into dict.faq).
 const restStop = [0, 2, 9, 5, 8, 7];
 
-/** LocaX is one page: a drive under the gantry. Calculator, fee board, route, the two exits, a rest stop, the close. */
+/**
+ * LocaX is one page, built around the calculator: the hero over the dusk current, the fees written out as a sum,
+ * the four steps, the two cash areas, the questions, and a last call back to the calculator.
+ */
 export default async function Home({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
   const dict = getDictionary(locale);
@@ -38,113 +45,80 @@ export default async function Home({ params }: LocaleParams) {
   return (
     <QuoteProvider locale={locale} dict={dict} continueHref="#route" orderHref={localeHref(locale, "/exchange/order")} rateMode={getRateMode()}>
       <PageTransition>
-    <div data-surface="dark" className="overflow-x-clip bg-cypress-950 text-almond-50">
-        {/* The gantry: a steel truss across the road, the board hung from it. */}
-        <section id="calculator" className="relative overflow-clip pb-20 lg:pb-24">
-          <div aria-hidden className="truss gantry-drop absolute inset-x-0 top-0" />
-          <div aria-hidden className="post gantry-drop absolute inset-y-0 left-3 hidden md:block" />
-          <div aria-hidden className="post gantry-drop absolute inset-y-0 right-3 hidden md:block" />
-          <Container className="relative pt-14">
-            <div aria-hidden className="hanger gantry-drop absolute top-9 left-[18%] h-5" />
-            <div aria-hidden className="hanger gantry-drop absolute top-9 right-[18%] h-5" />
-            <div className="sign sign-sweep pass-under grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_3px_minmax(0,1.05fr)] lg:gap-10 lg:px-12 lg:py-7">
-              <div className="hero-in flex flex-col justify-center">
-                <h1 className="hero-title">
-                  {h.title1} <span className="text-orange-500">{h.title2}</span>
-                </h1>
-                <p className="mt-5 max-w-md text-lg text-almond-200 max-sm:hidden">{h.sub}</p>
-              </div>
-              <span aria-hidden className="hidden rounded-full bg-almond-50 lg:block" />
-              <Calculator />
-            </div>
-          </Container>
-          <div aria-hidden className="lane-dash absolute inset-x-0 bottom-8" />
-        </section>
-
-        <section id="fees" className="py-20 lg:py-28">
-          <Container className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-            <div>
-              <h2 className="section-title"><span aria-hidden className="km-post">KM 1</span>{t.feesTitle}</h2>
-              <p className="mt-5 max-w-md text-lg text-almond-400">{t.courierLine}</p>
-            </div>
-            <FeeBoard />
-          </Container>
-        </section>
-
-        <div aria-hidden className="lane-center" />
-
-        <section id="route" className="route py-20 lg:py-28">
-          <Container>
-            <h2 className="section-title max-w-3xl"><span aria-hidden className="km-post">KM 2</span>{how.title}</h2>
-            <p className="mt-4 max-w-xl text-lg text-almond-400">{how.intro}</p>
-            <div className="relative mt-14">
-              {/* phones: one road down the left, its centre line drawn as you scroll */}
-              <div aria-hidden className="absolute inset-y-0 left-0 w-12 rounded-full bg-[#171d1a] lg:hidden">
-                <span className="route-line absolute inset-y-4 left-1/2 w-1 -translate-x-1/2 rounded-full bg-orange-500" />
-              </div>
-              <ol className="relative grid gap-10 max-lg:pl-20 lg:grid-cols-4 lg:grid-rows-[auto_auto_auto] lg:gap-x-6 lg:gap-y-0">
-                {how.steps.map((s, i) => (
-                  <li key={s.title} className="route-stop lg:row-span-3 lg:grid lg:grid-rows-subgrid">
-                    <div className="sign p-5 lg:h-full">
-                      <span className="sign-tab">{i + 1}</span>
-                      <h3 className="mt-3 font-display text-xl font-extrabold leading-snug">{s.title}</h3>
-                    </div>
-                    {/* wide screens: each stop draws its own stretch of road; the centre line lights stretch by stretch */}
-                    <div aria-hidden className="relative hidden h-[4.25rem] lg:block">
-                      <span className="hanger absolute left-1/2 top-0 h-5 -translate-x-1/2" />
-                      <span className={`absolute top-5 h-12 bg-[#171d1a] ${i === 0 ? "left-0 rounded-l-full" : "-left-3"} ${i === how.steps.length - 1 ? "right-0 rounded-r-full" : "-right-3"}`}>
-                        <span className={`route-seg absolute top-1/2 h-1 -translate-y-1/2 bg-orange-500 ${i === 0 ? "left-6 right-0" : "inset-x-0"} ${i === how.steps.length - 1 ? "right-6" : ""}`} style={{ "--seg": i } as React.CSSProperties} />
-                      </span>
-                    </div>
-                    <p className="mt-4 text-almond-400">{s.text}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </Container>
-        </section>
-
-        <div aria-hidden className="lane-dash" />
-
-        <section id="exits" className="py-20 lg:py-28">
-          <Container>
-            <h2 className="section-title max-w-3xl"><span aria-hidden className="km-post">KM 3</span>{t.deliveryTitle}</h2>
-            <p className="mt-4 max-w-xl text-lg text-almond-400">
-              <WhenOpen open={dict.locations.intro} closed={t.deliveryClosed} />
-            </p>
-            <div className="mt-12">
-              <ExitBoards />
-            </div>
-            <p className="mt-6 max-w-2xl text-sm text-almond-400">{dict.locations.disclaimer}</p>
-          </Container>
-        </section>
-
-        <div aria-hidden className="lane-center" />
-
-        <section id="faq" className="py-20 lg:py-28">
-          <Container className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-            <div className="sign sign-brown approach p-7 sm:p-9 lg:sticky lg:top-28">
-              <h2 className="section-title"><span aria-hidden className="km-post">KM 4</span>{faqPage.title}</h2>
-              <p className="mt-4 text-almond-200">{faqPage.intro}</p>
-            </div>
-            <FaqList items={faq} />
-          </Container>
-        </section>
-
-        <section className="pb-24 pt-4">
-          <Container>
-            <div className="sign sign-sweep-in approach flex flex-col items-start gap-8 p-8 sm:p-12 lg:flex-row lg:items-center lg:justify-between">
+        <div data-surface="dark" className="home overflow-x-clip bg-night-950 text-mist-50">
+          {/* Hero: slides under the transparent header. The calculator panel is readable from the first frame. */}
+          <section id="calculator" className="relative -mt-16 overflow-clip pt-16">
+            <Shader />
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_9_12/0.55),transparent_30%,transparent_70%,var(--color-night-950))]" />
+            <Container className="relative grid min-h-[calc(100svh-4rem)] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14 lg:py-16">
               <div>
-                <h2 className="section-title">{dict.cta.title}</h2>
-                <p className="mt-4 max-w-xl text-lg text-almond-200">{dict.cta.text}</p>
+                <h1 className="hero-display font-dusk-display">
+                  <SplitText text={h.title1} locale={locale} className="block" />
+                  <SplitText text={h.title2} locale={locale} delay={5} className="block text-ember-300" />
+                </h1>
+                <p data-reveal="fade" style={{ "--i": 3 } as React.CSSProperties} className="mt-6 max-w-md text-pretty text-lg text-mist-200 sm:text-xl">
+                  {h.sub}
+                </p>
               </div>
-              <ButtonLink href="#calculator" variant="primary" size="lg" className="shrink-0">
-                <WhenOpen open={dict.cta.button} closed={dict.nav.tryCalculator} />
-              </ButtonLink>
-            </div>
-          </Container>
-        </section>
-      </div>
+              <div className="calc-panel rounded-[2rem] bg-night-900/80 p-5 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl sm:p-7">
+                <Calculator />
+              </div>
+            </Container>
+            <span aria-hidden className="scroll-cue absolute bottom-6 left-1/2 hidden h-12 w-px -translate-x-1/2 overflow-clip bg-mist-50/15 lg:block" />
+          </section>
+
+          <FeeBoard />
+
+          <RouteTrack title={how.title} intro={how.intro} steps={how.steps} locale={locale} />
+
+          <section id="exits" className="py-24 lg:py-36">
+            <Container>
+              <p aria-hidden className="section-index">03</p>
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
+                <SplitText as="h2" text={t.deliveryTitle} locale={locale} className="section-display max-w-2xl" />
+                <p data-reveal="fade" className="max-w-sm text-pretty text-lg text-mist-200">
+                  <WhenOpen open={dict.locations.intro} closed={t.deliveryClosed} />
+                </p>
+              </div>
+              <div className="mt-12 lg:mt-16">
+                <ExitBoards />
+              </div>
+              <p className="mt-8 max-w-2xl text-pretty text-sm text-mist-300">{dict.locations.disclaimer}</p>
+            </Container>
+          </section>
+
+          <section id="faq" className="py-24 lg:py-36">
+            <Container className="grid items-start gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+              <div className="lg:sticky lg:top-28">
+                <p aria-hidden className="section-index">04</p>
+                <SplitText as="h2" text={faqPage.title} locale={locale} className="section-display mt-4" />
+                <p data-reveal="fade" className="mt-6 max-w-sm text-pretty text-lg text-mist-200">
+                  {faqPage.intro}
+                </p>
+              </div>
+              <FaqList items={faq} />
+            </Container>
+          </section>
+
+          {/* The close: the current returns, one line, one way back to the calculator. */}
+          <section className="relative overflow-clip py-32 lg:py-48">
+            <Shader />
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,var(--color-night-950),transparent_35%,transparent_65%,var(--color-night-950))]" />
+            <Container className="relative flex flex-col items-center text-center">
+              <SplitText as="h2" text={dict.cta.title} locale={locale} className="cta-display max-w-4xl" />
+              <p data-reveal="fade" className="mt-6 max-w-xl text-pretty text-lg text-mist-100 sm:text-xl">
+                {dict.cta.text}
+              </p>
+              <div data-reveal="fade" style={{ "--i": 1 } as React.CSSProperties} className="mt-10">
+                <Magnetic>
+                  <ButtonLink href="#calculator" variant="primary" size="lg" className="px-10">
+                    <WhenOpen open={dict.cta.button} closed={dict.nav.tryCalculator} />
+                  </ButtonLink>
+                </Magnetic>
+              </div>
+            </Container>
+          </section>
+        </div>
       </PageTransition>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </QuoteProvider>

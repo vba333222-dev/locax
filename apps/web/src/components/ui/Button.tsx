@@ -4,8 +4,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
 
 /**
  * Variants:
- *  - primary   amber fill: ONE per view, the main action. Label is asphalt and bold, like the
- *              black-on-amber of a road sign. Never use the small size for primary.
+ *  - primary   ember pill: ONE per view, the main action. Night label, bold. Never use the small size for primary.
  *  - secondary sign-green fill
  *  - ghost     outline on the light ground
  */
@@ -13,16 +12,15 @@ type Variant = "primary" | "secondary" | "ghost";
 type Size = "md" | "lg" | "sm";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold transition-[transform,background-color,box-shadow] duration-150 motion-safe:hover:-translate-y-0.5 active:translate-y-px disabled:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 min-h-12";
+  "inline-flex items-center justify-center gap-2 font-semibold transition-[transform,background-color,box-shadow] duration-200 motion-safe:hover:-translate-y-0.5 active:translate-y-px active:scale-[0.99] disabled:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 min-h-12";
 
 const variants: Record<Variant, string> = {
-  primary:
-    "bg-orange-500 text-cypress-950 font-bold hover:bg-orange-600",
-  secondary: "bg-cypress-900 text-almond-200 hover:bg-cypress-800",
-  ghost: "border-2 border-cypress-900 text-cypress-900 hover:bg-almond-300/60",
+  primary: "rounded-full bg-ember-500 text-night-950 font-bold hover:bg-ember-600 hover:shadow-[0_12px_32px_-12px_var(--color-ember-500)]",
+  secondary: "rounded-[var(--radius-control)] bg-cypress-900 text-almond-200 hover:bg-cypress-800",
+  ghost: "rounded-[var(--radius-control)] border-2 border-cypress-900 text-cypress-900 hover:bg-almond-300/60",
 };
 
-// primary text is fixed at 1.175rem (18.8px) bold on purpose, see note above
+// primary text is at least 1.175rem bold on purpose (contrast rule for the small size)
 const sizes: Record<Size, string> = {
   sm: "px-4 text-sm",
   md: "px-6 text-[1.175rem]",

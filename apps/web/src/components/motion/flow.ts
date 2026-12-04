@@ -53,15 +53,15 @@ void main() {
   vec3 ember = vec3(1.0, 0.54, 0.24);
 
   vec3 col = mix(night, deep, smoothstep(0.2, 0.8, n));
-  col = mix(col, teal, 0.55 * smoothstep(0.45, 0.95, r.x) * (0.6 + 0.4 * uFlow));
+  col = mix(col, teal, 0.7 * smoothstep(0.45, 0.95, r.x) * (0.6 + 0.4 * uFlow));
   // the ember current: a band that runs low and to the right, wider as the flow grows
-  float band = smoothstep(0.62 + 0.1 * uFlow, 1.0, n + 0.35 * uv.x - 0.25 * uv.y);
-  col = mix(col, ember, band * (0.45 + 0.4 * uFlow));
+  float band = smoothstep(0.55 + 0.1 * uFlow, 1.0, n + 0.35 * uv.x - 0.25 * uv.y);
+  col = mix(col, ember, band * (0.55 + 0.4 * uFlow));
 
   // scrolling past the hero sinks it into the night
   col *= 1.0 - 0.6 * uScroll;
   // vignette and a fine grain, so large flat areas do not band
-  col *= 0.55 + 0.45 * smoothstep(1.25, 0.2, length(uv - vec2(0.55, 0.45)));
+  col *= 0.7 + 0.3 * smoothstep(1.25, 0.2, length(uv - vec2(0.55, 0.45)));
   col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.025;
   o = vec4(col, 1.0);
 }`;

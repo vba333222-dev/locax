@@ -146,6 +146,9 @@ export const contrastPairs: ReadonlyArray<{
   { name: "dusk: cta label on ember hover", fg: dusk.ctaInk, bg: palette.ember[600], min: 4.5 },
   { name: "dusk: control border on panel", fg: palette.mist[400], bg: dusk.panel, min: 3 },
   { name: "dusk: error on paper chip", fg: palette.status.error, bg: palette.mist[50], min: 4.5 },
+  { name: "dusk: success on paper chip", fg: palette.status.success, bg: palette.mist[50], min: 4.5 },
+  { name: "dusk: warning on paper chip", fg: palette.status.warning, bg: palette.mist[50], min: 4.5 },
+  { name: "dusk: selected option text on paper", fg: palette.night[700], bg: palette.mist[50], min: 4.5 },
   { name: "dusk: focus ring (mist) on bg", fg: palette.mist[50], bg: dusk.bg, min: 3 },
   { name: "dusk: focus ring (mist) on panel", fg: palette.mist[50], bg: dusk.panel, min: 3 },
 ];

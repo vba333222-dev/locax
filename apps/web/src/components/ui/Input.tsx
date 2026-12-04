@@ -3,7 +3,7 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 
 type Tone = "light" | "dark";
 
-/** Shared label / hint / error wrapper. `dark` is for fields sitting on a cypress panel. */
+/** Shared label / hint / error wrapper. `dark` is for fields on a night panel (the home calculator). */
 function Field({
   id,
   label,
@@ -23,17 +23,17 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={id} className={clsx("mb-2 block text-sm font-semibold", tone === "dark" ? "text-almond-200" : "text-ink")}>
+      <label htmlFor={id} className={clsx("mb-2 block text-sm font-medium", tone === "dark" ? "text-mist-200" : "text-ink")}>
         {label}
       </label>
       {children}
       {error ? (
         // On a dark panel the error colour would not reach 4.5:1, so it sits on a light chip.
-        <p id={`${id}-err`} role="alert" className={clsx("mt-2 text-sm font-medium text-error", tone === "dark" && "rounded-lg bg-almond-50 px-3 py-2")}>
+        <p id={`${id}-err`} role="alert" className={clsx("mt-2 text-sm font-medium text-error", tone === "dark" && "rounded-xl bg-mist-50 px-3 py-2")}>
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className={clsx("mt-2 text-sm", tone === "dark" ? "text-almond-400" : "text-ink-muted")}>
+        <p id={`${id}-hint`} className={clsx("mt-2 text-sm", tone === "dark" ? "text-mist-300" : "text-ink-muted")}>
           {hint}
         </p>
       ) : null}
@@ -41,11 +41,17 @@ function Field({
   );
 }
 
-const box = (error?: string) =>
-  clsx(
-    "field flex min-h-12 items-center rounded-[var(--radius-control)] border-2 bg-almond-50 px-4 transition-colors focus-within:border-cypress-900 focus-within:ring-4 focus-within:ring-orange-500",
-    error ? "border-error" : "border-almond-400",
-  );
+const box = (error: string | undefined, tone: Tone) =>
+  tone === "dark"
+    ? clsx(
+        "field flex min-h-14 items-center rounded-2xl bg-night-950/60 px-4 ring-1 ring-inset transition-[box-shadow,background-color] duration-200 hover:bg-night-950/80 focus-within:bg-night-950/80 focus-within:ring-2 focus-within:ring-ember-500",
+        error ? "ring-2 ring-mist-50" : "ring-mist-400",
+      )
+    : clsx(
+        "field flex min-h-12 items-center rounded-[var(--radius-control)] border-2 bg-almond-50 px-4 transition-colors focus-within:border-cypress-900 focus-within:ring-4 focus-within:ring-orange-500",
+        error ? "border-error" : "border-almond-400",
+      );
+const control = (tone: Tone) => (tone === "dark" ? "text-mist-50 placeholder:text-mist-300" : "text-ink placeholder:text-cypress-600");
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -56,21 +62,21 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   tone?: Tone;
 };
 
-export function Input({ label, hint, error, suffix, tone = "light", className, id, ...rest }: InputProps) {
+export function Input({ label, hint, error, suffix, tone = "light", className, inputClassName, id, ...rest }: InputProps & { inputClassName?: string }) {
   const auto = useId();
   const inputId = id ?? auto;
   const describedBy = error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined;
   return (
     <Field id={inputId} label={label} hint={hint} error={error} tone={tone} className={className}>
-      <div className={box(error)}>
+      <div className={box(error, tone)}>
         <input
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className="w-full bg-transparent py-2.5 text-lg font-medium text-ink outline-none placeholder:text-cypress-600"
+          className={clsx("w-full min-w-0 bg-transparent py-2.5 text-lg font-medium outline-none", control(tone), inputClassName)}
           {...rest}
         />
-        {suffix && <span className="ml-3 shrink-0 text-sm font-bold text-ink-muted">{suffix}</span>}
+        {suffix && <span className={clsx("ml-3 shrink-0 text-sm font-semibold", tone === "dark" ? "text-mist-200" : "text-ink-muted")}>{suffix}</span>}
       </div>
     </Field>
   );
@@ -90,12 +96,13 @@ export function Select({ label, hint, error, tone = "light", className, id, chil
   const describedBy = error ? `${selectId}-err` : hint ? `${selectId}-hint` : undefined;
   return (
     <Field id={selectId} label={label} hint={hint} error={error} tone={tone} className={className}>
-      <div className={box(error)}>
+      <div className={box(error, tone)}>
         <select
           id={selectId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className="w-full cursor-pointer bg-transparent py-2.5 text-base font-semibold text-ink outline-none"
+          // explicit option colours: Windows dark mode otherwise paints white text on a white list
+          className={clsx("w-full min-w-0 cursor-pointer bg-transparent py-2.5 text-base font-medium outline-none", control(tone), tone === "dark" && "[&>option]:bg-night-900 [&>option]:text-mist-50")}
           {...rest}
         >
           {children}

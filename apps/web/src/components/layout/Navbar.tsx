@@ -136,6 +136,7 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
       <header
         data-surface="dark"
         data-scrolled={scrolled || undefined}
+        data-overlay={pathname === home || undefined}
         data-hidden={(hidden && !open) || undefined}
         style={{ viewTransitionName: "site-header" }}
         className="site-nav sticky top-0 z-40 font-dusk-sans text-mist-50"
