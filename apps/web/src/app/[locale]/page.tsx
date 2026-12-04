@@ -5,6 +5,7 @@ import { Calculator } from "@/components/calculator/Calculator";
 import { ExitBoards } from "@/components/calculator/ExitBoards";
 import { FeeBoard } from "@/components/calculator/FeeBoard";
 import { QuoteProvider } from "@/components/calculator/QuoteProvider";
+import { StickyCta } from "@/components/calculator/StickyCta";
 import { FaqList } from "@/components/faq/FaqList";
 import { Mood } from "@/components/home/Mood";
 import { RouteTrack } from "@/components/home/RouteTrack";
@@ -75,6 +76,7 @@ export default async function Home({ params }: LocaleParams) {
           </section>
 
           <FeeBoard />
+          <StickyCta />
 
           <RouteTrack title={how.title} intro={how.intro} steps={how.steps} locale={locale} />
 

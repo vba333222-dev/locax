@@ -322,3 +322,39 @@ test("the calculator links first-timers to the guide", async ({ page }) => {
   await page.goto("/en");
   await expect(page.getByRole("region", { name: "Exchange calculator" }).getByRole("link", { name: /Read the 5-minute guide/ })).toHaveAttribute("href", "/en/guide");
 });
+
+test.describe("sticky call to action", () => {
+  test("phones: appears once the calculator is out of view, hides back at it and while typing", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phones only");
+    await page.goto("/en");
+    const sticky = page.getByTestId("sticky-cta");
+    await expect(sticky).toBeHidden();
+    await page.locator("#exits").scrollIntoViewIfNeeded();
+    await expect(sticky).toBeVisible();
+    await expect(sticky).toContainText("Rp");
+    await page.locator("#calculator").scrollIntoViewIfNeeded();
+    await expect(sticky).toBeHidden();
+  });
+
+  test("phones: never covers a focused field", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phones only");
+    await page.goto("/en");
+    await page.locator("#exits").scrollIntoViewIfNeeded();
+    const sticky = page.getByTestId("sticky-cta");
+    await expect(sticky).toBeVisible();
+    await page.evaluate(() => {
+      const i = document.createElement("input");
+      i.id = "probe";
+      document.querySelector("#exits")!.append(i);
+      i.focus();
+    });
+    await expect(sticky).toBeHidden();
+  });
+
+  test("desktop: never shown", async ({ page, isMobile }) => {
+    test.skip(isMobile, "desktop only");
+    await page.goto("/en");
+    await page.locator("#exits").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("sticky-cta")).toBeHidden();
+  });
+});
