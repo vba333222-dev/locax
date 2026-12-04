@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { localeHref, type Locale } from "@/i18n/config";
 import { rememberOrder } from "@/lib/device-orders";
+import { TelegramLink } from "@/components/contact/Telegram";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { formatDecimal, formatIdr } from "@/i18n";
 
@@ -163,7 +164,7 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   );
 }
 
-export function OrderStatus({ reference, locale, dict }: { reference: string; locale: Locale; dict: Pick<Dictionary, "calc" | "orderStatus" | "track"> }) {
+export function OrderStatus({ reference, locale, dict }: { reference: string; locale: Locale; dict: Pick<Dictionary, "calc" | "orderStatus" | "track" | "contact"> }) {
   const t = dict.orderStatus;
   const [order, setOrder] = useState<PublicOrder | null>(null);
   const [failed, setFailed] = useState(false);
@@ -311,6 +312,9 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
         </dl>
         <p className="mt-4 text-sm text-mist-300">{t.refresh}</p>
       </Card>
+      <TelegramLink live className="draw-link inline-flex min-h-11 items-center self-start text-pretty font-medium text-ember-300">
+        {dict.contact.orderHelp}
+      </TelegramLink>
       <Link href={localeHref(locale, "/track")} className="draw-link inline-flex min-h-11 items-center self-start font-medium text-mist-100 transition-colors duration-200 hover:text-mist-50">
         {dict.track.another}
       </Link>

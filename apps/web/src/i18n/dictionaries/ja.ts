@@ -286,7 +286,7 @@ export const ja: Dictionary = {
     notFoundText: "お探しのページは存在しないか、移動しました。",
     backHome: "ホームに戻る",
   },
-  cta: { title: "受取額を確認しませんか？", text: "シミュレーターで、すべての手数料を含めた交換内容を確認できます。", button: "USDTを交換", secondaryGuide: "USDTは初めて？ガイドを読む", marquee: "USDTをルピアに · クタとデンパサールへ現金 · 手数料はすべて先に表示 ·", start: "両替を始める" },
+  cta: { title: "受取額を確認しませんか？", text: "シミュレーターで、すべての手数料を含めた交換内容を確認できます。", button: "USDTを交換", secondaryGuide: "USDTは初めて？ガイドを読む", start: "両替を始める", panelTitle: "準備ができたら、いつでも。", panelText: "数秒で受取額を確認。確定前にすべての手数料を表示します。" },
   track: {
     metaTitle: "注文を追跡",
     metaText: "参照番号で LocaX の注文を探し、状況を確認できます。",
@@ -386,5 +386,13 @@ export const ja: Dictionary = {
     },
     "ctaTitle": "準備はいいですか？受取額を確認",
     "ctaText": "何かを確定する前に、計算機がすべての手数料を表示します。"
+  },
+  contact: {
+    askTitle: "まずは質問から？",
+    askText: "Telegramで担当者とチャットできます。注文がある場合は参照番号をお伝えください。",
+    open: "Telegramを開く",
+    support: "サポート",
+    telegram: "Telegram",
+    orderHelp: "この注文でお困りですか？Telegramで参照番号を添えてご連絡ください。",
   },
 };

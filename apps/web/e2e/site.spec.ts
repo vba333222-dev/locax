@@ -451,13 +451,16 @@ test.describe("cash area rows", () => {
   });
 });
 
-test("home: a mid-page call to action sits between the steps and the areas", async ({ page }) => {
+test("home: a calm mid-page panel invites to the calculator; no Telegram card without a configured username", async ({ page }) => {
   await page.goto("/en");
-  const band = page.getByTestId("cta-marquee");
-  await expect(band.getByRole("link", { name: "Start Exchange" })).toHaveAttribute("href", "#calculator");
+  const panel = page.getByTestId("cta-panel");
+  await expect(panel.getByRole("heading", { name: "Ready when you are." })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Start Exchange" })).toHaveAttribute("href", "#calculator");
+  await expect(page.getByTestId("cta-marquee")).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: /Open Telegram/ })).toHaveCount(0);
   const order = await page.evaluate(() => {
     const y = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top + scrollY;
-    return [y("#route"), y('[data-testid="cta-marquee"]'), y("#exits")];
+    return [y("#route"), y('[data-testid="cta-panel"]'), y("#exits")];
   });
   expect(order[0]!).toBeLessThan(order[1]!);
   expect(order[1]!).toBeLessThan(order[2]!);

@@ -490,8 +490,8 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
   .addr-diff, .quote-ring { animation: none; }
 }
 
-/* Mid-page call to action: the line runs left forever (two copies, -50%); it rests on hover and under reduced motion. */
-.marquee { animation: marquee 38s linear infinite; }
-.cta-marquee:hover .marquee { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
+
+/* Telegram card: the paper plane drifts up and away while the card is pointed at. */
+.tg-plane svg { transition: transform 600ms var(--ease-out-expo); }
+.tg-card:is(:hover, :focus-visible) .tg-plane svg { transform: translate(3px, -3px) rotate(-10deg); }
+@media (prefers-reduced-motion: reduce) { .tg-plane svg, .tg-card { transition: none; } .tg-card:is(:hover, :focus-visible) .tg-plane svg { transform: none; } }

@@ -25,11 +25,21 @@ export const rateConfigSchema = z.object({
 });
 export type RateConfigSetting = z.infer<typeof rateConfigSchema>;
 
+/** A Telegram username as Telegram allows it: 5 to 32 letters, digits or underscores. */
+const telegramName = z.string().regex(/^[A-Za-z0-9_]{5,32}$/, "Telegram username: 5 to 32 letters, digits or _");
+
+/** The bare username from "@name", "name", "t.me/name" or "https://t.me/name"; null when it is not one. */
+export function parseTelegramHandle(input: string): string | null {
+  const m = input.trim().match(/^(?:https?:\/\/)?(?:t\.me\/|@)?([A-Za-z0-9_]+)\/?$/);
+  return m && telegramName.safeParse(m[1]).success ? m[1]! : null;
+}
+
 const schemas = {
   pricing: pricingSchema,
   quote_validity_seconds: z.number().int().min(60).max(3600),
   orders_enabled: z.boolean(),
   rate_config: rateConfigSchema.nullable(),
+  support_telegram: telegramName.nullable(),
 } as const;
 export type SettingKey = keyof typeof schemas;
 
@@ -39,6 +49,8 @@ export interface SettingValues {
   orders_enabled: boolean;
   /** null = use the worker's environment defaults. */
   rate_config: RateConfigSetting | null;
+  /** Public support contact shown on the site; null = no contact shown. */
+  support_telegram: string | null;
 }
 
 /** Defaults are conservative: orders closed, 5-minute quotes (owner decision still open in RISKS.md). */
@@ -47,6 +59,7 @@ export const settingDefaults: SettingValues = {
   quote_validity_seconds: 300,
   orders_enabled: false,
   rate_config: null,
+  support_telegram: null,
 };
 
 export async function getSetting<K extends SettingKey>(db: Db, key: K): Promise<SettingValues[K]> {

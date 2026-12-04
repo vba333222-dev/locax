@@ -252,3 +252,29 @@ test("logout ends the session", async ({ browser }) => {
   await expect(page).toHaveURL(/\/admin\/login/);
   await ctx.close();
 });
+
+test("support Telegram set in Admin shows on the home panel, footer and order page; removing it hides it", async ({ browser }) => {
+  const page = await owner.newPage();
+  await page.goto("/admin/settings");
+  const form = page.getByRole("form", { name: "Support contact" });
+  await form.getByLabel("Telegram username").fill("not a name!");
+  await form.getByRole("button", { name: "Save Telegram" }).click();
+  await expect(page.getByText("That is not a Telegram username")).toBeVisible();
+  await form.getByLabel("Telegram username").fill("https://t.me/locax_support");
+  await form.getByRole("button", { name: "Save Telegram" }).click();
+  await expect(page.getByTestId("support-telegram")).toContainText("@locax_support");
+
+  const visitor = await browser.newPage({ baseURL: BASE });
+  await visitor.goto("/en");
+  await expect(visitor.getByTestId("cta-panel").getByRole("link", { name: /Open Telegram/ })).toHaveAttribute("href", "https://t.me/locax_support");
+  await expect(visitor.locator("footer").getByRole("link", { name: "Telegram" })).toHaveAttribute("href", "https://t.me/locax_support");
+
+  await page.goto("/admin/settings");
+  await page.getByRole("form", { name: "Support contact" }).getByRole("button", { name: "Remove from site" }).click();
+  await expect(page.getByTestId("support-telegram")).toContainText("No support contact");
+  await visitor.reload();
+  await expect(visitor.getByTestId("cta-panel")).toBeVisible();
+  await expect(visitor.getByRole("link", { name: /Open Telegram/ })).toHaveCount(0);
+  await visitor.close();
+  await page.close();
+});

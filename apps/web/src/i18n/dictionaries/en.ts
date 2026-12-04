@@ -288,7 +288,7 @@ export const en = {
     notFoundText: "The page you are looking for does not exist or has moved.",
     backHome: "Back to home",
   },
-  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide", marquee: "USDT to Rupiah · Cash to Kuta and Denpasar · Every fee shown first ·", start: "Start Exchange" },
+  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide", start: "Start Exchange", panelTitle: "Ready when you are.", panelText: "See your Rupiah in seconds, with every fee shown before you commit." },
   track: {
     metaTitle: "Track your order",
     metaText: "Find your LocaX order by its reference and see where it is.",
@@ -388,6 +388,14 @@ export const en = {
     },
     "ctaTitle": "Ready? See what you'll receive",
     "ctaText": "The calculator shows every fee before you commit to anything."
+  },
+  contact: {
+    askTitle: "Questions first?",
+    askText: "Chat with a person on Telegram. If you have an order, mention its reference.",
+    open: "Open Telegram",
+    support: "Support",
+    telegram: "Telegram",
+    orderHelp: "Need help with this order? Message us on Telegram and mention your reference.",
   },
 };
 

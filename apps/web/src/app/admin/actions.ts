@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  parseTelegramHandle,
   audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES,
 } from "@locax/db";
@@ -124,6 +125,19 @@ export async function saveQuoteValidityAction(f: FormData): Promise<void> {
     orderErr("/admin/settings", e);
   }
   redirect(flash("/admin/settings", "msg", "Quote validity saved."));
+}
+
+export async function saveSupportTelegramAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const clear = str(f, "clear") === "1";
+  const name = clear ? null : parseTelegramHandle(str(f, "telegram"));
+  if (!clear && !name) redirect(flash("/admin/settings", "err", "That is not a Telegram username (5 to 32 letters, digits or _), e.g. @locax_support."));
+  try {
+    await setSetting(db, "support_telegram", name, user.email);
+  } catch (e) {
+    orderErr("/admin/settings", e);
+  }
+  redirect(flash("/admin/settings", "msg", name ? `Support Telegram set to @${name}.` : "Support Telegram removed from the site."));
 }
 
 export async function setOrdersEnabledAction(f: FormData): Promise<void> {

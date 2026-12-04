@@ -5,7 +5,7 @@ import { can, createAdmin, disableAdmin, getSession, hashPassword, login, logout
 import type { Db } from "./client";
 import { decryptJson } from "./crypto";
 import { adminSessions, adminUsers, auditLog } from "./schema";
-import { getSetting, setSetting, SettingError } from "./settings";
+import { getSetting, parseTelegramHandle, setSetting, SettingError } from "./settings";
 import { createTestDb } from "./testing";
 import { base32Decode, base32Encode, hotp, totpStep, verifyTotp } from "./totp";
 
@@ -153,5 +153,25 @@ describe("rate_config setting", () => {
     expect(await getSetting(db, "rate_config")).toEqual(v);
     await setSetting(db, "rate_config", null, "o");
     expect(await getSetting(db, "rate_config")).toBeNull();
+  });
+});
+
+describe("support_telegram setting", () => {
+  it("reads a username from the ways people write it", () => {
+    expect(parseTelegramHandle("@locax_cs")).toBe("locax_cs");
+    expect(parseTelegramHandle(" locax_cs ")).toBe("locax_cs");
+    expect(parseTelegramHandle("https://t.me/locax_cs")).toBe("locax_cs");
+    expect(parseTelegramHandle("t.me/locax_cs/")).toBe("locax_cs");
+    expect(parseTelegramHandle("abc")).toBeNull();
+    expect(parseTelegramHandle("not a name!")).toBeNull();
+    expect(parseTelegramHandle("https://evil.example/locax_cs")).toBeNull();
+  });
+  it("defaults to none, stores a username, refuses junk, and null clears it", async () => {
+    expect(await getSetting(db, "support_telegram")).toBeNull();
+    await expect(setSetting(db, "support_telegram", "x y", "o")).rejects.toThrow(SettingError);
+    await setSetting(db, "support_telegram", "locax_cs", "o");
+    expect(await getSetting(db, "support_telegram")).toBe("locax_cs");
+    await setSetting(db, "support_telegram", null, "o");
+    expect(await getSetting(db, "support_telegram")).toBeNull();
   });
 });

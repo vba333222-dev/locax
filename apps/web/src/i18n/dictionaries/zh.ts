@@ -286,7 +286,7 @@ export const zh: Dictionary = {
     notFoundText: "您访问的页面不存在或已移动。",
     backHome: "返回首页",
   },
-  cta: { title: "想看看您的数字吗？", text: "用计算器预览兑换结果，所有费用一目了然。", button: "兑换 USDT", secondaryGuide: "第一次使用 USDT？先看新手指南", marquee: "USDT 换印尼盾 · 现金送到库塔和登巴萨 · 所有费用先看清 ·", start: "开始兑换" },
+  cta: { title: "想看看您的数字吗？", text: "用计算器预览兑换结果，所有费用一目了然。", button: "兑换 USDT", secondaryGuide: "第一次使用 USDT？先看新手指南", start: "开始兑换", panelTitle: "准备好了就开始。", panelText: "几秒钟看到能收到多少印尼盾，确认前列出所有费用。" },
   track: {
     metaTitle: "查询订单",
     metaText: "用订单编号查找您的 LocaX 订单并查看进度。",
@@ -386,5 +386,13 @@ export const zh: Dictionary = {
     },
     "ctaTitle": "准备好了？看看能收到多少",
     "ctaText": "计算器在您做出任何决定之前列出所有费用。"
+  },
+  contact: {
+    askTitle: "先问问？",
+    askText: "在 Telegram 上和我们的工作人员聊天。如有订单，请附上订单编号。",
+    open: "打开 Telegram",
+    support: "客服",
+    telegram: "Telegram",
+    orderHelp: "这笔订单需要帮助？请在 Telegram 上联系我们并附上订单编号。",
   },
 };

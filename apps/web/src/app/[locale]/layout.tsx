@@ -52,7 +52,7 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
           <MotionRoot>
             <Navbar locale={locale} dict={dict.nav} />
             <main id="main" className="grow">{children}</main>
-            <Footer locale={locale} dict={dict} />
+            <Footer locale={locale} dict={dict} live={getRateMode() === "live"} />
           </MotionRoot>
         </OrderingStatusProvider>
       </body>

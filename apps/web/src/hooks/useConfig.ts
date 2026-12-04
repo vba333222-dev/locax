@@ -8,6 +8,22 @@ export interface PublicConfig {
   pricing: PricingConfig;
   networks: { id: string; label: string; standard: string; fee: NetworkFee; orderable: boolean }[];
   locations: { slug: string; name: string; delivery: boolean; courierFeeIdr: string }[];
+  /** Public support contact set in Admin; null = none shown. */
+  support?: { telegram: string | null };
+}
+
+// One request serves every component that mounts together (calculator, Telegram card, footer): a fetch younger
+// than 5 s is shared instead of repeated.
+let shared: { at: number; p: Promise<PublicConfig> } | null = null;
+function fetchConfig(): Promise<PublicConfig> {
+  if (shared && Date.now() - shared.at < 5000) return shared.p;
+  const p = fetch("/api/config", { cache: "no-store" }).then((r) => {
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json() as Promise<PublicConfig>;
+  });
+  shared = { at: Date.now(), p };
+  p.catch(() => (shared = null));
+  return p;
 }
 
 /** Live-mode configuration from /api/config (admin-managed). Never falls back to demo values. */
@@ -18,9 +34,7 @@ export function useConfig(enabled: boolean): { state: "loading" | "ready" | "err
     let closed = false;
     const load = async () => {
       try {
-        const r = await fetch("/api/config", { cache: "no-store" });
-        if (!r.ok) throw new Error(String(r.status));
-        const config = (await r.json()) as PublicConfig;
+        const config = await fetchConfig();
         if (!closed) setS({ state: "ready", config });
       } catch {
         if (!closed) setS((p) => (p.config ? p : { state: "error", config: null }));

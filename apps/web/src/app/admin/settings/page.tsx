@@ -1,12 +1,12 @@
 import { getSetting } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
-import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, setOrdersEnabledAction } from "../actions";
+import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, saveSupportTelegramAction, setOrdersEnabledAction } from "../actions";
 import { btnCls, btnGhostCls, Field, Flash, inputCls, Panel } from "../_ui";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string; err?: string }> }) {
   const { db } = await requireAdmin("settings.write");
   const sp = await searchParams;
-  const [p, validity, enabled, rc] = await Promise.all([getSetting(db, "pricing"), getSetting(db, "quote_validity_seconds"), getSetting(db, "orders_enabled"), getSetting(db, "rate_config")]);
+  const [p, validity, enabled, rc, tg] = await Promise.all([getSetting(db, "pricing"), getSetting(db, "quote_validity_seconds"), getSetting(db, "orders_enabled"), getSetting(db, "rate_config"), getSetting(db, "support_telegram")]);
   const num = (name: string, label: string, v: string, hint?: string) => <Field label={label} hint={hint}><input name={name} defaultValue={v} required inputMode="decimal" className={inputCls} /></Field>;
   return (
     <div className="space-y-6">
@@ -46,6 +46,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Field label="If sources disagree beyond the band"><select name="discrepancy" defaultValue={rc?.discrepancyAction ?? "warn"} className={inputCls}><option value="warn">Warn only</option><option value="block">Pause quotes</option></select></Field>
           <div className="flex gap-3 sm:col-span-2"><button className={btnCls}>Save rate settings</button><button name="reset" value="1" formNoValidate className={btnGhostCls}>Reset to environment defaults</button></div>
           <p className="text-xs text-ink-muted sm:col-span-2">{rc ? "Using admin-saved settings." : "Using the worker's environment defaults."} The market worker applies changes within about 10 seconds.</p>
+        </form>
+      </Panel>
+
+      <Panel title="Support contact">
+        <p className="mb-3" data-testid="support-telegram">{tg ? <>Customers see <strong>@{tg}</strong> on the home page, in the footer and on their order page.</> : "No support contact is shown on the site."}</p>
+        <form action={saveSupportTelegramAction} className="flex flex-wrap items-end gap-3" aria-label="Support contact">
+          <Field label="Telegram username" hint="@name, name or a t.me link"><input name="telegram" defaultValue={tg ? `@${tg}` : ""} autoComplete="off" spellCheck={false} className={inputCls} /></Field>
+          <button className={btnCls}>Save Telegram</button>
+          {tg && <button name="clear" value="1" formNoValidate className={btnGhostCls}>Remove from site</button>}
         </form>
       </Panel>
 
