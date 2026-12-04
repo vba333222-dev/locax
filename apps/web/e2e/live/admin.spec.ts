@@ -96,7 +96,8 @@ test("dashboard shows ordering state and live market diagnostics from the worker
   const page = await owner.newPage();
   await page.goto("/admin");
   await expect(page.getByTestId("admin-user")).toContainText("owner@locax.test (owner)");
-  await expect(page.getByTestId("orders-state")).toContainText("Switch: ON · Server flag: ON");
+  await expect(page.getByTestId("orders-state")).toContainText("Admin switch: ON");
+  await expect(page.getByTestId("orders-state")).toContainText("Server flag: ON");
   await expect(page.getByTestId("rate-summary")).toContainText(/OK|DEGRADED/, { timeout: 15_000 });
   await expect(page.getByTestId("rate-summary")).toContainText("indodax");
   await page.close();
@@ -131,7 +132,7 @@ test("operator runs an order end to end; payout details reveal is audited; setti
   await page.getByLabel("USDT received").fill("1000");
   await page.getByRole("button", { name: "Record deposit" }).click();
   await expect(page.getByTestId("admin-order-status")).toHaveText("DEPOSIT_RECEIVED");
-  for (const [btn, status] of [["Mark UNDER_REVIEW", "UNDER_REVIEW"], ["Mark APPROVED", "APPROVED"], ["Mark PAYING_OUT", "PAYING_OUT"], ["Mark COMPLETED", "COMPLETED"]] as const) {
+  for (const [btn, status] of [["Mark Under review", "UNDER_REVIEW"], ["Mark Approved", "APPROVED"], ["Mark Paying out", "PAYING_OUT"], ["Mark Completed", "COMPLETED"]] as const) {
     await page.getByRole("button", { name: btn }).click();
     await expect(page.getByTestId("admin-order-status")).toHaveText(status);
   }
@@ -139,6 +140,13 @@ test("operator runs an order end to end; payout details reveal is audited; setti
   await expect(page.getByTestId("order-history")).toContainText("ops@locax.test");
   await page.getByRole("button", { name: /Reveal payout details/ }).click();
   await expect(page.getByTestId("payout-details")).toContainText("1234567890");
+  // phones: orders read as cards and nothing pushes the page sideways
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/orders");
+  await expect(page.getByRole("link", { name: new RegExp(ord.reference) }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/admin/orders/${ord.reference}`);
   await page.goto("/admin/settings");
   await expect(page).toHaveURL(/denied=1/);
   await page.close();

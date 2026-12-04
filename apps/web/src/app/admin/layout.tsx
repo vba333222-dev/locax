@@ -1,47 +1,96 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { can } from "@locax/db";
+import { LogOut } from "lucide-react";
+import { count, inArray } from "drizzle-orm";
+import { can, getSetting, orders } from "@locax/db";
+import { Logo } from "@/components/brand/Logo";
 import { currentAdmin } from "@/lib/server/admin";
+import { fontClass } from "@/lib/fonts";
 import { logoutAction } from "./actions";
-import { btnGhostCls } from "./_ui";
-import { adminFontClass } from "@/lib/fonts-admin";
+import { AdminNav, type NavItem } from "./AdminNav";
+import { ATTENTION } from "./_ui";
 import "../globals.css";
 
-export const metadata: Metadata = { title: "LocaX admin", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: { default: "LocaX admin", template: "%s · LocaX admin" }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const viewport: Viewport = { themeColor: "#07090C", colorScheme: "dark" };
 export const dynamic = "force-dynamic";
 
+/** Admin shell: the same night as the public site. Sidebar on wide screens, a scrolling bar of sections on phones. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const a = await currentAdmin();
+  const [waiting, switchOn] = a
+    ? await Promise.all([a.db.select({ n: count() }).from(orders).where(inArray(orders.status, ATTENTION)).then((r) => r[0]?.n ?? 0), getSetting(a.db, "orders_enabled")])
+    : [0, false];
+  const open = switchOn && process.env.ORDERS_ENABLED === "true";
+  const items: NavItem[] = a
+    ? [
+        { href: "/admin", label: "Dashboard", icon: "dashboard" },
+        { href: "/admin/orders", label: "Orders", icon: "orders", badge: waiting },
+        ...(can(a.user.role, "settings.write")
+          ? ([
+              { href: "/admin/settings", label: "Settings", icon: "settings" },
+              { href: "/admin/networks", label: "Networks", icon: "networks" },
+              { href: "/admin/locations", label: "Locations", icon: "locations" },
+            ] as NavItem[])
+          : []),
+        { href: "/admin/audit", label: "Audit", icon: "audit" },
+      ]
+    : [];
+
   return (
-    <html lang="en" className={adminFontClass}>
-      <body>
-        <header className="border-b-2 border-almond-400 bg-cypress-900 text-almond-200">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <span className="font-display text-xl font-bold text-almond-50">LocaX admin</span>
-            {a && (
-              <>
-                <nav className="flex flex-wrap gap-4 text-sm font-semibold" aria-label="Admin">
-                  <Link href="/admin">Dashboard</Link>
-                  <Link href="/admin/orders">Orders</Link>
-                  {can(a.user.role, "settings.write") && (
-                    <>
-                      <Link href="/admin/settings">Settings</Link>
-                      <Link href="/admin/networks">Networks</Link>
-                      <Link href="/admin/locations">Locations</Link>
-                    </>
-                  )}
-                  <Link href="/admin/audit">Audit</Link>
-                </nav>
-                <form action={logoutAction} className="ml-auto flex items-center gap-3 text-sm">
-                  <span data-testid="admin-user">{a.user.email} ({a.user.role})</span>
-                  <button className={btnGhostCls + " !border-almond-200 !text-almond-200"}>Log out</button>
+    <html lang="en" className={`${fontClass} bg-night-950 text-mist-50`}>
+      <body data-surface="dark" className="min-h-dvh font-dusk-sans antialiased">
+        {a ? (
+          <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16rem_minmax(0,1fr)]">
+            <aside className="sticky top-0 z-30 border-b border-mist-50/10 bg-night-950/90 px-4 pb-3 pt-3 backdrop-blur-xl lg:flex lg:h-dvh lg:flex-col lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
+              <div className="flex items-center justify-between gap-3 lg:mb-8 lg:px-2">
+                <Link href="/admin" aria-label="LocaX admin home" className="flex items-center gap-2.5 rounded-full">
+                  <Logo variant="icon" className="size-8" />
+                  <span className="font-dusk-display text-lg font-semibold tracking-[-0.02em]">
+                    LocaX <span className="font-medium text-mist-300">admin</span>
+                  </span>
+                </Link>
+                <OrderingPill open={open} className="lg:hidden" />
+              </div>
+              <div className="mt-3 lg:mt-0">
+                <AdminNav items={items} />
+              </div>
+              <div className="hidden lg:mt-auto lg:block lg:space-y-4 lg:px-2">
+                <OrderingPill open={open} />
+                <form action={logoutAction} className="border-t border-mist-50/10 pt-4">
+                  <p data-testid="admin-user" className="truncate text-sm text-mist-200" title={a.user.email}>
+                    {a.user.email} ({a.user.role})
+                  </p>
+                  <button className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-medium text-mist-300 transition-colors hover:text-mist-50">
+                    <LogOut aria-hidden className="size-4" /> Log out
+                  </button>
                 </form>
-              </>
-            )}
+              </div>
+            </aside>
+            <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+              {children}
+              <form action={logoutAction} className="mt-12 flex items-center justify-between gap-3 border-t border-mist-50/10 pt-4 text-sm lg:hidden">
+                <span className="truncate text-mist-300">{a.user.email}</span>
+                <button className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-medium text-mist-200 ring-1 ring-inset ring-mist-400">
+                  <LogOut aria-hidden className="size-4" /> Log out
+                </button>
+              </form>
+            </main>
           </div>
-        </header>
-        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+        ) : (
+          <main className="grid min-h-dvh place-items-center px-4 py-10">{children}</main>
+        )}
       </body>
     </html>
+  );
+}
+
+/** Whether customers can order right now, always in view: the one fact an operator must never be unsure of. */
+function OrderingPill({ open, className }: { open: boolean; className?: string }) {
+  return (
+    <Link href="/admin/settings" className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-xs font-semibold ring-1 ring-inset ${open ? "bg-dusk-300/10 text-dusk-300 ring-dusk-300/30" : "bg-mist-50/[0.05] text-mist-200 ring-mist-50/15"} ${className ?? ""}`}>
+      <span aria-hidden className={`size-2 rounded-full ${open ? "animate-pulse bg-dusk-300" : "bg-mist-400"}`} />
+      {open ? "Ordering open" : "Ordering closed"}
+    </Link>
   );
 }

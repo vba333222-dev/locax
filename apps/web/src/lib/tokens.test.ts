@@ -6,9 +6,6 @@ import { contrastPairs, forbiddenPairs, palette } from "./tokens";
 
 describe("brand colours", () => {
   it("uses the exact brand hex values", () => {
-    expect(palette.cypress[950]).toBe("#0D1210");
-    expect(palette.cypress[900]).toBe("#006A44");
-    expect(palette.orange[500]).toBe("#FFC20E");
     expect(palette.night[950]).toBe("#07090C");
     expect(palette.ember[500]).toBe("#FF8A3D");
   });

@@ -1,13 +1,37 @@
+import clsx from "clsx";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { can, expireDueOrders, orderHistory, orders, TRANSITIONS, type OrderStatus } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
 import { depositAction, requoteAction, transitionAction } from "../../actions";
-import { btnCls, btnDangerCls, btnGhostCls, Field, Flash, inputCls, money, Panel, when } from "../../_ui";
+import { ago, btnCls, btnDangerCls, btnGhostCls, Field, Flash, inputCls, METHOD_LABEL, money, Panel, STATUS_LABEL, StatusBadge, when } from "../../_ui";
+import { ConfirmSubmit, CopyButton } from "./Client";
 import { RevealPayout } from "./RevealPayout";
+
+export const metadata = { title: "Order" };
 
 const REF = /^LX-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/;
 const DANGER: OrderStatus[] = ["REJECTED", "CANCELLED"];
+const FORWARD: OrderStatus[] = ["UNDER_REVIEW", "APPROVED", "PAYING_OUT", "COMPLETED"];
+
+/** What the operator does next, in one line per status. */
+const NEXT: Record<OrderStatus, string> = {
+  PENDING_DEPOSIT: "Look for the deposit on the blockchain explorer (right network, address and amount, enough confirmations), then record it below.",
+  DEPOSIT_RECEIVED: "The deposit is recorded. Check the customer and the payout details, then move the order to review or approve it.",
+  UNDER_REVIEW: "Finish your checks. Approve when everything matches, or reject and refund.",
+  REQUOTE_REQUIRED: "The deposit arrived after the quote expired. Contact the customer, then issue a new quote at the current rate.",
+  APPROVED: "Prepare the payout. Mark it as paying out when the money is on its way.",
+  PAYING_OUT: "When the customer has the Rupiah, mark the order completed.",
+  COMPLETED: "Done. Nothing left to do.",
+  REJECTED: "Refund any USDT received to the customer, then mark the order refunded.",
+  REFUNDED: "Closed. The USDT went back to the customer.",
+  EXPIRED: "The quote ran out before a deposit. If a deposit still arrives, record it: the order moves to a new quote.",
+  CANCELLED: "Cancelled. No action needed.",
+};
+
+const trim = (n: string) => n.replace(/\.?0+$/, "");
 
 export default async function OrderDetail({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
   const { user, db } = await requireAdmin("orders.read");
@@ -18,84 +42,143 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   const [o] = await db.select().from(orders).where(eq(orders.reference, reference));
   if (!o) notFound();
   const history = await orderHistory(db, reference);
+  const status = o.status as OrderStatus;
   const canWrite = can(user.role, "orders.write");
-  const next = TRANSITIONS[o.status].filter((s) => s !== "DEPOSIT_RECEIVED");
-  const canDeposit = canWrite && (o.status === "PENDING_DEPOSIT" || o.status === "EXPIRED");
-  const row = (k: string, v: string) => <div className="flex justify-between gap-4 py-1.5"><dt className="font-semibold">{k}</dt><dd className="break-all text-right tabular-nums">{v}</dd></div>;
+  const next = TRANSITIONS[status].filter((s) => s !== "DEPOSIT_RECEIVED");
+  const canDeposit = canWrite && (status === "PENDING_DEPOSIT" || status === "EXPIRED");
+  const hasActions = canWrite && (canDeposit || status === "REQUOTE_REQUIRED" || next.length > 0);
 
   return (
-    <div className="space-y-6">
+    <>
+      <Link href="/admin/orders" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-mist-300 transition-colors hover:text-mist-50">
+        <ArrowLeft aria-hidden className="size-4" /> Orders
+      </Link>
       <Flash msg={sp.msg} err={sp.err} />
-      <div className="flex flex-wrap items-baseline gap-4">
-        <h1 className="font-display text-3xl font-bold" data-testid="admin-order-ref">{o.reference}</h1>
-        <span data-testid="admin-order-status" className="rounded-full bg-cypress-900 px-3 py-1 text-sm font-bold text-almond-200">{o.status}</span>
+
+      <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="font-mono text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-tight text-mist-50" data-testid="admin-order-ref">{o.reference}</h1>
+        <StatusBadge status={status} testId="admin-order-status" />
+        <span className="text-sm text-mist-300" title={when(o.createdAt)}>created {ago(o.createdAt)}</span>
+      </header>
+
+      <div className="mb-5 rounded-[1.5rem] bg-ember-500/[0.07] p-5 ring-1 ring-inset ring-ember-500/30 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ember-300">Next step</p>
+        <p className="mt-1.5 max-w-3xl text-pretty text-mist-50">{NEXT[status]}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title={`Locked quote v${o.quoteVersion}`}>
-          <dl className="divide-y divide-almond-400/60">
-            {row("Rate", `${o.rateIdr.replace(/\.?0+$/, "")} (${o.rateSource}, ${o.rateTransport}, ${o.rateBasis})`)}
-            {row("USDT to send", o.usdtToSend.replace(/\.?0+$/, ""))}
-            {row("Converted (gross)", `Rp ${money(o.grossIdr)}`)}
-            {row(`Service fee (${o.feeMode}${o.servicePercent ? ` ${o.servicePercent.replace(/\.?0+$/, "")}%` : ""})`, `Rp ${money(o.serviceFeeIdr)}`)}
-            {row("Network fee", `Rp ${money(o.networkFeeIdr)}`)}
-            {row("Payout", `Rp ${money(o.payoutIdr)}`)}
-            {row("Courier fee (separate)", `Rp ${money(o.courierFeeIdr)}`)}
-            {row("Quote expires", when(o.quoteExpiresAt))}
-          </dl>
-        </Panel>
-        <Panel title="Customer and deposit">
-          <dl className="divide-y divide-almond-400/60">
-            {row("Name", o.customerName)}
-            {row("Contact", o.customerContact)}
-            {row("Network", o.networkId)}
-            {row("Deposit address", o.depositAddress)}
-            {row("Payout method", `${o.payoutMethod}${o.locationSlug ? ` (${o.locationSlug})` : ""}`)}
-            {row("Deposit tx", o.depositTxHash ?? "-")}
-            {row("Received USDT", o.depositReceivedUsdt?.replace(/\.?0+$/, "") ?? "-")}
-            {row("Created", when(o.createdAt))}
-          </dl>
-          {can(user.role, "payout.read") && <div className="mt-4"><RevealPayout reference={o.reference} /></div>}
-        </Panel>
-      </div>
-
-      {canWrite && (canDeposit || o.status === "REQUOTE_REQUIRED" || next.length > 0) && (
-        <Panel title="Actions">
-          {canDeposit && (
-            <form action={depositAction} className="mb-6 grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-              <input type="hidden" name="reference" value={o.reference} />
-              <Field label="Deposit transaction hash"><input name="txHash" required className={inputCls} autoComplete="off" /></Field>
-              <Field label="USDT received"><input name="amount" required inputMode="decimal" className={inputCls} /></Field>
-              <button className={btnCls}>Record deposit</button>
-              <p className="text-xs text-ink-muted sm:col-span-3">Verify the transaction on the blockchain explorer first: right network, right address, right amount, enough confirmations. A deposit after expiry moves the order to REQUOTE_REQUIRED.</p>
-            </form>
-          )}
-          {o.status === "REQUOTE_REQUIRED" && (
-            <form action={requoteAction} className="mb-6">
-              <input type="hidden" name="reference" value={o.reference} />
-              <button className={btnCls}>Issue new quote at the current rate</button>
-              <p className="mt-2 text-xs text-ink-muted">Requires a fresh market rate. The customer-visible quote changes only here, and the change is logged. Contact the customer before continuing.</p>
-            </form>
-          )}
-          {next.length > 0 && (
-            <form action={transitionAction} className="flex flex-wrap items-end gap-3">
-              <input type="hidden" name="reference" value={o.reference} />
-              <Field label="Note (optional)"><input name="note" maxLength={500} className={inputCls} /></Field>
-              {next.map((s) => (
-                <button key={s} name="to" value={s} className={DANGER.includes(s) ? btnDangerCls : s === "COMPLETED" || s === "APPROVED" ? btnCls : btnGhostCls}>Mark {s}</button>
-              ))}
-            </form>
-          )}
+      {hasActions && (
+        <Panel title="Actions" className="mb-5">
+          <div className="grid gap-6">
+            {canDeposit && (
+              <form action={depositAction} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
+                <input type="hidden" name="reference" value={o.reference} />
+                <Field label="Deposit transaction hash"><input name="txHash" required className={`${inputCls} font-mono`} autoComplete="off" spellCheck={false} /></Field>
+                <Field label="USDT received"><input name="amount" required inputMode="decimal" autoComplete="off" className={`${inputCls} tabular-nums`} /></Field>
+                <button className={btnCls}>Record deposit</button>
+                <p className="text-xs text-mist-300 sm:col-span-3">A deposit after expiry moves the order to a new quote.</p>
+              </form>
+            )}
+            {status === "REQUOTE_REQUIRED" && (
+              <form action={requoteAction}>
+                <input type="hidden" name="reference" value={o.reference} />
+                <button className={btnCls}>Issue new quote at the current rate</button>
+                <p className="mt-2 text-xs text-mist-300">Needs a fresh market rate. The customer sees the new quote only after this, and the change is logged.</p>
+              </form>
+            )}
+            {next.length > 0 && (
+              <form action={transitionAction} className="grid gap-4">
+                <input type="hidden" name="reference" value={o.reference} />
+                <Field label="Note (optional)" hint="Saved in the history, e.g. why you rejected or how you paid out."><input name="note" maxLength={500} className={inputCls} /></Field>
+                <div className="flex flex-wrap gap-2.5">
+                  {next.map((s) =>
+                    DANGER.includes(s) ? (
+                      <ConfirmSubmit key={s} name="to" value={s} className={btnDangerCls} confirm={`Click again to mark ${STATUS_LABEL[s].toLowerCase()}`}>
+                        Mark {STATUS_LABEL[s]}
+                      </ConfirmSubmit>
+                    ) : (
+                      <button key={s} name="to" value={s} className={FORWARD.includes(s) && s === next.find((x) => FORWARD.includes(x)) ? btnCls : btnGhostCls}>
+                        Mark {STATUS_LABEL[s]}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </form>
+            )}
+          </div>
         </Panel>
       )}
 
-      <Panel title="History">
-        <ol className="space-y-2 text-sm" data-testid="order-history">
-          {history.map((e) => (
-            <li key={e.id} className="border-b border-almond-400/60 pb-2"><span className="font-semibold">{e.fromStatus ?? "created"} → {e.toStatus}</span> · {e.actor} · {when(e.createdAt)}{e.note && <span className="block text-ink-muted">{e.note}</span>}</li>
-          ))}
-        </ol>
-      </Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Customer and payout">
+          <dl className="divide-y divide-mist-50/[0.07]">
+            <Row k="Name" v={o.customerName} />
+            <Row k="Contact" v={o.customerContact} />
+            <Row k="Payout method" v={`${METHOD_LABEL[o.payoutMethod] ?? o.payoutMethod}${o.locationSlug ? ` · ${o.locationSlug}` : ""}`} />
+            <Row k="Payout" v={`Rp${money(o.payoutIdr)}`} strong />
+            {o.courierFeeIdr !== "0" && <Row k="Courier fee (separate)" v={`Rp${money(o.courierFeeIdr)}`} />}
+          </dl>
+          {can(user.role, "payout.read") && <div className="mt-5"><RevealPayout reference={o.reference} /></div>}
+        </Panel>
+
+        <Panel title="Deposit">
+          <dl className="divide-y divide-mist-50/[0.07]">
+            <Row k="Network" v={o.networkId.toUpperCase()} />
+            <Row k="USDT to send" v={trim(o.usdtToSend)} strong />
+            <div className="py-3">
+              <dt className="flex items-center justify-between gap-3 text-sm text-mist-300">
+                Deposit address <CopyButton value={o.depositAddress} label="Copy" />
+              </dt>
+              <dd className="mt-2 break-all rounded-xl bg-night-950 p-3 font-mono text-sm text-mist-100 ring-1 ring-inset ring-mist-50/10">{o.depositAddress}</dd>
+            </div>
+            <Row k="Deposit tx" v={o.depositTxHash ?? "–"} mono />
+            <Row k="Received USDT" v={o.depositReceivedUsdt ? trim(o.depositReceivedUsdt) : "–"} />
+          </dl>
+        </Panel>
+
+        <Panel title={`Locked quote · v${o.quoteVersion}`} description={`Expires ${when(o.quoteExpiresAt)}`}>
+          <dl className="divide-y divide-mist-50/[0.07]">
+            <Row k="Rate" v={`Rp${money(trim(o.rateIdr).split(".")[0]!)} · ${o.rateSource}, ${o.rateTransport}, ${o.rateBasis}`} />
+            <Row k="Converted (gross)" v={`Rp${money(o.grossIdr)}`} />
+            <Row k={`Service fee (${o.feeMode}${o.servicePercent ? ` ${trim(o.servicePercent)}%` : ""})`} v={`Rp${money(o.serviceFeeIdr)}`} />
+            <Row k="Network fee" v={`Rp${money(o.networkFeeIdr)}`} />
+            <Row k="Payout" v={`Rp${money(o.payoutIdr)}`} strong />
+          </dl>
+        </Panel>
+
+        <Panel title="History">
+          <ol className="relative grid gap-4 border-l border-mist-50/10 pl-5 text-sm" data-testid="order-history">
+            {history.map((e) => (
+              <li key={e.id} className="relative">
+                <span aria-hidden className="absolute -left-[1.6rem] top-1.5 size-2.5 rounded-full bg-ember-500 ring-4 ring-night-900" />
+                <p className="font-medium text-mist-50">
+                  {e.fromStatus ?? "created"} → {e.toStatus}
+                </p>
+                <p className="mt-0.5 text-mist-300">
+                  {e.actor} · <span title={when(e.createdAt)}>{ago(e.createdAt)}</span>
+                </p>
+                {e.note && <p className="mt-1 rounded-lg bg-night-950 px-3 py-2 text-mist-200">{e.note}</p>}
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+function Row({ k, v, strong, mono }: { k: string; v: string; strong?: boolean; mono?: boolean }) {
+  // long machine values (hashes) read better under their label than squeezed beside it
+  if (mono && v.length > 24)
+    return (
+      <div className="py-3">
+        <dt className="text-sm text-mist-300">{k}</dt>
+        <dd className="mt-1.5 break-all font-mono text-sm text-mist-100">{v}</dd>
+      </div>
+    );
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-3">
+      <dt className="text-sm text-mist-300">{k}</dt>
+      <dd className={clsx("min-w-0 break-all text-right tabular-nums", strong ? "font-dusk-display text-lg font-semibold text-mist-50" : "text-mist-100", mono && "font-mono text-sm")}>{v}</dd>
     </div>
   );
 }

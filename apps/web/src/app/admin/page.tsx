@@ -1,8 +1,9 @@
-import { count, eq } from "drizzle-orm";
-import { getSetting, orders, expireDueOrders, ORDER_STATUSES } from "@locax/db";
+import { count } from "drizzle-orm";
+import { getSetting, orders, expireDueOrders, type OrderStatus } from "@locax/db";
+import { ArrowRight } from "lucide-react";
 import { WORKER_URL } from "@/lib/rate-server";
 import { requireAdmin } from "@/lib/server/admin";
-import { Flash, Panel, when } from "./_ui";
+import { ATTENTION, Flash, money, PageTitle, Panel, STATUS_LABEL, when } from "./_ui";
 import Link from "next/link";
 
 async function workerStatus() {
@@ -17,61 +18,125 @@ async function workerStatus() {
   }
 }
 
+type Worker = Awaited<ReturnType<typeof workerStatus>>;
+
+const rateTone: Record<string, string> = { ok: "bg-dusk-300/15 text-dusk-300", degraded: "bg-ember-500/15 text-ember-300", unavailable: "bg-[#FF9A8F]/15 text-[#FF9A8F]" };
+
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string; msg?: string; err?: string }> }) {
   const { db } = await requireAdmin("orders.read");
   const sp = await searchParams;
   await expireDueOrders(db);
   const [rows, ordersSetting, w] = await Promise.all([db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status), getSetting(db, "orders_enabled"), workerStatus()]);
-  const by = Object.fromEntries(rows.map((r) => [r.status, r.n]));
-  const attention = ORDER_STATUSES.filter((s) => ["DEPOSIT_RECEIVED", "UNDER_REVIEW", "REQUOTE_REQUIRED", "APPROVED", "PAYING_OUT", "REJECTED"].includes(s));
-  void eq;
+  const by = Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<OrderStatus, number>>;
+  const flag = process.env.ORDERS_ENABLED === "true";
+  const open = ordersSetting && flag;
+  const pending = by.PENDING_DEPOSIT ?? 0;
+
   return (
-    <div className="space-y-6">
+    <>
       <Flash err={sp.denied ? "You do not have permission for that." : sp.err} msg={sp.msg} />
-      <div className="grid gap-6 md:grid-cols-2">
-        <Panel title="Ordering">
-          <p data-testid="orders-state" className="text-lg font-bold">
-            Switch: {ordersSetting ? "ON" : "OFF"} · Server flag: {process.env.ORDERS_ENABLED === "true" ? "ON" : "OFF"}
+      <PageTitle title="Dashboard" sub={`Checked ${when(new Date())}`} />
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <Panel title="Ordering" description="Customers can order only when both switches are on.">
+          <p className={`flex items-center gap-3 font-dusk-display text-2xl font-semibold tracking-[-0.02em] ${open ? "text-dusk-300" : "text-mist-50"}`}>
+            <span aria-hidden className={`size-3 rounded-full ${open ? "animate-pulse bg-dusk-300" : "bg-mist-400"}`} />
+            {open ? "Open for orders" : "Closed to customers"}
           </p>
-          <p className="mt-2 text-sm text-ink-muted">Customers can order only when both are ON. Real-money ordering stays off until legal and operational readiness is confirmed.</p>
+          <dl data-testid="orders-state" className="relative mt-5 grid grid-cols-2 gap-3 text-sm">
+            <Switch label="Admin switch" on={ordersSetting} />
+            <Switch label="Server flag" on={flag} />
+          </dl>
+          <Link href="/admin/settings" className="draw-link mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ember-300">
+            Ordering settings <ArrowRight aria-hidden className="size-4" />
+          </Link>
         </Panel>
-        <Panel title="Needs attention">
-          <ul className="space-y-1">
-            {attention.map((s) => (
-              <li key={s} className="flex justify-between"><Link className="underline" href={`/admin/orders?status=${s}`}>{s}</Link><span className="font-bold tabular-nums">{by[s] ?? 0}</span></li>
-            ))}
+
+        <Panel title="Needs attention" description={pending ? `${pending} order${pending === 1 ? "" : "s"} waiting for a deposit.` : "Orders waiting for a step from you."}>
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {ATTENTION.map((st) => {
+              const n = by[st] ?? 0;
+              return (
+                <li key={st}>
+                  <Link
+                    href={`/admin/orders?status=${st}`}
+                    className={`group flex h-full flex-col justify-between gap-3 rounded-2xl p-4 ring-1 ring-inset transition-[background-color,box-shadow] duration-200 ${n ? "bg-ember-500/[0.08] ring-ember-500/40 hover:bg-ember-500/[0.14]" : "ring-mist-50/10 hover:bg-mist-50/[0.04]"}`}
+                  >
+                    <span className={`font-dusk-display text-3xl font-semibold tabular-nums ${n ? "text-ember-300" : "text-mist-400"}`}>{n}</span>
+                    <span className="text-sm font-medium text-mist-200 group-hover:text-mist-50">{STATUS_LABEL[st]}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </Panel>
       </div>
-      <Panel title="Market rate">
-        {"error" in w ? (
-          <p data-testid="worker-error" className="font-semibold text-error">{w.error}</p>
-        ) : (
-          <>
-            <p data-testid="rate-summary" className="text-lg font-bold">
-              {w.data.snapshot.status.toUpperCase()} · {w.data.snapshot.rate ?? "no price"} {w.data.snapshot.source ? `(${w.data.snapshot.source}, ${w.data.snapshot.transport})` : ""}
-              {w.data.snapshot.unavailableReason ? ` · ${w.data.snapshot.unavailableReason}` : ""}
-              {w.data.snapshot.degradedReason ? ` · ${w.data.snapshot.degradedReason}` : ""}
-            </p>
-            <p className="mt-1 text-sm text-ink-muted">Mode {w.data.config.mode.type}, basis {w.data.config.basis}, stale after {w.data.config.staleMs / 1000}s, priority {w.data.config.priority.join(" > ")}</p>
-            {w.data.snapshot.discrepancy && <p className="mt-1 text-sm font-semibold">Source discrepancy {w.data.snapshot.discrepancy.pct}% {w.data.snapshot.discrepancy.exceedsBand ? "(exceeds band)" : ""}</p>}
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead><tr className="border-b-2 border-almond-400"><th className="py-2">Source</th><th>State</th><th>Bid</th><th>Ask</th><th>Path</th><th>Age</th><th>Verified</th><th>Last error</th></tr></thead>
-                <tbody>
-                  {w.data.snapshot.sources.map((s) => (
-                    <tr key={s.source} className="border-b border-almond-400/60">
-                      <td className="py-2 font-semibold">{s.source}</td><td>{s.fresh ? "fresh" : s.state}</td><td>{s.bid ?? "-"}</td><td>{s.ask ?? "-"}</td><td>{s.transport ?? "-"}</td>
-                      <td>{s.ageMs === null ? "-" : `${Math.round(s.ageMs / 1000)}s`}</td><td>{s.marketVerified === null ? "unknown" : s.marketVerified ? "yes" : "NO"}</td><td className="max-w-56 truncate">{s.invalidReason ?? s.lastError ?? ""}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-        <p className="mt-3 text-xs text-ink-muted">Checked {when(new Date())}</p>
-      </Panel>
+
+      <div className="mt-5">
+        <MarketRate w={w} />
+      </div>
+    </>
+  );
+}
+
+function Switch({ label, on }: { label: string; on: boolean }) {
+  return (
+    <div className="rounded-2xl bg-night-950 px-4 py-3 ring-1 ring-inset ring-mist-50/10">
+      <dt className="text-mist-300">{label}</dt>
+      {/* the label is read once more, invisibly, so "Admin switch: ON" is one phrase for screen readers and tests */}
+      <dd className={`mt-0.5 font-semibold ${on ? "text-dusk-300" : "text-mist-100"}`}><span className="sr-only">{label}: </span>{on ? "ON" : "OFF"}</dd>
     </div>
+  );
+}
+
+function MarketRate({ w }: { w: Worker }) {
+  if ("error" in w)
+    return (
+      <Panel title="Market rate">
+        <p data-testid="worker-error" className="rounded-2xl bg-mist-50 px-4 py-3 text-sm font-semibold text-error">{w.error}</p>
+      </Panel>
+    );
+  const s = w.data.snapshot;
+  const c = w.data.config;
+  return (
+    <Panel
+      title="Market rate"
+      description={`Mode ${c.mode.type} · basis ${c.basis} · stale after ${c.staleMs / 1000}s · priority ${c.priority.join(" > ")}`}
+      actions={<span className={`rounded-full px-3 py-1 text-sm font-semibold ${rateTone[s.status] ?? rateTone.unavailable}`}>{s.status.toUpperCase()}</span>}
+    >
+      <p data-testid="rate-summary" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="font-dusk-display text-4xl font-semibold tabular-nums tracking-[-0.03em] text-mist-50">{s.rate ? `Rp${money(s.rate.split(".")[0]!)}` : "No price"}</span>
+        <span className="text-sm text-mist-300">
+          {s.status.toUpperCase()}
+          {s.source ? ` · ${s.source}, ${s.transport}` : ""}
+          {s.unavailableReason ? ` · ${s.unavailableReason}` : ""}
+          {s.degradedReason ? ` · ${s.degradedReason}` : ""}
+        </span>
+      </p>
+      {s.discrepancy && <p className={`mt-2 text-sm font-semibold ${s.discrepancy.exceedsBand ? "text-[#FF9A8F]" : "text-mist-200"}`}>Sources differ by {s.discrepancy.pct}%{s.discrepancy.exceedsBand ? " (beyond the band)" : ""}</p>}
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full min-w-[40rem] text-left text-sm">
+          <thead className="text-mist-300">
+            <tr className="border-b border-mist-50/10">
+              {["Source", "State", "Bid", "Ask", "Path", "Age", "Verified", "Last error"].map((h) => <th key={h} scope="col" className="py-2.5 pr-4 font-medium">{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {s.sources.map((x) => (
+              <tr key={x.source} className="border-b border-mist-50/[0.06] last:border-0">
+                <td className="py-3 pr-4 font-semibold capitalize text-mist-50">{x.source}</td>
+                <td className="pr-4"><span className={x.fresh ? "text-dusk-300" : "text-mist-300"}>{x.fresh ? "fresh" : x.state}</span></td>
+                <td className="pr-4 tabular-nums">{x.bid ?? "–"}</td>
+                <td className="pr-4 tabular-nums">{x.ask ?? "–"}</td>
+                <td className="pr-4 text-mist-200">{x.transport ?? "–"}</td>
+                <td className="pr-4 tabular-nums text-mist-200">{x.ageMs === null ? "–" : `${Math.round(x.ageMs / 1000)}s`}</td>
+                <td className="pr-4">{x.marketVerified === null ? <span className="text-mist-300">unknown</span> : x.marketVerified ? "yes" : <span className="font-semibold text-[#FF9A8F]">NO</span>}</td>
+                <td className="max-w-56 truncate text-mist-300" title={x.invalidReason ?? x.lastError ?? ""}>{x.invalidReason ?? x.lastError ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
   );
 }

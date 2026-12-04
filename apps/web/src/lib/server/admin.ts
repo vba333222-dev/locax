@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getSession, parseKey, type Action, type AdminUser, can, type Db } from "@locax/db";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -16,13 +17,14 @@ export const cookieOptions = (expires: Date) => ({
   expires,
 });
 
-export async function currentAdmin(): Promise<{ user: AdminUser; db: Db } | null> {
+// cache: the layout and the page both ask within one request; the session is read once.
+export const currentAdmin = cache(async (): Promise<{ user: AdminUser; db: Db } | null> => {
   const db = getDb();
   if (!db) return null;
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   const user = await getSession(db, token);
   return user ? { user, db } : null;
-}
+});
 
 /** Every admin page and action calls this first. The proxy only does a cheap cookie check; this is the real gate. */
 export async function requireAdmin(action: Action): Promise<{ user: AdminUser; db: Db }> {

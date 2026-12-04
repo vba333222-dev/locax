@@ -4,7 +4,6 @@
 /*
  * LocaX design system: Dusk. Night ground, warm paper type, a sea-teal accent, ember for the one action and the payout.
  * Keep in sync with src/lib/tokens.ts (a test checks this).
- * shortcut: the almond/cypress/orange scales only serve admin's .legacy look now; delete them with it.
  */
 @theme {
   /* ---- Dusk (redesign). Keep in sync with src/lib/tokens.ts. ---- */
@@ -36,52 +35,17 @@
   --duration-base: 450ms;
   --duration-slow: 800ms;
 
-  /* ---- Admin (.legacy) scales ---- */
-  --color-almond-50: #ffffff;
-  --color-almond-100: #eef1ef;
-  --color-almond-200: #dde4e0;
-  --color-almond-300: #c5cfc9;
-  --color-almond-400: #bfdccb;
-
-  --color-cypress-950: #0d1210;
-  --color-cypress-900: #006a44;
-  --color-cypress-800: #00583a;
-  --color-cypress-700: #3e5a4c;
-  --color-cypress-600: #5e7a6c;
-
-  --color-orange-50: #fff6d6;
-  --color-orange-100: #ffeba6;
-  --color-orange-500: #ffc20e;
-  --color-orange-600: #f2b000;
-  --color-orange-700: #7a5200;
-
-  --color-brown-700: #5a3b22;
-
   --color-success: #1f6b4a;
   --color-warning: #8f5a00;
   --color-error: #b3261e;
 
-  /* Semantic roles: components use these */
-  --color-bg: var(--color-almond-100);
-  --color-surface: var(--color-almond-50);
-  --color-surface-muted: var(--color-almond-100);
-  --color-line: var(--color-almond-300);
-  --color-ink: var(--color-cypress-950);
-  --color-ink-muted: var(--color-cypress-700);
-  --color-cta: var(--color-orange-500);
-  --color-asphalt: var(--color-cypress-950);
-  --color-steel: #39403c;
-
   --font-sans: var(--font-body-latin), var(--font-body-cyr), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "PingFang SC", sans-serif;
   --font-display: var(--font-dusk-display);
 
-  --radius-card: 1.5rem;
-  --radius-control: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(13 18 16 / 0.06), 0 18px 40px -24px rgb(13 18 16 / 0.4);
 }
 
 :root {
-  --focus-ring: var(--color-cypress-950);
+  --focus-ring: var(--color-mist-50);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 [data-surface="dark"] {
@@ -116,8 +80,8 @@ body {
   outline-offset: 3px;
   border-radius: 6px;
 }
-::selection { background: var(--color-orange-500); color: var(--color-cypress-950); }
-input { caret-color: var(--color-orange-700); }
+::selection { background: var(--color-ember-500); color: var(--color-night-950); }
+input { caret-color: var(--color-ember-500); }
 html { scrollbar-color: var(--color-night-600) var(--color-night-950); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -129,36 +93,6 @@ html { scrollbar-color: var(--color-night-600) var(--color-night-950); }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Admin keeps the previous look. Role variables are repeated so they resolve against these values. */
-.legacy {
-  --color-almond-50: #fbf8f0;
-  --color-almond-100: #f6f0e3;
-  --color-almond-200: #efe5d2;
-  --color-almond-300: #e2d5bb;
-  --color-almond-400: #cbbb9a;
-  --color-cypress-950: #10201c;
-  --color-cypress-900: #1d3a34;
-  --color-cypress-800: #2b4f47;
-  --color-cypress-700: #3f6258;
-  --color-cypress-600: #587a70;
-  --color-orange-50: #fff1ea;
-  --color-orange-100: #ffe0d3;
-  --color-orange-500: #ff4a12;
-  --color-orange-600: #e03a05;
-  --color-orange-700: #b82d00;
-  --color-bg: var(--color-almond-200);
-  --color-surface: var(--color-almond-50);
-  --color-surface-muted: var(--color-almond-100);
-  --color-line: var(--color-almond-300);
-  --color-ink: var(--color-cypress-900);
-  --color-ink-muted: var(--color-cypress-700);
-  --color-cta: var(--color-orange-500);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --radius-card: 1.25rem;
-  --radius-control: 0.875rem;
 }
 
 .font-display { letter-spacing: -0.015em; }
