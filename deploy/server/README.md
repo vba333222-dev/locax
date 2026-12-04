@@ -42,8 +42,16 @@ ssh locax 'curl -s 127.0.0.1:3000/api/health; systemctl --no-pager status locax-
 ssh locax 'journalctl -u locax-worker -n 50 --no-pager'
 ```
 
-## Moving to the real domain
+## The domain
 
-Point the domain's A record at the server, set `NEXT_PUBLIC_SITE_URL=https://<domain>` in `web.env`, deploy, run `enable-site.sh <domain> <ip>`, and remove the `X-Robots-Tag` line from `nginx/locax.conf` when the site may be indexed.
+Live on `loca.exchange`; `www.loca.exchange` and the old `147.79.18.155.sslip.io` redirect to it (one certificate covers all three):
+
+```sh
+ssh locax 'sed -i "s|^NEXT_PUBLIC_SITE_URL=.*|NEXT_PUBLIC_SITE_URL=https://loca.exchange|" /etc/locax/web.env'
+bash deploy/server/deploy.sh
+ssh locax 'ALIASES="www.loca.exchange 147.79.18.155.sslip.io" bash /opt/locax/app/deploy/server/enable-site.sh loca.exchange <your-ip>'
+```
+
+Rerun the last line when your IP changes (the `/admin` allowlist). Remove the `X-Robots-Tag` line from `nginx/locax.conf` when the site may be indexed.
 
 Real-money ordering stays off (`ORDERS_ENABLED=false`, and the switch in Admin) until `docs/GO_LIVE_CHECKLIST.md` is complete.
