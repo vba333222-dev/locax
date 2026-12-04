@@ -22,7 +22,7 @@ function ago(ms: number, locale: Locale) {
 }
 
 /** Orders remembered by this browser, each with its live status once it scrolls into view (the first five only). */
-export function DeviceOrders({ locale, t, statuses }: { locale: Locale; t: Dictionary["track"]; statuses: Dictionary["orderStatus"]["statuses"] }) {
+export function DeviceOrders({ locale, t, statuses, links }: { locale: Locale; t: Dictionary["track"]; statuses: Dictionary["orderStatus"]["statuses"]; links: { guide: string; calculator: string } }) {
   const [orders, setOrders] = useState<DeviceOrder[] | null>(null);
   const [status, setStatus] = useState<Record<string, Status>>({});
   const listRef = useRef<HTMLUListElement>(null);
@@ -59,7 +59,19 @@ export function DeviceOrders({ locale, t, statuses }: { locale: Locale; t: Dicti
         {t.deviceTitle}
       </h2>
       <p className="mt-2 text-sm text-mist-300">{t.deviceNote}</p>
-      {orders !== null && orders.length === 0 && <p className="fade-in mt-6 text-mist-200">{t.deviceEmpty}</p>}
+      {orders !== null && orders.length === 0 && (
+        <div className="fade-in mt-6">
+          <p className="text-mist-200">{t.deviceEmpty}</p>
+          <p className="mt-3 flex flex-wrap gap-x-6">
+            <Link href={localeHref(locale, "/guide")} className="draw-link inline-flex min-h-11 items-center font-medium text-ember-300">
+              {links.guide}
+            </Link>
+            <Link href={`${localeHref(locale)}#calculator`} className="draw-link inline-flex min-h-11 items-center font-medium text-mist-100">
+              {links.calculator}
+            </Link>
+          </p>
+        </div>
+      )}
       <ul ref={listRef} className="mt-6 flex flex-col gap-3">
         <AnimatePresence initial={false}>
           {orders?.map((o, i) => {

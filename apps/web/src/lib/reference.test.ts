@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractReference, normalizeReference, REFERENCE } from "./reference";
+import { extractReference, normalizeReference, pastedReference, REFERENCE } from "./reference";
 
 describe("normalizeReference", () => {
   it("uppercases and inserts the dash", () => expect(normalizeReference("lx7k2m9qx4tp")).toBe("LX-7K2M9-QX4TP"));
@@ -15,4 +15,10 @@ describe("extractReference", () => {
   it("finds the reference in an order URL", () => expect(extractReference("https://x.io/en/order/LX-7K2M9-QX4TP?a=1")).toBe("LX-7K2M9-QX4TP"));
   it("trims and uppercases pasted text", () => expect(extractReference("  lx-7k2m9-qx4tp\n")).toBe("LX-7K2M9-QX4TP"));
   it("returns null without a reference", () => expect(extractReference("hello")).toBeNull());
+});
+
+describe("pastedReference", () => {
+  it("takes a whole reference from anywhere", () => expect(pastedReference("LX-AAAAA", "see https://x.io/en/order/LX-7K2M9-QX4TP")).toBe("LX-7K2M9-QX4TP"));
+  it("takes the partial reference out of prose, ignoring the words around it", () => expect(pastedReference("", "My order is LX-7K2M9-QX4T")).toBe("LX-7K2M9-QX4T"));
+  it("appends a pasted second half to what is already typed", () => expect(pastedReference("LX-7K2M9", "QX4TP")).toBe("LX-7K2M9-QX4TP"));
 });

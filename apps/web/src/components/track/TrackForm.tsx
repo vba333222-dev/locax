@@ -3,12 +3,12 @@
 import clsx from "clsx";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, ViewTransition, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, ViewTransition, type CSSProperties, type FormEvent } from "react";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { localeHref, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { rememberOrder } from "@/lib/device-orders";
-import { extractReference, normalizeReference, REFERENCE } from "@/lib/reference";
+import { normalizeReference, pastedReference, REFERENCE } from "@/lib/reference";
 
 type Err = "notFound" | "incomplete" | "rateLimited" | null;
 
@@ -69,9 +69,16 @@ export function TrackForm({ locale, t }: { locale: Locale; t: Dictionary["track"
     setBusy(false);
     setErr(kind);
     input.current?.focus();
-    setShake(true);
-    setTimeout(() => setShake(false), 320);
+    // off, then on in the next frame, so a second miss shakes again
+    setShake(false);
+    requestAnimationFrame(() => setShake(true));
   }
+
+  useEffect(() => {
+    if (!shake) return;
+    const id = setTimeout(() => setShake(false), 320);
+    return () => clearTimeout(id);
+  }, [shake]);
 
   return (
     <form onSubmit={submit} noValidate className="mt-10 max-w-2xl">
@@ -118,7 +125,7 @@ export function TrackForm({ locale, t }: { locale: Locale; t: Dictionary["track"
           onPaste={(e) => {
             const text = e.clipboardData.getData("text");
             e.preventDefault();
-            set(extractReference(text) ?? normalizeReference(text));
+            set(pastedReference(value, text));
           }}
           autoComplete="off"
           autoCapitalize="characters"

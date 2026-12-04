@@ -24,3 +24,15 @@ export function extractReference(raw: string): string | null {
   const ref = normalizeReference(`${m[1]}${m[2]}`);
   return REFERENCE.test(ref) ? ref : null;
 }
+
+/**
+ * What a paste into the track field becomes: a whole reference found anywhere wins; else a partial "LX-…" taken
+ * out of the surrounding words; else the pasted characters are added after what is already typed.
+ */
+export function pastedReference(current: string, pasted: string): string {
+  const whole = extractReference(pasted);
+  if (whole) return whole;
+  const partial = pasted.toUpperCase().match(/LX-?[0-9A-Z]{1,5}(?:-?[0-9A-Z]{1,5})?/);
+  if (partial) return normalizeReference(partial[0]);
+  return normalizeReference(`${current}${pasted}`);
+}

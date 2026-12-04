@@ -35,7 +35,7 @@ export default async function TrackPage({ params }: LocaleParams) {
             </p>
             <TrackForm locale={locale} t={t} />
             <p className="mt-8 max-w-xl text-sm text-mist-300">{t.noLookup}</p>
-            <DeviceOrders locale={locale} t={t} statuses={dict.orderStatus.statuses} />
+            <DeviceOrders locale={locale} t={t} statuses={dict.orderStatus.statuses} links={{ guide: dict.calc.guideLink, calculator: dict.nav.tryCalculator }} />
           </Container>
         </section>
         <CtaBand

@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { motion, useScroll, useSpring } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { spring } from "@/components/motion/tokens";
 
@@ -22,20 +22,41 @@ function useActive(ids: string[]) {
       if (el) io.observe(el);
     });
     return () => io.disconnect();
-  }, [ids]);
+    // the ids are rebuilt every render; their content is what matters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids.join()]);
   return active;
+}
+
+/** True while the closing call to action or the footer is on screen: the phone pill steps aside for them. */
+function useEndInView() {
+  const [seen, setSeen] = useState<Set<Element>>(new Set());
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) =>
+      setSeen((prev) => {
+        const next = new Set(prev);
+        for (const e of entries) e.isIntersecting ? next.add(e.target) : next.delete(e.target);
+        return next;
+      }),
+    );
+    document.querySelectorAll(".cta-band, footer").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return seen.size > 0;
 }
 
 /**
  * Desktop: a sticky contents rail with a sliding pill on the chapter being read and a progress line beside it.
  * Phones: a slim pill at the bottom with the chapter number, its name and the same progress.
  */
-export function GuideRail({ items, contents, progressLabel, target }: { items: Item[]; contents: string; progressLabel: string; target: RefObject<HTMLElement | null> }) {
+export function GuideRail({ items, contents, target }: { items: Item[]; contents: string; target: RefObject<HTMLElement | null> }) {
   const ids = items.map((i) => i.id);
   const active = useActive(ids);
   const index = Math.max(0, ids.indexOf(active));
   const { scrollYProgress } = useScroll({ target, offset: ["start 0.5", "end 0.6"] });
   const progress = useSpring(scrollYProgress, { stiffness: 220, damping: 40, restDelta: 0.001 });
+  const atEnd = useEndInView();
+  const reduce = useReducedMotion();
 
   return (
     <>
@@ -59,26 +80,39 @@ export function GuideRail({ items, contents, progressLabel, target }: { items: I
       </nav>
 
       <div className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 lg:hidden">
-        <a href={`#${active}`} className="pointer-events-auto mx-auto flex max-w-md items-center gap-3 overflow-clip rounded-full bg-night-900/85 py-3 pl-4 pr-5 text-sm font-medium text-mist-50 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl">
-          <span className="tabular-nums text-ember-500">
-            {String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
-          </span>
-          <span key={active} className="fade-in min-w-0 truncate">
-            {items[index]!.title}
-          </span>
-          <motion.span role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={index + 1} style={{ scaleX: progress }} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-ember-500" />
-        </a>
+        <AnimatePresence>
+          {!atEnd && (
+            <motion.a
+              data-testid="chapter-pill"
+              href={`#${active}`}
+              initial={reduce ? { opacity: 0 } : { y: "120%", opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={reduce ? { opacity: 0 } : { y: "120%", opacity: 0 }}
+              transition={spring}
+              className="pointer-events-auto relative mx-auto flex max-w-md items-center gap-3 overflow-clip rounded-full bg-night-900/85 py-3 pl-4 pr-5 text-sm font-medium text-mist-50 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl"
+            >
+              <span className="tabular-nums text-ember-500">
+                {String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
+              </span>
+              <span key={active} className="fade-in min-w-0 truncate">
+                {items[index]!.title}
+              </span>
+              {/* decorative: the "03 / 06" already says where you are, so the bar stays out of the link's name */}
+              <motion.span aria-hidden style={{ scaleX: progress }} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-ember-500" />
+            </motion.a>
+          )}
+        </AnimatePresence>
       </div>
     </>
   );
 }
 
 /** The rail beside the chapters; the chapters stay server-rendered children. */
-export function GuideLayout({ items, contents, progressLabel, children }: { items: Item[]; contents: string; progressLabel: string; children: ReactNode }) {
+export function GuideLayout({ items, contents, children }: { items: Item[]; contents: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div className="grid gap-12 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
-      <GuideRail items={items} contents={contents} progressLabel={progressLabel} target={ref} />
+      <GuideRail items={items} contents={contents} target={ref} />
       <div ref={ref} className="min-w-0">
         {children}
       </div>

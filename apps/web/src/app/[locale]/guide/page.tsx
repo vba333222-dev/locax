@@ -76,7 +76,7 @@ export default async function GuidePage({ params }: LocaleParams) {
         </section>
 
         <Container className="pb-8">
-          <GuideLayout items={chapters} contents={g.contents} progressLabel={g.progress}>
+          <GuideLayout items={chapters} contents={g.contents}>
             <Chapter id="need" index={1} title={g.need.title} locale={locale} glow={0.5} warm={0.4}>
               <Cards items={g.need.items} icons={needIcons} />
             </Chapter>

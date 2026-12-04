@@ -2,11 +2,14 @@
 
 import { ArrowRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { spring } from "@/components/motion/tokens";
 import { formatIdr } from "@/i18n";
 import { useQuote } from "./QuoteProvider";
 
+// a Link, so continuing to the order form is a page transition, not a reload
+const MotionLink = motion.create(Link);
 const typing = () => document.activeElement?.matches("input, select, textarea") ?? false;
 
 /**
@@ -55,7 +58,7 @@ export function StickyCta() {
     <div className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 lg:hidden">
       <AnimatePresence>
         {show && (
-          <motion.a
+          <MotionLink
             data-testid="sticky-cta"
             href={target}
             initial={reduce ? { opacity: 0 } : { y: "120%", opacity: 0 }}
@@ -69,7 +72,7 @@ export function StickyCta() {
               {c.stickyContinue}
               <ArrowRight aria-hidden strokeWidth={2.5} className="size-4" />
             </span>
-          </motion.a>
+          </MotionLink>
         )}
       </AnimatePresence>
     </div>

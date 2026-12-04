@@ -378,3 +378,45 @@ test.describe("sticky call to action", () => {
     await expect(page.getByTestId("sticky-cta")).toBeHidden();
   });
 });
+
+test.describe("polish", () => {
+  test("track: an empty device list points to the guide and the calculator", async ({ page }) => {
+    await page.goto("/en/track");
+    const list = page.getByRole("region", { name: "Orders on this device" });
+    await expect(list.getByRole("link", { name: "New to USDT? Read the 5-minute guide" })).toHaveAttribute("href", "/en/guide");
+    await expect(list.getByRole("link", { name: "Try Calculator" })).toHaveAttribute("href", "/en#calculator");
+  });
+
+  test("track: pasting the second half completes the reference", async ({ page }) => {
+    await page.goto("/en/track");
+    const f = page.getByLabel("Order reference");
+    await f.pressSequentially("7k2m9");
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", "QX4TP");
+      document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await expect(f).toHaveValue("LX-7K2M9-QX4TP");
+  });
+
+  test("guide: Compare keeps keyboard focus while it runs", async ({ page }) => {
+    await page.goto("/en/guide");
+    const btn = page.getByTestId("address-check").getByRole("button", { name: "Compare" });
+    await btn.focus();
+    await page.keyboard.press("Enter");
+    await expect(btn).toBeFocused();
+    await expect(page.getByTestId("address-check").getByRole("status")).toContainText("One character");
+    await expect(page.getByTestId("address-check").getByRole("button", { name: "Compare again" })).toBeFocused();
+  });
+
+  test("guide (phones): the chapter pill steps aside for the closing call to action and is not a link name", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phones only");
+    await page.goto("/en/guide");
+    const pill = page.getByTestId("chapter-pill");
+    await page.locator("#networks").scrollIntoViewIfNeeded();
+    await expect(pill).toBeVisible();
+    await expect(pill.getByRole("progressbar")).toHaveCount(0);
+    await page.locator(".cta-band").scrollIntoViewIfNeeded();
+    await expect(pill).toBeHidden();
+  });
+});

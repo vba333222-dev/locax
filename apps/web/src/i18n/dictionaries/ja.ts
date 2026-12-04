@@ -315,7 +315,6 @@ export const ja: Dictionary = {
     "intro": "USDT を送ったことがない方へ。5分で、取り返しのつかない2つのミスを避ける方法がわかります。",
     "readTime": "約5分",
     "contents": "目次",
-    "progress": "読み進み具合",
     "need": {
       "title": "必要なもの",
       "items": [

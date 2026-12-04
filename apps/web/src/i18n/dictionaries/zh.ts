@@ -315,7 +315,6 @@ export const zh: Dictionary = {
     "intro": "从没发送过 USDT？五分钟读完，了解两个无法挽回的错误。",
     "readTime": "约 5 分钟",
     "contents": "目录",
-    "progress": "阅读进度",
     "need": {
       "title": "需要准备",
       "items": [

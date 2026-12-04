@@ -52,7 +52,9 @@ export function AddressCheck({ t }: { t: Dictionary["guide"]["address"] }) {
     }
   }, [phase]);
 
-  const start = () => setPhase(reduce ? "found" : "ends");
+  const running = phase === "ends" || phase === "scan";
+  // aria-disabled, not disabled: a disabled button would drop keyboard focus to the page while it runs
+  const start = () => !running && setPhase(reduce ? "found" : "ends");
 
   return (
     <div data-testid="address-check" className="rounded-[2rem] bg-night-900/80 p-5 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl sm:p-7">
@@ -63,8 +65,8 @@ export function AddressCheck({ t }: { t: Dictionary["guide"]["address"] }) {
       <button
         type="button"
         onClick={start}
-        disabled={phase === "ends" || phase === "scan"}
-        className="press mt-6 inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-mist-50 ring-1 ring-inset ring-mist-200 transition-[background-color,color,transform] duration-200 hover:bg-mist-50 hover:text-night-950 disabled:opacity-60"
+        aria-disabled={running || undefined}
+        className="press mt-6 inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-mist-50 ring-1 ring-inset ring-mist-200 transition-[background-color,color,transform] duration-200 hover:bg-mist-50 hover:text-night-950 aria-disabled:opacity-60"
       >
         {phase === "found" ? t.again : t.compare}
       </button>

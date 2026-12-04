@@ -317,7 +317,6 @@ export const en = {
     "intro": "Never sent USDT before? This takes five minutes and covers the two mistakes that can't be undone.",
     "readTime": "5 minute read",
     "contents": "Contents",
-    "progress": "Reading progress",
     "need": {
       "title": "What you need",
       "items": [
