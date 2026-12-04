@@ -6,7 +6,7 @@
 export const en = {
   meta: {
     siteName: "LocaX",
-    description: "Convert USDT to Indonesian Rupiah with transparent fees. Built for travelers in Bali.",
+    description: "Convert USDT to IDR with transparent fees. Built for travelers in Bali.",
   },
   nav: {
     guide: "Guide",
@@ -31,11 +31,30 @@ export const en = {
     deliveryClosed: "Planned areas. Orders are not open yet.",
   },
   hero: {
-    title1: "Turn Your USDT Into Rupiah.",
+    title1: "Turn Your USDT Into IDR.",
     title2: "Cash to Kuta & Denpasar.",
-    sub: "Transparent USDT to Rupiah conversion for travelers, with cash delivered where you stay in selected Bali areas.",
+    sub: "Transparent USDT to IDR conversion for travelers, with cash delivered where you stay in selected Bali areas.",
   },
   calc: {
+    promo: {
+      "open": "Have a promo code?",
+      "label": "Promo code",
+      "apply": "Apply",
+      "applying": "Checking…",
+      "remove": "Remove promo",
+      "percent": "{value}% off the service fee",
+      "idr": "IDR {value} bonus",
+      "below": "Applies from {min} USDT",
+      "reasons": {
+        "UNKNOWN": "We don't know this code. Check the spelling.",
+        "EXPIRED": "This promo has ended.",
+        "USED_UP": "This code has been used up.",
+        "MIN_AMOUNT": "This code needs at least {min} USDT.",
+        "ALREADY_USED": "You have already used this promo.",
+        "RATE_LIMITED": "Too many tries. Wait a minute and try again.",
+        "NETWORK": "We couldn't check the code. Try again."
+      }
+    },
     spread: "Rate spread",
     spreadNote: "The margin between the market rate and our rate.",
     noHidden: "No hidden fees",
@@ -98,12 +117,12 @@ export const en = {
   },
   how: {
     title: "How it works",
-    intro: "Four steps from USDT in your wallet to Rupiah in your hand.",
+    intro: "Four steps from USDT in your wallet to IDR in your hand.",
     steps: [
       { title: "Enter your USDT amount", text: "Tell us how much you want to exchange and choose how you want to be paid." },
       { title: "Review the rate and fees", text: "You see the rate, service fee, network fee and any courier fee as separate lines before you commit." },
       { title: "Send USDT on the selected network", text: "Use the wallet address and network shown for your order. The network must match exactly." },
-      { title: "Receive Rupiah", text: "Once your deposit is verified, we pay out by cash delivery, bank transfer or e-wallet." },
+      { title: "Receive IDR", text: "Once your deposit is verified, we pay out by cash delivery, bank transfer or e-wallet." },
     ],
   },
   locations: {
@@ -131,18 +150,20 @@ export const en = {
   faqPage: { title: "Frequently asked questions", intro: "Short answers to the questions travelers ask most." },
   faq: [
     { q: "What is USDT?", a: "USDT (Tether) is a digital token designed to track the value of the US dollar. People hold it in crypto wallets. LocaX does not issue USDT, and its value can differ slightly from one US dollar." },
-    { q: "How do I convert USDT to IDR?", a: "Enter your amount, review the fees, pick a payout method, then send USDT to the wallet address shown for your order on the network you selected. After we verify your deposit, we pay out in Rupiah." },
+    { q: "How do I convert USDT to IDR?", a: "Enter your amount, review the fees, pick a payout method, then send USDT to the wallet address shown for your order on the network you selected. After we verify your deposit, we pay out in IDR." },
     { q: "Which blockchain networks are supported?", a: "The available networks are shown in the calculator and can change. Each network has its own address format and fee, so always select the same network your wallet will use." },
     { q: "How are exchange rates calculated?", a: "We use live bid prices from Indonesian exchange order books, because you are selling USDT. If a fresh price is not available, quotes are paused. A quote is locked for a short time once you create an order." },
-    { q: "What is the service fee?", a: "It is LocaX's fee for the conversion service. By default it is deducted from your converted Rupiah amount and shown as its own line. The percentage and how it is applied are set by the operator and always shown before you commit." },
+    { q: "What is the service fee?", a: "It is LocaX's fee for the conversion service. By default it is deducted from your converted IDR amount and shown as its own line. The percentage and how it is applied are set by the operator and always shown before you commit." },
     { q: "What is the gas fee?", a: "Also called a network fee. It is what the blockchain charges to move your USDT. It depends on the network you choose, and we show it as a separate line." },
     { q: "Is courier delivery available?", a: "In selected areas of Bali, depending on courier availability. The courier fee is calculated separately by area and is shown before you confirm." },
     { q: "How long does an exchange take?", a: "It depends on how fast the blockchain confirms your transfer, how quickly we verify it, and your payout method. We show estimates but do not guarantee a specific time." },
-    { q: "Can I exchange without an Indonesian bank account?", a: "Cash delivery does not need an Indonesian bank account. Bank transfer and e-wallet payouts need an account that can receive Rupiah. Identity checks may be required." },
+    { q: "Can I exchange without an Indonesian bank account?", a: "Cash delivery does not need an Indonesian bank account. Bank transfer and e-wallet payouts need an account that can receive IDR. Identity checks may be required." },
     { q: "What happens if I send USDT using the wrong network?", a: "Funds sent on the wrong network may be lost and cannot always be recovered. Check the network twice before sending. If it happens, contact us with your order reference right away. We cannot promise recovery." },
     { q: "What happens if the market price changes?", a: "Your quote is valid for a limited time. If your deposit arrives after it expires, the order may be reviewed and re-quoted at the then-current rate." },
   ],
   orderForm: {
+    promoRefused: "Your promo can't be used for this order: {reason}",
+    promoDrop: "Continue without the promo",
     atmBank: "ATM bank",
     atmPhone: "Phone number for the code",
     atmTitle: "How cardless ATM works",
@@ -225,7 +246,7 @@ export const en = {
       UNDER_REVIEW: { label: "Under review", text: "We are verifying your deposit and details. Identity checks may be required." },
       REQUOTE_REQUIRED: { label: "New quote needed", text: "Your deposit arrived after the quote expired. We will contact you with an updated quote before paying out." },
       APPROVED: { label: "Approved", text: "Your order is approved and the payout is being prepared." },
-      PAYING_OUT: { label: "Payout in progress", text: "Your Rupiah payout is being sent. Timing depends on the payout method." },
+      PAYING_OUT: { label: "Payout in progress", text: "Your IDR payout is being sent. Timing depends on the payout method." },
       COMPLETED: { label: "Completed", text: "Your payout has been completed." },
       REJECTED: { label: "Could not be processed", text: "We could not process this order. Any received USDT will be refunded. Contact us with your reference." },
       REFUNDED: { label: "Refunded", text: "Your USDT has been returned." },
@@ -237,7 +258,7 @@ export const en = {
     explore: "Explore",
     credits: "Photo credits",
     disclaimerOpen: "Crypto assets are volatile and carry risk. Nothing on this site is financial advice.",
-    tagline: "USDT to Rupiah for travelers in Indonesia.",
+    tagline: "USDT to IDR for travelers in Indonesia.",
     company: "Company",
     legal: "Legal",
     about: "About LocaX",
@@ -255,7 +276,7 @@ export const en = {
     terms: {
       title: "Terms of Service",
       sections: [
-        { h: "1. The service", p: ["LocaX offers conversion of USDT you own into Indonesian Rupiah, paid out by the methods shown at checkout.", "The service is not available to everyone, and availability can change at any time."] },
+        { h: "1. The service", p: ["LocaX offers conversion of USDT you own into IDR, paid out by the methods shown at checkout.", "The service is not available to everyone, and availability can change at any time."] },
         { h: "2. Quotes and fees", p: ["Each order shows a rate, a service fee, a network fee and, where applicable, a courier fee as separate lines.", "A quote is valid for the period shown. If it expires, a new quote is needed."] },
         { h: "3. Sending funds", p: ["You are responsible for sending the correct amount, on the correct network, to the address shown for your order.", "Funds sent to a wrong address or network may be lost."] },
         { h: "4. Verification and review", p: ["We verify deposits before any payout. Orders may be held for review and identity checks may be required.", "We may refuse or cancel an order where required by law or for risk reasons."] },
@@ -297,7 +318,7 @@ export const en = {
     notFoundText: "The page you are looking for does not exist or has moved.",
     backHome: "Back to home",
   },
-  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide", start: "Start Exchange", panelTitle: "Ready when you are.", panelText: "See your Rupiah in seconds, with every fee shown before you commit." },
+  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide", start: "Start Exchange", panelTitle: "Ready when you are.", panelText: "See your IDR in seconds, with every fee shown before you commit." },
   track: {
     metaTitle: "Track your order",
     metaText: "Find your LocaX order by its reference and see where it is.",
@@ -320,7 +341,7 @@ export const en = {
     ctaText: "See what you'd receive, with every fee shown.",
   },
   guide: {
-    "metaTitle": "Beginner guide: your first USDT to Rupiah exchange",
+    "metaTitle": "Beginner guide: your first USDT to IDR exchange",
     "metaText": "What you need, how networks work, how to check an address, and what happens after you send. Five minutes, plain words.",
     "title": "Your first exchange, step by step",
     "intro": "Never sent USDT before? This takes five minutes and covers the two mistakes that can't be undone.",
@@ -374,7 +395,7 @@ export const en = {
       "steps": [
         "We see your deposit",
         "We check it and your details",
-        "Your Rupiah is paid out"
+        "Your IDR is paid out"
       ],
       "track": "Track an Order"
     },
@@ -387,7 +408,7 @@ export const en = {
         },
         {
           "title": "Never share your recovery phrase",
-          "text": "No one needs it to send you Rupiah. Anyone who asks is trying to take your money."
+          "text": "No one needs it to send you IDR. Anyone who asks is trying to take your money."
         },
         {
           "title": "Only your own order page",

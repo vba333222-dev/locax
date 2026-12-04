@@ -163,3 +163,34 @@ describe("rate spread", () => {
     expect(r.ok ? "ok" : r.code).toBe("INVALID_CONFIG");
   });
 });
+
+describe("promo", () => {
+  const input = { usdt: "1000", rate: "16500", networkFee: { amount: "2", denomination: "USDT" as const }, config: { ...config, spreadPercent: "0.7" } };
+  it("a percentage gives back that share of the service fee, rounded down, added to the payout", () => {
+    const q = ok(calculateQuote({ ...input, promo: { kind: "percent", value: "50" } }));
+    expect(q.promoIdr).toBe("165000");
+    expect(q.payoutIdr).toBe(String(16021500 + 165000));
+  });
+  it("100% makes the service fee free", () => {
+    const q = ok(calculateQuote({ ...input, promo: { kind: "percent", value: "100" } }));
+    expect(q.promoIdr).toBe(q.serviceFeeIdr);
+  });
+  it("an IDR bonus is added as is", () => {
+    const q = ok(calculateQuote({ ...input, promo: { kind: "idr", value: "50000" } }));
+    expect(q.promoIdr).toBe("50000");
+    expect(q.payoutIdr).toBe(String(16021500 + 50000));
+  });
+  it("an IDR bonus never exceeds what the order earns (service fee + spread)", () => {
+    const q = ok(calculateQuote({ ...input, usdt: "20", promo: { kind: "idr", value: "1000000" } }));
+    expect(q.promoIdr).toBe(String(Number(q.serviceFeeIdr) + Number(q.spreadIdr)));
+  });
+  it("no promo means 0", () => {
+    expect(ok(calculateQuote(input)).promoIdr).toBe("0");
+  });
+  it("refuses a nonsense promo", () => {
+    for (const promo of [{ kind: "percent" as const, value: "0" }, { kind: "percent" as const, value: "101" }, { kind: "idr" as const, value: "-5" }]) {
+      const r = calculateQuote({ ...input, promo });
+      expect(r.ok ? "ok" : r.code).toBe("INVALID_CONFIG");
+    }
+  });
+});

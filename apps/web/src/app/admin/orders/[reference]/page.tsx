@@ -23,7 +23,7 @@ const NEXT: Record<OrderStatus, string> = {
   UNDER_REVIEW: "Finish your checks. Approve when everything matches, or reject and refund.",
   REQUOTE_REQUIRED: "The deposit arrived after the quote expired. Contact the customer, then issue a new quote at the current rate.",
   APPROVED: "Prepare the payout. Mark it as paying out when the money is on its way.",
-  PAYING_OUT: "When the customer has the Rupiah, mark the order completed.",
+  PAYING_OUT: "When the customer has the IDR, mark the order completed.",
   COMPLETED: "Done. Nothing left to do.",
   REJECTED: "Refund any USDT received to the customer, then mark the order refunded.",
   REFUNDED: "Closed. The USDT went back to the customer.",
@@ -142,6 +142,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
             {o.spreadIdr !== "0" && <Row k={`Rate spread (${trim(o.spreadPercent)}%)`} v={`Rp${money(o.spreadIdr)}`} />}
             <Row k={`Service fee (${o.feeMode}${o.servicePercent ? ` ${trim(o.servicePercent)}%` : ""})`} v={`Rp${money(o.serviceFeeIdr)}`} />
             <Row k="Network fee" v={`Rp${money(o.networkFeeIdr)}`} />
+            {o.promoCode && <Row k={`Promo · ${o.promoTitle} (${o.promoCode})`} v={`+Rp${money(o.promoIdr)}`} />}
             <Row k="Payout" v={`Rp${money(o.payoutIdr)}`} strong />
           </dl>
         </Panel>

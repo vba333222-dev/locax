@@ -273,7 +273,7 @@ describe("rate spread is locked with the order", () => {
     expect(row).toMatchObject({ spreadIdr: "115500", spreadPercent: "0.7000" });
   });
   it("a pricing row saved before the spread existed reads with the 0.7% default", async () => {
-    const { spreadPercent: _drop, ...old } = (await getSetting(db, "pricing")) as Record<string, string>;
+    const { spreadPercent: _drop, ...old } = (await getSetting(db, "pricing")) as unknown as Record<string, string>;
     await db.update(settings).set({ value: old }).where(eq(settings.key, "pricing"));
     expect((await getSetting(db, "pricing")).spreadPercent).toBe("0.7");
     expect((await getSetting(db, "pricing")).maxUsdt).toBe(old.maxUsdt);

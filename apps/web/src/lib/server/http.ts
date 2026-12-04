@@ -39,6 +39,7 @@ const STATUS: Record<OrderErrorCode, number> = {
   NOT_FOUND: 404,
   INVALID_TRANSITION: 409,
   CONFLICT: 409,
+  PROMO_INVALID: 400,
 };
 
 export function errorResponse(e: unknown) {

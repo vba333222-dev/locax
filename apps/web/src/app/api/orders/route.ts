@@ -14,6 +14,7 @@ const base = z.object({
   locationSlug: z.string().regex(/^[a-z0-9-]{1,30}$/).optional(),
   customerName: text(120).min(2),
   customerContact: text(200).min(3),
+  promoCode: z.string().trim().max(20).optional(),
 });
 const body = z.discriminatedUnion("payoutMethod", [
   base.extend({ payoutMethod: z.literal("cash"), payoutDetails: z.object({ deliveryAddress: text(300), phone: text(40).optional() }).strict() }),

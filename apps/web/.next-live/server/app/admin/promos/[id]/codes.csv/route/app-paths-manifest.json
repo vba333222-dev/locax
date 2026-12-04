@@ -1,0 +1,3 @@
+{
+  "/admin/promos/[id]/codes.csv/route": "app/admin/promos/[id]/codes.csv/route.js"
+}

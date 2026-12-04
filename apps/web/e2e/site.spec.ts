@@ -502,3 +502,9 @@ test("the calculator offers cardless ATM withdrawal; choosing it hides the deliv
   await expect(calc.getByRole("radiogroup", { name: "Delivery area" })).toHaveCount(0);
   await expect(calc.getByRole("radio", { name: "ATM cardless" })).toHaveAttribute("aria-checked", "true");
 });
+
+test("demo mode: no promo field (there is no server to check a code), and the word is IDR", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.getByRole("button", { name: "Have a promo code?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Into IDR");
+});

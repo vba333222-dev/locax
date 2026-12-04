@@ -12,7 +12,7 @@ import type { Locale } from "@/i18n/config";
 import { localeHref } from "@/i18n/config";
 import { rememberOrder } from "@/lib/device-orders";
 import type { Dictionary } from "@/i18n/dictionaries/en";
-import { formatDecimal } from "@/i18n";
+import { fmt, formatDecimal } from "@/i18n";
 import { BANKS, EWALLETS, type PayoutOption } from "@/lib/payout";
 
 type Method = "cash" | "bank" | "ewallet" | "atm";
@@ -112,6 +112,9 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
   const networkId = q.get("network") ?? "";
   const method = q.get("method");
   const area = q.get("area") ?? "";
+  // the promo carried from the calculator; dropped only when the customer chooses to continue without it
+  const [promoCode, setPromoCode] = useState(q.get("promo") ?? "");
+  const [promoRefused, setPromoRefused] = useState<string | null>(null);
 
   const [v, setV] = useState<Record<string, string>>({});
   const [ackNet, setAckNet] = useState(false);
@@ -188,13 +191,19 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", payoutDetails: details }),
+        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", payoutDetails: details, ...(promoCode ? { promoCode } : {}) }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 201) {
         leaving.current = true;
         rememberOrder(body.reference);
         router.push(localeHref(locale, `/order/${body.reference}`));
+        return;
+      }
+      if (body.error === "PROMO_INVALID") {
+        const reason = (body.detail?.reason ?? "UNKNOWN") as keyof typeof dict.calc.promo.reasons;
+        setPromoRefused(fmt(f.promoRefused, { reason: fmt(dict.calc.promo.reasons[reason] ?? dict.calc.promo.reasons.UNKNOWN, { min: body.detail?.minUsdt ?? "" }) }));
+        setBusy(false);
         return;
       }
       const code = (body.error ?? "INTERNAL") as keyof typeof f.errors;
@@ -231,7 +240,26 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
             {row(f.network, network ? `${network.label} (${network.standard})` : networkId)}
             {row(f.payout, dict.calc.methods[method])}
             {method === "cash" && row(f.area, areaName)}
+            {promoCode && row(dict.calc.promo.label, promoCode)}
           </dl>
+          {promoRefused && (
+            <div role="alert" className="err-in mt-5 rounded-2xl bg-mist-50 p-4 text-sm">
+              <p className="font-medium text-error">{promoRefused}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPromoCode("");
+                  setPromoRefused(null);
+                  const u = new URL(window.location.href);
+                  u.searchParams.delete("promo");
+                  window.history.replaceState(null, "", u);
+                }}
+                className="press mt-3 inline-flex min-h-11 items-center rounded-full bg-night-950 px-5 font-semibold text-mist-50"
+              >
+                {f.promoDrop}
+              </button>
+            </div>
+          )}
           <p className="mt-5 text-pretty text-sm text-mist-300">{f.lockNote}</p>
           {/* a new tab: the form, its quote and what was typed stay put */}
           <a href={localeHref(locale, "/guide#networks")} target="_blank" rel="noopener" className="draw-link mt-3 inline-flex min-h-11 items-center text-sm font-medium text-ember-300">

@@ -817,11 +817,11 @@ var require_binaryParsers = __commonJS({
         var array2 = [];
         var i2;
         if (dimension.length > 1) {
-          var count = dimension.shift();
-          for (i2 = 0; i2 < count; i2++) {
+          var count2 = dimension.shift();
+          for (i2 = 0; i2 < count2; i2++) {
             array2[i2] = parse3(dimension, elementType2);
           }
-          dimension.unshift(count);
+          dimension.unshift(count2);
         } else {
           for (i2 = 0; i2 < dimension[0]; i2++) {
             array2[i2] = parseElement(elementType2);
@@ -16268,6 +16268,34 @@ var locations = pgTable(
   },
   (t) => [check("locations_fee_nonneg", sql`${t.courierFeeIdr} >= 0`)]
 );
+var promos = pgTable(
+  "promos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    /** "percent": that share of the service fee back; "idr": a fixed IDR amount (capped at service fee + spread). */
+    kind: text("kind").notNull(),
+    value: numeric("value", { precision: 24, scale: 2 }).notNull(),
+    minUsdt: numeric("min_usdt", { precision: 28, scale: 8 }).notNull().default("0"),
+    expiresAt: ts("expires_at"),
+    maxUses: integer("max_uses"),
+    perContactOnce: boolean("per_contact_once").notNull().default(true),
+    active: boolean("active").notNull().default(true),
+    createdBy: text("created_by").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow()
+  },
+  (t) => [check("promos_kind", sql`${t.kind} in ('percent','idr')`), check("promos_value_pos", sql`${t.value} > 0`)]
+);
+var promoCodes = pgTable(
+  "promo_codes",
+  {
+    code: text("code").primaryKey(),
+    promoId: uuid("promo_id").notNull().references(() => promos.id),
+    singleUse: boolean("single_use").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow()
+  },
+  (t) => [index("promo_codes_promo_idx").on(t.promoId)]
+);
 var orders = pgTable(
   "orders",
   {
@@ -16288,6 +16316,13 @@ var orders = pgTable(
     rateAgeMs: integer("rate_age_ms").notNull(),
     grossIdr: numeric("gross_idr", { precision: 24, scale: 0 }).notNull(),
     spreadIdr: numeric("spread_idr", { precision: 24, scale: 0 }).notNull().default("0"),
+    // promo locked with the quote: kind and value kept so a requote applies the same promo
+    promoId: uuid("promo_id").references(() => promos.id),
+    promoCode: text("promo_code"),
+    promoTitle: text("promo_title"),
+    promoKind: text("promo_kind"),
+    promoValue: numeric("promo_value", { precision: 24, scale: 2 }),
+    promoIdr: numeric("promo_idr", { precision: 24, scale: 0 }).notNull().default("0"),
     spreadPercent: numeric("spread_percent", { precision: 8, scale: 4 }).notNull().default("0"),
     serviceFeeIdr: numeric("service_fee_idr", { precision: 24, scale: 0 }).notNull(),
     networkFeeIdr: numeric("network_fee_idr", { precision: 24, scale: 0 }).notNull(),
@@ -16313,6 +16348,7 @@ var orders = pgTable(
     index("orders_status_idx").on(t.status),
     index("orders_expiry_idx").on(t.status, t.quoteExpiresAt),
     index("orders_created_idx").on(t.createdAt),
+    index("orders_promo_idx").on(t.promoId),
     // One on-chain deposit can fund at most one order. The check in recordDeposit is only a friendly pre-check; this is the guarantee.
     uniqueIndex("orders_deposit_tx_unique").on(t.depositTxHash),
     check("orders_method", sql`${t.payoutMethod} in ('cash','bank','ewallet','atm')`),
@@ -16374,7 +16410,7 @@ var auditLog = pgTable(
   },
   (t) => [index("audit_created_idx").on(t.createdAt)]
 );
-var schema = { settings, networks, locations, orders, orderEvents, adminUsers, adminSessions, auditLog };
+var schema = { settings, networks, locations, promos, promoCodes, orders, orderEvents, adminUsers, adminSessions, auditLog };
 
 // ../../packages/db/src/client.ts
 function createDb(connectionString) {
@@ -19789,14 +19825,14 @@ function codePointLength(str) {
   const units = str.length;
   if (!highSurrogate.test(str))
     return units;
-  let count = units;
+  let count2 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
-      count--;
+      count2--;
       i++;
     }
   }
-  return count;
+  return count2;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -24179,8 +24215,8 @@ function az_default() {
 }
 
 // ../../node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getBelarusianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -26827,8 +26863,8 @@ function hu_default() {
 }
 
 // ../../node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count, one, many) {
-  return Math.abs(count) === 1 ? one : many;
+function getArmenianPlural(count2, one, many) {
+  return Math.abs(count2) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -29566,8 +29602,8 @@ function ro_default() {
 }
 
 // ../../node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getRussianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -38321,6 +38357,21 @@ async function getSetting(db, key) {
   return parsed.success ? parsed.data : settingDefaults[key];
 }
 
+// ../../packages/db/src/promos.ts
+var PROMO_RELEASED = ["EXPIRED", "CANCELLED", "REJECTED", "REFUNDED"];
+var decimal2 = external_exports.string().trim().regex(/^\d+(\.\d+)?$/);
+var promoInput = external_exports.object({
+  title: external_exports.string().trim().min(3).max(60),
+  kind: external_exports.enum(["percent", "idr"]),
+  value: decimal2,
+  minUsdt: decimal2,
+  expiresAt: external_exports.date().nullable(),
+  maxUses: external_exports.number().int().min(1).max(1e6).nullable(),
+  perContactOnce: external_exports.boolean(),
+  codes: external_exports.union([external_exports.object({ shared: external_exports.string().trim().toUpperCase().regex(/^[A-Z0-9-]{4,20}$/, "4 to 20 letters, digits or -") }), external_exports.object({ shared: external_exports.literal("RANDOM") }), external_exports.object({ batch: external_exports.number().int().min(1).max(500) })])
+}).refine((p) => Number(p.value) > 0 && (p.kind === "idr" || Number(p.value) <= 100), { message: "value: percent is 1 to 100, IDR is at least 1", path: ["value"] });
+var live = notInArray(orders.status, PROMO_RELEASED);
+
 // ../../packages/db/src/admin.ts
 var P2 = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 var LOCK_MS = 15 * 6e4;
@@ -39107,7 +39158,7 @@ function isObj2(v) {
 // src/config.ts
 var source = external_exports.enum(["indodax", "tokocrypto"]);
 var int2 = (def, min2, max2) => external_exports.coerce.number().int().min(min2).max(max2).default(def);
-var decimal2 = (def) => external_exports.string().regex(/^\d+(\.\d+)?$/, "must be a plain decimal").default(def);
+var decimal3 = (def) => external_exports.string().regex(/^\d+(\.\d+)?$/, "must be a plain decimal").default(def);
 var schema2 = external_exports.object({
   HOST: external_exports.string().default("127.0.0.1"),
   PORT: int2(4100, 1, 65535),
@@ -39118,10 +39169,10 @@ var schema2 = external_exports.object({
   RATE_SOURCE_MODE: external_exports.string().default("auto"),
   RATE_BASIS: external_exports.enum(["bid", "ask", "last", "mid"]).default("bid"),
   RATE_STALE_MS: int2(3e4, 1e3, 6e5),
-  RATE_SANITY_BAND_PCT: decimal2("2"),
+  RATE_SANITY_BAND_PCT: decimal3("2"),
   RATE_DISCREPANCY_ACTION: external_exports.enum(["warn", "block"]).default("warn"),
-  RATE_PRICE_MIN: decimal2("5000"),
-  RATE_PRICE_MAX: decimal2("50000"),
+  RATE_PRICE_MIN: decimal3("5000"),
+  RATE_PRICE_MAX: decimal3("50000"),
   REST_POLL_MS: int2(7e3, 1e3, 12e4),
   REST_FALLBACK: external_exports.enum(["true", "false"]).default("true"),
   SSE_PUSH_MS: int2(5e3, 500, 6e4),

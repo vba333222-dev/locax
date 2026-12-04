@@ -21,10 +21,11 @@ interface PublicOrder {
   status: Status;
   network: { id: string; label: string; standard: string };
   payoutMethod: "cash" | "bank" | "ewallet" | "atm";
-  quote: { usdt: string; rate: string; grossIdr: string; spreadIdr?: string; spreadPercent?: string; serviceFeeIdr: string; serviceFeeMode: string; servicePercent: string | null; networkFeeIdr: string; networkFee: { amount: string; denomination: string }; payoutIdr: string; courierFeeIdr: string; usdtToSend: string; source: string; transport: string };
+  quote: { usdt: string; rate: string; grossIdr: string; spreadIdr?: string; spreadPercent?: string; promoIdr?: string; serviceFeeIdr: string; serviceFeeMode: string; servicePercent: string | null; networkFeeIdr: string; networkFee: { amount: string; denomination: string }; payoutIdr: string; courierFeeIdr: string; usdtToSend: string; source: string; transport: string };
   quoteExpiresAt: string;
   quoteVersion: number;
   depositAddress: string | null;
+  promo?: { title: string; code: string } | null;
 }
 
 // where each status sits on the four-step line (deposit, verification, approval, payout); 4 = all done
@@ -309,6 +310,7 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
           {q.spreadIdr && q.spreadIdr !== "0" && <Line label={`${dict.calc.spread} (${formatDecimal(q.spreadPercent ?? "0", locale)}%)`} value={`−${formatIdr(q.spreadIdr, locale)}`} />}
           <Line label={q.servicePercent ? `${dict.calc.serviceFee} (${q.servicePercent}%)` : dict.calc.serviceFee} value={`${q.serviceFeeMode === "ADD_PERCENT" ? "+" : "−"}${formatIdr(q.serviceFeeIdr, locale)}`} />
           <Line label={`${dict.calc.networkFee} (${formatDecimal(q.networkFee.amount, locale)} ${q.networkFee.denomination})`} value={`−${formatIdr(q.networkFeeIdr, locale)}`} />
+          {order.promo && q.promoIdr && q.promoIdr !== "0" && <Line label={`${order.promo.title} (${order.promo.code})`} value={`+${formatIdr(q.promoIdr, locale)}`} />}
           <Line label={dict.calc.estimatedPayout} value={formatIdr(q.payoutIdr, locale)} strong />
           {order.payoutMethod === "cash" && <Line label={dict.calc.courierFee} value={formatIdr(q.courierFeeIdr, locale)} />}
           {q.usdtToSend !== q.usdt && <Line label={dict.calc.youWillSend} value={`${formatDecimal(q.usdtToSend, locale)} USDT`} />}

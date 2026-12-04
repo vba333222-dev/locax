@@ -40,6 +40,26 @@
       "exportedName": "requoteAction",
       "filename": "apps/web/src/app/admin/actions.ts"
     },
+    "404cfdd5d6db5e8e1722157001ccfc93761f9898b1": {
+      "workers": {
+        "app/admin/login/page": {
+          "moduleId": 82730,
+          "async": true
+        }
+      },
+      "exportedName": "setPromoActiveAction",
+      "filename": "apps/web/src/app/admin/actions.ts"
+    },
+    "4061be1b57b29a8fc04818f156efad44fcf924f392": {
+      "workers": {
+        "app/admin/login/page": {
+          "moduleId": 82730,
+          "async": true
+        }
+      },
+      "exportedName": "createPromoAction",
+      "filename": "apps/web/src/app/admin/actions.ts"
+    },
     "40661197e6838bf357f73d30102badc6adfc001b3c": {
       "workers": {
         "app/admin/login/page": {
@@ -118,6 +138,16 @@
         }
       },
       "exportedName": "depositAction",
+      "filename": "apps/web/src/app/admin/actions.ts"
+    },
+    "40ed9594fd1ece2a8b6557a869c64b3a358347e4d5": {
+      "workers": {
+        "app/admin/login/page": {
+          "moduleId": 82730,
+          "async": true
+        }
+      },
+      "exportedName": "addPromoCodesAction",
       "filename": "apps/web/src/app/admin/actions.ts"
     },
     "605c4f8b6ea1435722bcbf88fb00cde3ce72a39b12": {

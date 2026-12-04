@@ -1,11 +1,11 @@
 "use client";
 
 import clsx from "clsx";
-import { Activity, Inbox, LayoutDashboard, MapPin, Network, ScrollText, Settings } from "lucide-react";
+import { Activity, Inbox, LayoutDashboard, MapPin, Network, ScrollText, Settings, Ticket } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const ICONS = { dashboard: LayoutDashboard, orders: Inbox, settings: Settings, networks: Network, locations: MapPin, audit: ScrollText, activity: Activity };
+const ICONS = { promos: Ticket, dashboard: LayoutDashboard, orders: Inbox, settings: Settings, networks: Network, locations: MapPin, audit: ScrollText, activity: Activity };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number };
 
 /** The admin sections. Active by path prefix (the dashboard only on its own path); badges count work waiting. */

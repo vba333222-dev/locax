@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  addPromoCodes, createPromo, PromoError, setPromoActive,
   parseTelegramHandle,
   audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES,
@@ -207,3 +208,68 @@ export async function saveLocationAction(f: FormData): Promise<void> {
   redirect(flash("/admin/locations", "msg", `${slug} saved.`));
 }
 
+
+// ---- promos (owner) ----
+
+const promoForm = z.object({
+  title: z.string(),
+  kind: z.enum(["percent", "idr"]),
+  value: z.string(),
+  minUsdt: z.string().transform((v) => v || "0"),
+  expires: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/),
+  maxUses: z.string().regex(/^\d*$/),
+  perContactOnce: z.string().optional(),
+  codeMode: z.enum(["shared", "random", "batch"]),
+  sharedCode: z.string().optional(),
+  batch: z.string().optional(),
+});
+
+export async function createPromoAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const p = promoForm.safeParse(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v).trim()])));
+  if (!p.success) redirect(flash("/admin/promos", "err", "Please fill in the promo form completely."));
+  const v = p.data;
+  let id: string;
+  try {
+    ({ id } = await createPromo(
+      db,
+      {
+        title: v.title,
+        kind: v.kind,
+        value: v.value.replace(/[.,\s](?=\d{3}\b)/g, ""),
+        minUsdt: v.minUsdt,
+        // the end date is the whole day in Bali (WITA, UTC+8)
+        expiresAt: v.expires ? new Date(`${v.expires}T23:59:59+08:00`) : null,
+        maxUses: v.maxUses ? Number(v.maxUses) : null,
+        perContactOnce: v.perContactOnce === "on",
+        codes: v.codeMode === "batch" ? { batch: Number(v.batch) } : v.codeMode === "random" ? { shared: "RANDOM" } : { shared: v.sharedCode ?? "" },
+      },
+      user.email,
+    ));
+  } catch (e) {
+    if (e instanceof PromoError) redirect(flash("/admin/promos", "err", e.message));
+    throw e;
+  }
+  redirect(flash(`/admin/promos/${id}`, "msg", "Promo created."));
+}
+
+export async function addPromoCodesAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const id = str(f, "id");
+  try {
+    await addPromoCodes(db, id, Number(str(f, "count")), user.email);
+  } catch (e) {
+    if (e instanceof PromoError) redirect(flash(`/admin/promos/${id}`, "err", e.message));
+    throw e;
+  }
+  redirect(flash(`/admin/promos/${id}`, "msg", "Codes generated."));
+}
+
+export async function setPromoActiveAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const id = str(f, "id");
+  const active = str(f, "active") === "true";
+  await setPromoActive(db, id, active, user.email);
+  revalidatePath("/admin/promos");
+  redirect(flash(`/admin/promos/${id}`, "msg", active ? "Promo switched on." : "Promo switched off. Its codes no longer work."));
+}

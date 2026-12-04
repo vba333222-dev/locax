@@ -35,6 +35,8 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
   const [networkId, setNetworkIdRaw] = useState(demoNetworks[0]!.id);
   const [method, setMethodRaw] = useState<PayoutMethodId>("cash");
   const [area, setAreaRaw] = useState<string>(demoLocations.filter((l) => l.delivery)[0]!.slug);
+  // a promo the server said yes to; the order checks it again (quota, once per contact)
+  const [promo, setPromo] = useState<AppliedPromo | null>(null);
   const touch = <T,>(set: (v: T) => void) => (v: T) => {
     touched.current = true;
     set(v);
@@ -51,6 +53,10 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
     if (m) setMethodRaw(m);
     const a = q.get("area");
     if (a) setAreaRaw(a);
+    // a promo link (?promo=WELCOME) applies itself once the live config is known
+    const pc = q.get("promo");
+    if (pc && isLive) void checkPromo(pc, usdt ?? "1000").then((r) => "promo" in r && setPromo(r.promo));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Demo mode uses the illustrative demo config. Live mode uses ONLY the admin-managed config from the server.
@@ -71,10 +77,12 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
   const courierFee = method === "cash" && location ? location.courierFeeIdr : "0";
   const areaName = (slug: string, fallback = slug) => (dict.locations.items as Record<string, { name: string } | undefined>)[slug]?.name ?? fallback;
 
+  // below the promo's minimum the quote is shown without it (and the promo line says why)
+  const promoApplies = !!promo && !!amount && Number(amount) >= Number(promo.minUsdt);
   const result: QuoteResult | null = useMemo(() => {
     if (!amount || rate === null || !pricing || !network) return null;
-    return calculateQuote({ usdt: amount, rate, config: pricing, networkFee: network.fee, courierFeeIdr: courierFee });
-  }, [amount, rate, network, courierFee, pricing]);
+    return calculateQuote({ usdt: amount, rate, config: pricing, networkFee: network.fee, courierFeeIdr: courierFee, ...(promo && promoApplies ? { promo: { kind: promo.kind, value: promo.value } } : {}) });
+  }, [amount, rate, network, courierFee, pricing, promo, promoApplies]);
 
   const error = useMemo(() => {
     if (amount === null) return c.errors.invalid;
@@ -95,7 +103,7 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
   const q = result?.ok ? result.quote : null;
   const paused = isLive && (rate === null || !conf);
   const orderingOpen = isLive && !!conf?.ordersOpen;
-  const selection = network ? `?${new URLSearchParams({ usdt: amount ?? "", network: network.id, method, ...(method === "cash" && location ? { area: location.slug } : {}) }).toString()}` : "";
+  const selection = network ? `?${new URLSearchParams({ usdt: amount ?? "", network: network.id, method, ...(method === "cash" && location ? { area: location.slug } : {}), ...(promo && promoApplies ? { promo: promo.code } : {}) }).toString()}` : "";
   const href = orderingOpen && network ? `${orderHref}${selection}` : continueHref;
   // keep the visitor's choices in the address, so Back and reload restore them
   useEffect(() => {
@@ -119,10 +127,26 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
     method, setMethod: touch(setMethodRaw),
     deliveryAreas, location, setArea: touch(setAreaRaw), areaName,
     pricing, mode: pricing?.feeMode ?? "DEDUCT_PERCENT", q, paused, orderingOpen, href,
+    promo, promoApplies, setPromo, checkPromo, promosAvailable: isLive,
   };
 }
 
 export type QuoteState = ReturnType<typeof useQuoteState>;
+
+export type AppliedPromo = { code: string; title: string; kind: "percent" | "idr"; value: string; minUsdt: string };
+export type PromoReason = "UNKNOWN" | "EXPIRED" | "USED_UP" | "MIN_AMOUNT" | "ALREADY_USED" | "RATE_LIMITED" | "NETWORK";
+
+/** Ask the server whether a code applies to this amount. Never throws: a network failure is a reason too. */
+export async function checkPromo(code: string, usdt: string): Promise<{ promo: AppliedPromo } | { reason: PromoReason; minUsdt?: string }> {
+  try {
+    const r = await fetch("/api/promo/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, usdt: /^\d{1,9}(\.\d{1,6})?$/.test(usdt) ? usdt : "0" }) });
+    const b = await r.json().catch(() => ({}));
+    if (r.ok) return { promo: b as AppliedPromo };
+    return { reason: (b.error as PromoReason) ?? "UNKNOWN", minUsdt: b.minUsdt };
+  } catch {
+    return { reason: "NETWORK" };
+  }
+}
 const Ctx = createContext<QuoteState | null>(null);
 
 /** One quote for the whole page: the hero calculator, the fee board and the exit boards all read and write it. */

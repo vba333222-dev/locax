@@ -62,6 +62,37 @@ export const locations = pgTable(
   (t) => [check("locations_fee_nonneg", sql`${t.courierFeeIdr} >= 0`)],
 );
 
+/** A promo: the rules. Customers reach it through one of its codes. */
+export const promos = pgTable(
+  "promos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    /** "percent": that share of the service fee back; "idr": a fixed IDR amount (capped at service fee + spread). */
+    kind: text("kind").notNull(),
+    value: numeric("value", { precision: 24, scale: 2 }).notNull(),
+    minUsdt: numeric("min_usdt", { precision: 28, scale: 8 }).notNull().default("0"),
+    expiresAt: ts("expires_at"),
+    maxUses: integer("max_uses"),
+    perContactOnce: boolean("per_contact_once").notNull().default(true),
+    active: boolean("active").notNull().default(true),
+    createdBy: text("created_by").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [check("promos_kind", sql`${t.kind} in ('percent','idr')`), check("promos_value_pos", sql`${t.value} > 0`)],
+);
+
+export const promoCodes = pgTable(
+  "promo_codes",
+  {
+    code: text("code").primaryKey(),
+    promoId: uuid("promo_id").notNull().references(() => promos.id),
+    singleUse: boolean("single_use").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("promo_codes_promo_idx").on(t.promoId)],
+);
+
 export const orders = pgTable(
   "orders",
   {
@@ -83,6 +114,13 @@ export const orders = pgTable(
     rateAgeMs: integer("rate_age_ms").notNull(),
     grossIdr: numeric("gross_idr", { precision: 24, scale: 0 }).notNull(),
     spreadIdr: numeric("spread_idr", { precision: 24, scale: 0 }).notNull().default("0"),
+    // promo locked with the quote: kind and value kept so a requote applies the same promo
+    promoId: uuid("promo_id").references(() => promos.id),
+    promoCode: text("promo_code"),
+    promoTitle: text("promo_title"),
+    promoKind: text("promo_kind"),
+    promoValue: numeric("promo_value", { precision: 24, scale: 2 }),
+    promoIdr: numeric("promo_idr", { precision: 24, scale: 0 }).notNull().default("0"),
     spreadPercent: numeric("spread_percent", { precision: 8, scale: 4 }).notNull().default("0"),
     serviceFeeIdr: numeric("service_fee_idr", { precision: 24, scale: 0 }).notNull(),
     networkFeeIdr: numeric("network_fee_idr", { precision: 24, scale: 0 }).notNull(),
@@ -111,6 +149,7 @@ export const orders = pgTable(
     index("orders_status_idx").on(t.status),
     index("orders_expiry_idx").on(t.status, t.quoteExpiresAt),
     index("orders_created_idx").on(t.createdAt),
+    index("orders_promo_idx").on(t.promoId),
     // One on-chain deposit can fund at most one order. The check in recordDeposit is only a friendly pre-check; this is the guarantee.
     uniqueIndex("orders_deposit_tx_unique").on(t.depositTxHash),
     check("orders_method", sql`${t.payoutMethod} in ('cash','bank','ewallet','atm')`),
@@ -177,4 +216,4 @@ export const auditLog = pgTable(
   (t) => [index("audit_created_idx").on(t.createdAt)],
 );
 
-export const schema = { settings, networks, locations, orders, orderEvents, adminUsers, adminSessions, auditLog };
+export const schema = { settings, networks, locations, promos, promoCodes, orders, orderEvents, adminUsers, adminSessions, auditLog };

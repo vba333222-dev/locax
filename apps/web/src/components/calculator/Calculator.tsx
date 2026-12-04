@@ -2,9 +2,9 @@
 
 import * as m from "motion/react-m";
 import clsx from "clsx";
-import { ArrowUpLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowUpLeft, ArrowUpRight, ShieldCheck, Ticket, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { flow } from "@/components/motion/flow";
 import { spring } from "@/components/motion/tokens";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -54,6 +54,81 @@ function Continue() {
         </ButtonLink>
       )}
     </>
+  );
+}
+
+/** "Have a promo code?": a quiet link that opens a field; once applied, the promo is a line of its own with its bonus. */
+function PromoBox() {
+  const s = useQuote();
+  const t = s.c.promo;
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (!s.promosAvailable) return null;
+
+  const rule = (p: NonNullable<typeof s.promo>) => fmt(p.kind === "percent" ? t.percent : t.idr, { value: p.kind === "percent" ? formatDecimal(p.value, s.locale) : formatIdr(p.value, s.locale).replace(/^Rp\s?/, "") });
+
+  async function apply(e: FormEvent) {
+    e.preventDefault();
+    if (!code.trim() || busy) return;
+    setBusy(true);
+    setErr(null);
+    const r = await s.checkPromo(code, s.amount ?? "0");
+    setBusy(false);
+    if ("promo" in r) {
+      s.setPromo(r.promo);
+      setCode("");
+      setOpen(false);
+    } else setErr(fmt(t.reasons[r.reason], { min: formatDecimal(r.minUsdt ?? "0", s.locale) }));
+  }
+
+  if (s.promo)
+    return (
+      <div data-testid="promo-applied" className="promo-in mt-3 flex items-center gap-3 rounded-xl bg-dusk-300/10 px-3 py-2.5 ring-1 ring-inset ring-dusk-300/30">
+        <Ticket aria-hidden className="size-4 shrink-0 text-dusk-300" />
+        <p className="min-w-0 flex-1 text-sm">
+          <span className="block truncate font-semibold text-mist-50">{s.promo.title}</span>
+          <span className="block text-mist-200">{s.promoApplies ? rule(s.promo) : fmt(t.below, { min: formatDecimal(s.promo.minUsdt, s.locale) })}</span>
+        </p>
+        {s.promoApplies && s.q && <span className="shrink-0 font-semibold tabular-nums text-dusk-300">+{formatIdr(s.q.promoIdr, s.locale)}</span>}
+        <button type="button" onClick={() => s.setPromo(null)} aria-label={t.remove} className="press -mr-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-mist-300 transition-colors hover:bg-mist-50/10 hover:text-mist-50">
+          <X aria-hidden className="size-4" />
+        </button>
+      </div>
+    );
+
+  return open ? (
+    <form onSubmit={apply} className="promo-in mt-3">
+      <div className="flex gap-2">
+        <label className="sr-only" htmlFor="promo-code">{t.label}</label>
+        <input
+          id="promo-code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder={`${t.label}…`}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={20}
+          autoFocus
+          aria-invalid={err ? true : undefined}
+          aria-describedby={err ? "promo-err" : undefined}
+          className="min-h-11 min-w-0 flex-1 rounded-full bg-night-950 px-4 font-mono text-sm uppercase tracking-wide text-mist-50 ring-1 ring-inset ring-mist-400 placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-mist-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500"
+        />
+        <button disabled={busy || !code.trim()} className="press inline-flex min-h-11 shrink-0 items-center rounded-full bg-mist-50 px-5 text-sm font-semibold text-night-950 transition-[opacity,transform] disabled:opacity-50">
+          {busy ? t.applying : t.apply}
+        </button>
+      </div>
+      <p id="promo-err" role="alert" className="min-h-0 text-sm">
+        {err && <span className="err-in mt-2 inline-block rounded-xl bg-mist-50 px-3 py-1.5 font-medium text-error">{err}</span>}
+      </p>
+    </form>
+  ) : (
+    <button type="button" onClick={() => setOpen(true)} className="draw-link mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-mist-200 hover:text-mist-50">
+      <Ticket aria-hidden className="size-4 text-dusk-300" />
+      {t.open}
+    </button>
   );
 }
 
@@ -161,6 +236,7 @@ export function Calculator() {
             <span className="font-semibold text-mist-50">{c.noHidden}</span>
             <span className="text-mist-300">{c.noHiddenNote}</span>
           </p>
+          <PromoBox />
         </div>
 
         {/* phones: the default selection is already complete, so Continue comes right after the payout and the options follow it */}

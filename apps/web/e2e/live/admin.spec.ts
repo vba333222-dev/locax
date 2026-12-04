@@ -291,3 +291,69 @@ test("support Telegram set in Admin shows on the home panel, footer and order pa
   await visitor.close();
   await page.close();
 });
+
+test("promos: owner creates one, a visitor applies it in the calculator and orders; once per contact; batch codes and CSV", async ({ browser }) => {
+  const page = await owner.newPage();
+  await page.goto("/admin/promos");
+  const form = page.getByRole("form", { name: "New promo" });
+  await form.getByLabel("Title").fill("Welcome Bali");
+  await form.getByLabel("Percent of the service fee").fill("100");
+  await form.getByLabel("Code", { exact: true }).fill("welcome100");
+  await form.getByRole("button", { name: "Create promo" }).click();
+  await expect(page.getByTestId("flash-msg")).toContainText("Promo created");
+  await expect(page.getByTestId("promo-title")).toHaveText("Welcome Bali");
+  await expect(page.getByTestId("promo-codes")).toContainText("WELCOME100");
+
+  // the visitor: apply in the calculator, the service fee comes back as its own line
+  const v = await browser.newPage({ baseURL: BASE });
+  await v.goto("/en");
+  const calc = v.getByRole("region", { name: "Exchange calculator" });
+  await calc.getByRole("button", { name: "Have a promo code?" }).click();
+  await calc.getByLabel("Promo code").fill("nope1");
+  await calc.getByRole("button", { name: "Apply" }).click();
+  await expect(calc.getByText("We don't know this code")).toBeVisible();
+  await calc.getByLabel("Promo code").fill("welcome100");
+  await calc.getByRole("button", { name: "Apply" }).click();
+  await expect(calc.getByTestId("promo-applied")).toContainText("Welcome Bali");
+  await expect(calc.getByTestId("promo-applied")).toContainText("+Rp330,000");
+  await expect(calc.getByText("Rp16,351,500").first()).toBeVisible();
+
+  // carried into the order and locked there
+  const ord = await createOrder(v, { promoCode: "WELCOME100" });
+  expect(ord.quote.payoutIdr).toBe("16351500");
+  const again = await v.request.post("/api/orders", { headers: { origin: BASE }, data: { usdt: "1000", networkId: "trc20", payoutMethod: "bank", customerName: "Jane Visitor", customerContact: "JANE@example.com", payoutDetails: { bankName: "BCA", accountNumber: "1234567890", accountHolder: "Jane Visitor" }, promoCode: "welcome100" } });
+  expect(again.status()).toBe(400);
+  expect((await again.json()).detail.reason).toBe("ALREADY_USED");
+
+  // the order form says why and lets the customer go on without it
+  await v.goto("/en/exchange/order?usdt=1000&network=trc20&method=bank&promo=WELCOME100");
+  await v.getByLabel("Full name").fill("Jane Visitor");
+  await v.getByLabel("Email or WhatsApp").fill("jane@example.com");
+  await v.getByRole("radiogroup", { name: "Bank" }).getByRole("radio", { name: "BCA" }).check();
+  await v.getByLabel("Account number").fill("1234567890");
+  await v.getByLabel("Account holder name").fill("Jane Visitor");
+  for (const box of await v.getByRole("checkbox").all()) await box.check();
+  await v.getByRole("button", { name: "Create order and lock quote" }).click();
+  await expect(v.getByText("You have already used this promo.")).toBeVisible();
+  await v.getByRole("button", { name: "Continue without the promo" }).click();
+  await v.getByRole("button", { name: "Create order and lock quote" }).click();
+  await v.waitForURL(/\/en\/order\/LX-/);
+  await v.close();
+
+  // the promo page lists the order; a batch of unique codes downloads as CSV
+  await page.reload();
+  await expect(page.getByText(ord.reference)).toBeVisible();
+  await page.goto("/admin/promos");
+  const f2 = page.getByRole("form", { name: "New promo" });
+  await f2.getByLabel("Title").fill("Partner hotel");
+  await f2.getByText("IDR", { exact: true }).click();
+  await f2.getByLabel("IDR bonus").fill("50000");
+  await f2.getByText("Unique codes").click();
+  await f2.getByLabel("How many codes").fill("3");
+  await f2.getByRole("button", { name: "Create promo" }).click();
+  await expect(page.getByTestId("promo-codes").locator("li")).toHaveCount(3);
+  const csv = await (await page.request.get(new URL(page.url()).pathname + "/codes.csv")).text();
+  expect(csv.trim().split("\n")).toHaveLength(4);
+  expect(csv).toMatch(/^code,single_use,used,created_at\n[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4},true,false,/);
+  await page.close();
+});

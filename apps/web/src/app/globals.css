@@ -435,3 +435,7 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
 .no-hidden-icon::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; box-shadow: 0 0 0 1.5px var(--color-ember-500); opacity: 0; animation: shield-ring 1.4s var(--ease-out-expo) 1.2s both; }
 @keyframes shield-ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
 @media (prefers-reduced-motion: reduce) { .no-hidden-icon::after { animation: none; } }
+
+/* Promo: the field and the applied line open with a short rise, like the error chips. */
+.promo-in { transition: opacity 260ms var(--ease-out-expo), transform 260ms var(--ease-out-expo); }
+@starting-style { .promo-in { opacity: 0; transform: translateY(-4px); } }

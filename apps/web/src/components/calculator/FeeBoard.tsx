@@ -13,7 +13,7 @@ import { formatDecimal, formatIdr } from "@/i18n";
  * re-rendering). Without JS or with reduced motion --p is absent, which CSS reads as 1: every line fully visible.
  */
 export function FeeBoard() {
-  const { c, dict, locale, q, rate, network, method, location, areaName, mode, isLive, market, amount } = useQuote();
+  const { c, dict, locale, q, rate, network, method, location, areaName, mode, isLive, market, amount, promo } = useQuote();
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.8", "end end"] });
@@ -29,6 +29,7 @@ export function FeeBoard() {
     { name: c.gross, note: amount ? `${formatDecimal(amount, locale)} USDT × ${rate ? formatIdr(rate, locale) : dash}` : undefined, value: q ? formatIdr(q.grossIdr, locale) : dash },
     ...(q && q.spreadIdr !== "0" ? [{ name: `${c.spread} (${formatDecimal(q.spreadPercent, locale)}%)`, note: c.spreadNote, value: formatIdr(q.spreadIdr, locale), sign: "−" }] : []),
     { name: q?.servicePercent ? `${c.serviceFee} (${formatDecimal(q.servicePercent, locale)}%)` : c.serviceFee, value: q ? formatIdr(q.serviceFeeIdr, locale) : dash, sign: mode === "ADD_PERCENT" ? "+" : "−" },
+    ...(q && q.promoIdr !== "0" && promo ? [{ name: promo.title, note: c.promo.label, value: formatIdr(q.promoIdr, locale), sign: "+" }] : []),
     { name: network ? `${c.networkFee} (${network.standard})` : c.networkFee, note: network ? `${formatDecimal(network.fee.amount, locale)} ${network.fee.denomination}` : undefined, value: q ? formatIdr(q.networkFeeIdr, locale) : dash, sign: "−" },
   ];
 

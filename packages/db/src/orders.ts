@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { Db } from "./client";
 import { decryptJson, encryptJson } from "./crypto";
 import { getSetting } from "./settings";
+import { checkPromo, type PromoCheck } from "./promos";
 import { locations, networks, orderEvents, orders, type OrderStatus } from "./schema";
 
 /** Allowed status transitions. Anything not listed is refused. */
@@ -31,7 +32,8 @@ export type OrderErrorCode =
   | "INVALID_INPUT"
   | "NOT_FOUND"
   | "INVALID_TRANSITION"
-  | "CONFLICT";
+  | "CONFLICT"
+  | "PROMO_INVALID";
 
 export class OrderError extends Error {
   constructor(
@@ -73,7 +75,11 @@ export interface CreateOrderInput {
   customerName: string;
   customerContact: string;
   payoutDetails?: Record<string, unknown>;
+  /** Optional promo code; an invalid one refuses the order (PROMO_INVALID with the reason), never dropped silently. */
+  promoCode?: string;
 }
+
+const promoRefused = (r: Extract<PromoCheck, { ok: false }>) => new OrderError("PROMO_INVALID", "This promo code cannot be used.", { reason: r.reason, ...(r.minUsdt ? { minUsdt: r.minUsdt } : {}) });
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base32, no I L O U
 export function newReference(): string {
@@ -94,6 +100,7 @@ export interface PublicOrder {
   quoteVersion: number;
   /** Only shown while the order can still receive a deposit. */
   depositAddress: string | null;
+  promo: { title: string; code: string } | null;
   createdAt: string;
 }
 
@@ -113,6 +120,7 @@ async function toPublic(db: Db, row: OrderRow): Promise<PublicOrder> {
     quoteExpiresAt: row.quoteExpiresAt.toISOString(),
     quoteVersion: row.quoteVersion,
     depositAddress: row.status === "PENDING_DEPOSIT" ? row.depositAddress : null,
+    promo: row.promoTitle && row.promoCode ? { title: row.promoTitle, code: row.promoCode } : null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -148,12 +156,20 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
   }
 
   const pricing = await getSetting(db, "pricing");
+  // checked here to price the quote, and again under a lock inside the transaction (the last use cannot go twice)
+  let promo: Extract<PromoCheck, { ok: true }> | null = null;
+  if (input.promoCode?.trim()) {
+    const c = await checkPromo(db, input.promoCode, input.usdt, contact, now);
+    if (!c.ok) throw promoRefused(c);
+    promo = c;
+  }
   const result = calculateQuote({
     usdt: input.usdt,
     rate: r.rate,
     config: pricing,
     networkFee: { amount: net.feeAmount, denomination: net.feeDenomination as "USDT" | "IDR" },
     courierFeeIdr: courierFee,
+    ...(promo ? { promo: { kind: promo.promo.kind, value: promo.promo.value } } : {}),
   });
   if (!result.ok) throw new OrderError("QUOTE_INVALID", result.message, { code: result.code, limit: result.limit });
   const q = result.quote;
@@ -166,6 +182,10 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
     const reference = newReference();
     try {
       return await db.transaction(async (tx) => {
+        if (promo) {
+          const again = await checkPromo(tx, promo.code, input.usdt, contact, now, true);
+          if (!again.ok) throw promoRefused(again);
+        }
         const [row] = await tx
           .insert(orders)
           .values({
@@ -183,6 +203,8 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
             grossIdr: q.grossIdr,
             spreadIdr: q.spreadIdr,
             spreadPercent: q.spreadPercent,
+            ...(promo ? { promoId: promo.promo.id, promoCode: promo.code, promoTitle: promo.promo.title, promoKind: promo.promo.kind, promoValue: promo.promo.value } : {}),
+            promoIdr: q.promoIdr,
             serviceFeeIdr: q.serviceFeeIdr,
             networkFeeIdr: q.networkFeeIdr,
             courierFeeIdr: q.courierFeeIdr,
@@ -301,14 +323,14 @@ export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "no
     if (row.status !== "REQUOTE_REQUIRED") throw new OrderError("INVALID_TRANSITION", "Only orders awaiting a requote can be requoted.");
     const [net] = await tx.select().from(networks).where(eq(networks.id, row.networkId));
     const old = row.quoteSnapshot as QuoteBreakdown;
-    const result = calculateQuote({ usdt: row.usdtAmount, rate: r.rate!, config: pricing, networkFee: { amount: net!.feeAmount, denomination: net!.feeDenomination as "USDT" | "IDR" }, courierFeeIdr: row.courierFeeIdr });
+    const result = calculateQuote({ usdt: row.usdtAmount, rate: r.rate!, config: pricing, networkFee: { amount: net!.feeAmount, denomination: net!.feeDenomination as "USDT" | "IDR" }, courierFeeIdr: row.courierFeeIdr, ...(row.promoKind && row.promoValue ? { promo: { kind: row.promoKind as "percent" | "idr", value: row.promoValue } } : {}) });
     if (!result.ok) throw new OrderError("QUOTE_INVALID", result.message, { code: result.code });
     const q = result.quote;
     const [upd] = await tx
       .update(orders)
       .set({
         rateIdr: q.rate, rateSource: r.source!, rateBasis: r.basis, rateTransport: r.transport!, rateAgeMs: Math.round(r.ageMs!),
-        grossIdr: q.grossIdr, spreadIdr: q.spreadIdr, spreadPercent: q.spreadPercent, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr: q.payoutIdr,
+        grossIdr: q.grossIdr, spreadIdr: q.spreadIdr, spreadPercent: q.spreadPercent, promoIdr: q.promoIdr, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr: q.payoutIdr,
         usdtToSend: q.usdtToSend, feeMode: q.serviceFeeMode, servicePercent: q.servicePercent, quoteSnapshot: q,
         quoteExpiresAt: new Date(now.getTime() + validity * 1000), quoteVersion: sql`${orders.quoteVersion} + 1`, updatedAt: now,
       })

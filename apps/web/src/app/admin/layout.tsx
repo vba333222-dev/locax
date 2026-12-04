@@ -26,6 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ? [
         { href: "/admin", label: "Dashboard", icon: "dashboard" },
         { href: "/admin/orders", label: "Orders", icon: "orders", badge: waiting },
+        { href: "/admin/promos", label: "Promos", icon: "promos" },
         ...(can(a.user.role, "settings.write")
           ? ([
               { href: "/admin/settings", label: "Settings", icon: "settings" },

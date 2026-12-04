@@ -12,6 +12,8 @@
  *    components, so the displayed lines always add up exactly.
  *  - Rate spread (spreadPercent of gross, rounded UP) is its own line and comes off the payout in every
  *    fee mode, like the network fee. Missing in a config means 0 (configs saved before it existed).
+ *  - Promo (optional): "percent" gives back that share of the service fee (rounded DOWN), "idr" a fixed amount
+ *    capped at service fee + spread, so a promo never costs more than the order earns. Added to the payout.
  *  - Courier fee is shown separately and is NOT deducted from the payout (settled separately).
  *  - ADD_PERCENT: the service fee does not reduce the payout. The customer instead sends
  *    extra USDT (service fee / rate, rounded up to 6 decimals) and `usdtToSend` reports the total.
@@ -52,6 +54,14 @@ export interface QuoteInput {
   networkFee: NetworkFee;
   /** Courier fee in IDR, 0 or omitted when the payout method has none. */
   courierFeeIdr?: string;
+  /** A promo the server has already checked (code, quota, dates are not this engine's business). */
+  promo?: Promo;
+}
+
+export interface Promo {
+  kind: "percent" | "idr";
+  /** percent: 1..100 of the service fee; idr: a whole amount >= 1. */
+  value: string;
 }
 
 export interface QuoteBreakdown {
@@ -66,7 +76,9 @@ export interface QuoteBreakdown {
   servicePercent: string | null;
   networkFeeIdr: string;
   networkFeeOriginal: NetworkFee;
-  /** Rupiah the customer receives. */
+  /** Promo amount in IDR added to the payout ("0" without a promo). */
+  promoIdr: string;
+  /** IDR the customer receives. */
   payoutIdr: string;
   courierFeeIdr: string;
   /** USDT the customer must send (equals `usdt` except in ADD_PERCENT mode). */
@@ -144,7 +156,14 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
       : netAmount.toDecimalPlaces(0, Decimal.ROUND_UP);
 
   const deductsService = config.feeMode !== "ADD_PERCENT";
-  const payout = (deductsService ? gross.minus(service) : gross).minus(spread).minus(network);
+  let promo = new D(0);
+  if (input.promo) {
+    const v = parse(input.promo.value, false);
+    if (!v || (input.promo.kind === "percent" && v.gt(100)) || (input.promo.kind !== "percent" && input.promo.kind !== "idr")) return fail("INVALID_CONFIG", "Promo is invalid.");
+    promo = input.promo.kind === "percent" ? service.mul(v).div(100).toDecimalPlaces(0, Decimal.ROUND_DOWN) : D.min(v.toDecimalPlaces(0, Decimal.ROUND_DOWN), service.plus(spread));
+  }
+
+  const payout = (deductsService ? gross.minus(service) : gross).minus(spread).minus(network).plus(promo);
 
   if (payout.lt(minPayout) || payout.lte(0)) {
     return fail("PAYOUT_TOO_LOW", "Payout after fees is below the minimum.", minPayout.toFixed(0));
@@ -165,6 +184,7 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
       servicePercent: config.feeMode === "FIXED" ? null : pct.toFixed(),
       networkFeeIdr: idr(network),
       networkFeeOriginal: { amount: netAmount.toFixed(), denomination: input.networkFee.denomination },
+      promoIdr: idr(promo),
       payoutIdr: idr(payout),
       courierFeeIdr: idr(courier.toDecimalPlaces(0, Decimal.ROUND_UP)),
       usdtToSend: usdtToSend.toFixed(),

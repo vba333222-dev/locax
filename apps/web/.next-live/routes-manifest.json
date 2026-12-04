@@ -90,6 +90,22 @@
       "namedRegex": "^/admin/orders/(?<nxtPreference>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/admin/promos/[id]",
+      "regex": "^/admin/promos/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/promos/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/admin/promos/[id]/codes.csv",
+      "regex": "^/admin/promos/([^/]+?)/codes\\.csv(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/promos/(?<nxtPid>[^/]+?)/codes\\.csv(?:/)?$"
+    },
+    {
       "page": "/api/orders/[reference]",
       "regex": "^/api/orders/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -229,6 +245,12 @@
       "namedRegex": "^/admin/orders(?:/)?$"
     },
     {
+      "page": "/admin/promos",
+      "regex": "^/admin/promos(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/promos(?:/)?$"
+    },
+    {
       "page": "/admin/settings",
       "regex": "^/admin/settings(?:/)?$",
       "routeKeys": {},
@@ -251,6 +273,12 @@
       "regex": "^/api/orders(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/orders(?:/)?$"
+    },
+    {
+      "page": "/api/promo/check",
+      "regex": "^/api/promo/check(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/promo/check(?:/)?$"
     },
     {
       "page": "/api/rate",

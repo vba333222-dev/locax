@@ -30,6 +30,14 @@
           "moduleId": 80341,
           "async": true
         },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
         "app/admin/settings/page": {
           "moduleId": 43895,
           "async": true
@@ -66,6 +74,14 @@
         },
         "app/admin/page": {
           "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
           "async": true
         },
         "app/admin/settings/page": {
@@ -106,6 +122,14 @@
           "moduleId": 80341,
           "async": true
         },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
         "app/admin/settings/page": {
           "moduleId": 43895,
           "async": true
@@ -144,6 +168,14 @@
           "moduleId": 80341,
           "async": true
         },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
         "app/admin/settings/page": {
           "moduleId": 43895,
           "async": true
@@ -151,6 +183,98 @@
       },
       "filename": "apps/web/src/app/admin/actions.ts",
       "exportedName": "requoteAction"
+    },
+    "404cfdd5d6db5e8e1722157001ccfc93761f9898b1": {
+      "workers": {
+        "app/admin/audit/page": {
+          "moduleId": 7019,
+          "async": true
+        },
+        "app/admin/locations/page": {
+          "moduleId": 11937,
+          "async": true
+        },
+        "app/admin/login/page": {
+          "moduleId": 82730,
+          "async": true
+        },
+        "app/admin/networks/page": {
+          "moduleId": 67020,
+          "async": true
+        },
+        "app/admin/orders/[reference]/page": {
+          "moduleId": 40440,
+          "async": true
+        },
+        "app/admin/orders/page": {
+          "moduleId": 2034,
+          "async": true
+        },
+        "app/admin/page": {
+          "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
+        "app/admin/settings/page": {
+          "moduleId": 43895,
+          "async": true
+        }
+      },
+      "filename": "apps/web/src/app/admin/actions.ts",
+      "exportedName": "setPromoActiveAction"
+    },
+    "4061be1b57b29a8fc04818f156efad44fcf924f392": {
+      "workers": {
+        "app/admin/audit/page": {
+          "moduleId": 7019,
+          "async": true
+        },
+        "app/admin/locations/page": {
+          "moduleId": 11937,
+          "async": true
+        },
+        "app/admin/login/page": {
+          "moduleId": 82730,
+          "async": true
+        },
+        "app/admin/networks/page": {
+          "moduleId": 67020,
+          "async": true
+        },
+        "app/admin/orders/[reference]/page": {
+          "moduleId": 40440,
+          "async": true
+        },
+        "app/admin/orders/page": {
+          "moduleId": 2034,
+          "async": true
+        },
+        "app/admin/page": {
+          "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
+        "app/admin/settings/page": {
+          "moduleId": 43895,
+          "async": true
+        }
+      },
+      "filename": "apps/web/src/app/admin/actions.ts",
+      "exportedName": "createPromoAction"
     },
     "40661197e6838bf357f73d30102badc6adfc001b3c": {
       "workers": {
@@ -180,6 +304,14 @@
         },
         "app/admin/page": {
           "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
           "async": true
         },
         "app/admin/settings/page": {
@@ -220,6 +352,14 @@
           "moduleId": 80341,
           "async": true
         },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
         "app/admin/settings/page": {
           "moduleId": 43895,
           "async": true
@@ -256,6 +396,14 @@
         },
         "app/admin/page": {
           "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
           "async": true
         },
         "app/admin/settings/page": {
@@ -296,6 +444,14 @@
           "moduleId": 80341,
           "async": true
         },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
         "app/admin/settings/page": {
           "moduleId": 43895,
           "async": true
@@ -332,6 +488,14 @@
         },
         "app/admin/page": {
           "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
           "async": true
         },
         "app/admin/settings/page": {
@@ -372,6 +536,14 @@
           "moduleId": 80341,
           "async": true
         },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
         "app/admin/settings/page": {
           "moduleId": 43895,
           "async": true
@@ -408,6 +580,14 @@
         },
         "app/admin/page": {
           "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
           "async": true
         },
         "app/admin/settings/page": {
@@ -448,6 +628,14 @@
           "moduleId": 80341,
           "async": true
         },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
         "app/admin/settings/page": {
           "moduleId": 43895,
           "async": true
@@ -455,6 +643,52 @@
       },
       "filename": "apps/web/src/app/admin/actions.ts",
       "exportedName": "depositAction"
+    },
+    "40ed9594fd1ece2a8b6557a869c64b3a358347e4d5": {
+      "workers": {
+        "app/admin/audit/page": {
+          "moduleId": 7019,
+          "async": true
+        },
+        "app/admin/locations/page": {
+          "moduleId": 11937,
+          "async": true
+        },
+        "app/admin/login/page": {
+          "moduleId": 82730,
+          "async": true
+        },
+        "app/admin/networks/page": {
+          "moduleId": 67020,
+          "async": true
+        },
+        "app/admin/orders/[reference]/page": {
+          "moduleId": 40440,
+          "async": true
+        },
+        "app/admin/orders/page": {
+          "moduleId": 2034,
+          "async": true
+        },
+        "app/admin/page": {
+          "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
+          "async": true
+        },
+        "app/admin/settings/page": {
+          "moduleId": 43895,
+          "async": true
+        }
+      },
+      "filename": "apps/web/src/app/admin/actions.ts",
+      "exportedName": "addPromoCodesAction"
     },
     "605c4f8b6ea1435722bcbf88fb00cde3ce72a39b12": {
       "workers": {
@@ -484,6 +718,14 @@
         },
         "app/admin/page": {
           "moduleId": 80341,
+          "async": true
+        },
+        "app/admin/promos/[id]/page": {
+          "moduleId": 40430,
+          "async": true
+        },
+        "app/admin/promos/page": {
+          "moduleId": 67792,
           "async": true
         },
         "app/admin/settings/page": {
