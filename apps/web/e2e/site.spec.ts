@@ -96,7 +96,7 @@ test.describe("calculator (demo rate)", () => {
   test("an exit board sets the delivery area for the whole page", async ({ page }) => {
     const calc = page.getByRole("region", { name: "Exchange calculator" });
     await calc.getByRole("radio", { name: "Bank transfer" }).click();
-    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose this area" }).click();
+    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose This Area" }).click();
     await expect(calc.getByRole("radio", { name: /Denpasar/ })).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("#fees")).toContainText("Rp60,000");
     await expect(page).toHaveURL(/area=denpasar/);
@@ -148,7 +148,7 @@ test("mobile menu opens, traps nothing behind it, closes with Escape", async ({ 
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("link", { name: "Guide" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "Track order" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Track Order" })).toBeVisible();
   // "visible" is not enough: the menu once rendered clipped to the 64px header
   expect((await menu.boundingBox())!.height).toBe(page.viewportSize()!.height);
   await page.keyboard.press("Escape");
@@ -258,7 +258,7 @@ test.describe("track order", () => {
     await page.route("**/api/orders/*", (r) => r.fulfill({ status: 404, json: { error: "NOT_FOUND" } }));
     await page.goto("/en/track");
     await field(page).fill(REF);
-    await page.getByRole("button", { name: "Track order" }).click();
+    await page.getByRole("button", { name: "Track Order" }).click();
     await expect(page.getByText("No order with this reference")).toBeVisible();
     await expect(page).toHaveURL(/\/en\/track$/);
     await expect(field(page)).toBeFocused();
@@ -268,7 +268,7 @@ test.describe("track order", () => {
     await page.route("**/api/orders/*", (r) => r.fulfill({ status: 429, json: { error: "RATE_LIMITED" } }));
     await page.goto("/en/track");
     await field(page).fill(REF);
-    await page.getByRole("button", { name: "Track order" }).click();
+    await page.getByRole("button", { name: "Track Order" }).click();
     await expect(page.getByText("Too many tries")).toBeVisible();
     await expect(page).toHaveURL(/\/en\/track$/);
   });
@@ -277,7 +277,7 @@ test.describe("track order", () => {
     await page.route("**/api/orders/*", (r) => r.fulfill({ status: 200, json: { reference: REF, status: "PENDING_DEPOSIT" } }));
     await page.goto("/en/track");
     await field(page).fill(REF);
-    await page.getByRole("button", { name: "Track order" }).click();
+    await page.getByRole("button", { name: "Track Order" }).click();
     await expect(page).toHaveURL(new RegExp(`/en/order/${REF}$`));
   });
 
@@ -332,7 +332,7 @@ test("guide and track are reachable from the footer and the sitemap", async ({ p
   await page.goto("/en/terms");
   const footer = page.locator("footer");
   await expect(footer.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/en/guide");
-  await expect(footer.getByRole("link", { name: "Track order" })).toHaveAttribute("href", "/en/track");
+  await expect(footer.getByRole("link", { name: "Track Order" })).toHaveAttribute("href", "/en/track");
   const xml = await (await request.get("/sitemap.xml")).text();
   expect(xml).toContain("/en/guide");
   expect(xml).toContain("/ja/track");
@@ -406,7 +406,7 @@ test.describe("polish", () => {
     await page.keyboard.press("Enter");
     await expect(btn).toBeFocused();
     await expect(page.getByTestId("address-check").getByRole("status")).toContainText("One character");
-    await expect(page.getByTestId("address-check").getByRole("button", { name: "Compare again" })).toBeFocused();
+    await expect(page.getByTestId("address-check").getByRole("button", { name: "Compare Again" })).toBeFocused();
   });
 
   test("guide (phones): the chapter pill steps aside for the closing call to action and is not a link name", async ({ page, isMobile }) => {
@@ -441,7 +441,7 @@ test.describe("cash areas map", () => {
       await expect(map.locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
       await expect(map.locator('[data-route="denpasar"]')).toHaveCount(1);
     }
-    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose this area" }).click();
+    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose This Area" }).click();
     await page.locator("#exits").scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await expect(map.locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
@@ -450,7 +450,7 @@ test.describe("cash areas map", () => {
   test("keyboard focus previews an area too", async ({ page, isMobile }) => {
     test.skip(isMobile, "desktop keyboard");
     await page.goto("/en");
-    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose this area" }).focus();
+    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose This Area" }).focus();
     await expect(page.getByTestId("area-map").locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
   });
 });

@@ -10,7 +10,7 @@ export const en = {
   },
   nav: {
     guide: "Guide",
-    track: "Track order",
+    track: "Track Order",
     tryCalculator: "Try Calculator",
     howItWorks: "How It Works",
     locations: "Locations",
@@ -24,7 +24,7 @@ export const en = {
     home: "LocaX home",
   },
   home: {
-    chooseArea: "Choose this area",
+    chooseArea: "Choose This Area",
     feesTitle: "Every fee on screen before you agree",
     courierLine: "Cash delivery adds a courier fee that depends on the area.",
     deliveryTitle: "Cash delivery areas in Bali",
@@ -296,7 +296,7 @@ export const en = {
     intro: "Enter the reference from your order page. It starts with LX-.",
     label: "Order reference",
     help: "Format LX-XXXXX-XXXXX. You can paste the whole order link.",
-    submit: "Track order",
+    submit: "Track Order",
     checking: "Checking…",
     notFound: "No order with this reference. Check each character and try again.",
     incomplete: "The reference has 10 characters after LX-.",
@@ -306,7 +306,7 @@ export const en = {
     deviceEmpty: "Orders you create on this device will appear here.",
     remove: "Remove {ref} from this device",
     noLookup: "We can't look up orders by name or contact details.",
-    another: "Track another order",
+    another: "Track Another Order",
     ctaTitle: "Not ordered yet?",
     ctaText: "See what you'd receive, with every fee shown.",
   },
@@ -349,7 +349,7 @@ export const en = {
       "onOrder": "Address on your order page",
       "pasted": "Address you pasted",
       "compare": "Compare",
-      "again": "Compare again",
+      "again": "Compare Again",
       "found": "One character in the middle is different. Always check the whole address, or use the copy button on your order page.",
       "example": "Example, do not send"
     },
@@ -367,7 +367,7 @@ export const en = {
         "We check it and your details",
         "Your Rupiah is paid out"
       ],
-      "track": "Track an order"
+      "track": "Track an Order"
     },
     "safety": {
       "title": "Stay safe",

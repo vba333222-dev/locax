@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader, Section } from "@/components/layout/Section";
+import { Mood } from "@/components/home/Mood";
 import { PageTransition } from "@/components/motion/PageTransition";
+import { Shader } from "@/components/motion/Shader";
 import { OrderForm } from "@/components/order/OrderForm";
 import { getDictionary } from "@/i18n";
 import { pageMetadata, resolveLocale, type LocaleParams } from "@/lib/page";
@@ -17,7 +19,9 @@ export default async function OrderFormPage({ params }: LocaleParams) {
   const dict = getDictionary(locale);
   return (
     <PageTransition>
-    <div data-surface="dark" className="min-h-[80svh] bg-night-950 text-mist-50">
+    <div data-surface="dark" data-glow="0.3" data-warm="0.35" className="relative isolate min-h-[80svh] overflow-x-clip text-mist-50">
+    <Shader fixed />
+    <Mood />
     <Section className="pt-10 sm:pt-16">
       <PageHeader title={dict.orderForm.title} intro={dict.orderForm.intro} locale={locale} />
       <div className="mt-10 lg:mt-14">

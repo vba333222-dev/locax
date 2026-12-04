@@ -173,6 +173,7 @@ Source of truth: `src/lib/tokens.ts` (palette, `dusk` roles, contrast pairs unde
 - Display headings rise word by word (`SplitText`, split with `Intl.Segmenter` so CJK splits into words). Real text stays in the DOM.
 - Russian display sizes step down and hyphenate; CJK gets more leading and no negative tracking (`globals.css`, Home block).
 - A split word may never be wider than its line (`overflow-wrap: anywhere` on split words).
+- English casing: headings and body are sentence case ("How it works"); buttons, nav and footer links are Title Case ("Track Order", "Choose This Area"); legal document names keep their own (Terms of Service). Sentence-shaped links ("New to USDT? Read the guide") stay sentence case.
 
 ## Layout
 
