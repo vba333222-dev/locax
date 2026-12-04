@@ -79,6 +79,8 @@ export const en = {
       source: "Source: {source}",
       updated: "Updated {seconds}s ago",
       delayedNote: "This rate is from a backup path and may be slightly behind the market.",
+      noNetworksTitle: "Quotes open soon",
+      noNetworksText: "We are setting up the networks you can send USDT on. Your price will appear here as soon as one is ready.",
       unavailableTitle: "Quotes are paused",
       unavailableText: "We cannot show a fresh market rate right now, so we are not showing a price. Please try again in a moment.",
       connectingText: "Fetching the latest market rate…",

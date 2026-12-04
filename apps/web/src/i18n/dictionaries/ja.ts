@@ -77,6 +77,8 @@ export const ja: Dictionary = {
       source: "情報元：{source}",
       updated: "{seconds}秒前に更新",
       delayedNote: "このレートは予備経路のもので、市場より少し遅れている可能性があります。",
+      noNetworksTitle: "まもなく見積もりを表示します",
+      noNetworksText: "USDT を送金できるネットワークを準備中です。準備ができ次第、ここに価格が表示されます。",
       unavailableTitle: "見積もりを停止中",
       unavailableText: "最新の市場レートを表示できないため、価格は表示していません。しばらくしてからお試しください。",
       connectingText: "最新の市場レートを取得しています…",

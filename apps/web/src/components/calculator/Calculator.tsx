@@ -81,6 +81,7 @@ function Choice({ group, active, onSelect, className, children }: { group: strin
 export function Calculator() {
   const s = useQuote();
   const { c, locale, q } = s;
+  const noNetworks = !s.paused && s.networks.length === 0;
 
   // the hero's current swells with the amount; a motion value, so typing never re-renders the shader
   useEffect(() => {
@@ -100,6 +101,13 @@ export function Calculator() {
         <p className="mt-2 text-sm text-mist-300" data-testid="rate-meta">
           {fmt(c.live.source, { source: c.live.sources[s.market.source] })} · {fmt(c.live.updated, { seconds: String(s.market.ageSec) })}
         </p>
+      )}
+      {/* live rate is fine, but no network is enabled yet: say so instead of showing an empty choice and "Rp —" */}
+      {noNetworks && (
+        <div role="status" data-testid="no-networks" className="mt-4 rounded-2xl bg-mist-50/[0.06] p-4 ring-1 ring-inset ring-mist-400">
+          <p className="font-semibold text-mist-50">{c.live.noNetworksTitle}</p>
+          <p className="mt-1 text-sm text-mist-200">{c.live.noNetworksText}</p>
+        </div>
       )}
       {s.paused && (
         <div role="status" data-testid="rate-paused" className="mt-4 rounded-2xl bg-mist-50/[0.06] p-4 ring-1 ring-inset ring-mist-400">
@@ -149,13 +157,15 @@ export function Calculator() {
         </div>
 
         <div className="grid gap-5 @lg:grid-cols-2 @lg:gap-4">
-          <Select label={c.network} hint={c.networkHelp} value={s.network?.id ?? ""} onChange={(e) => s.setNetworkId(e.target.value)}>
-            {s.networks.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.label} ({n.standard})
-              </option>
-            ))}
-          </Select>
+          {!noNetworks && (
+            <Select label={c.network} hint={c.networkHelp} value={s.network?.id ?? ""} onChange={(e) => s.setNetworkId(e.target.value)}>
+              {s.networks.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.label} ({n.standard})
+                </option>
+              ))}
+            </Select>
+          )}
 
           <div>
             <p id="method-label" className="mb-2 text-sm font-medium text-mist-200">{c.payout}</p>

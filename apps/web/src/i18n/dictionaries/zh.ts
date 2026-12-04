@@ -77,6 +77,8 @@ export const zh: Dictionary = {
       source: "来源：{source}",
       updated: "{seconds} 秒前更新",
       delayedNote: "此汇率来自备用通道，可能略滞后于市场。",
+      noNetworksTitle: "报价即将开放",
+      noNetworksText: "我们正在设置可用于发送 USDT 的网络。一旦有网络就绪，价格就会显示在这里。",
       unavailableTitle: "暂停报价",
       unavailableText: "目前无法显示最新市场汇率，因此不显示价格。请稍后再试。",
       connectingText: "正在获取最新市场汇率…",
