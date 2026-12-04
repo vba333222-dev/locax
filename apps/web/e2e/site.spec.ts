@@ -1,0 +1,213 @@
+import { expect, test } from "@playwright/test";
+
+const paths = ["", "/terms", "/privacy", "/risk-disclosure"];
+const locales = ["en", "ru", "zh", "ja"];
+
+for (const locale of locales) {
+  for (const p of paths) {
+    test(`${locale}${p || "/"} loads, has one h1, no overflow, no console errors`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+      page.on("pageerror", (e) => errors.push(e.message));
+      const res = await page.goto(`/${locale}${p}`);
+      expect(res?.status()).toBe(200);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, "horizontal overflow in px").toBeLessThanOrEqual(0);
+      expect(errors).toEqual([]);
+    });
+  }
+}
+
+test("root redirects to /en and unknown locale is a 404", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/en$/);
+  const res = await page.goto("/xx/terms");
+  expect(res?.status()).toBe(404);
+});
+
+test("the old pages land on the one page and keep a shared selection", async ({ page }) => {
+  for (const old of ["/en/exchange", "/en/how-it-works", "/en/faq", "/en/contact", "/en/about", "/en/locations", "/en/locations/canggu"]) {
+    await page.goto(old);
+    await expect(page, old).toHaveURL(/\/en$/);
+  }
+  await page.goto("/id/exchange?usdt=100");
+  await expect(page).toHaveURL(/\/en\?usdt=100$/);
+  await expect(page.getByRole("region", { name: "Exchange calculator" }).getByLabel("You send")).toHaveValue("100");
+});
+
+test.describe("calculator (demo rate)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/en");
+  });
+
+  test("default 1,000 USDT matches the brief's illustrative example, line by line on the fee board", async ({ page }) => {
+    const calc = page.getByRole("region", { name: "Exchange calculator" });
+    await expect(calc.getByText("Rp16,137,000").first()).toBeVisible();
+    const board = page.locator("#fees");
+    for (const v of ["Rp16,500,000", "−Rp330,000", "−Rp33,000", "Rp16,137,000", "Rp50,000"]) await expect(board.getByText(v, { exact: true }).first()).toBeAttached();
+  });
+
+  test("is clearly marked as a demo and never shows a live badge", async ({ page }) => {
+    await expect(page.getByText("Demo rate, not live").first()).toBeVisible();
+    await expect(page.getByText(/^live rate$/i)).toHaveCount(0);
+  });
+
+  test("recalculates for another amount, on the calculator and the fee board", async ({ page }) => {
+    const calc = page.getByRole("region", { name: "Exchange calculator" });
+    await calc.getByLabel("You send").fill("100");
+    // 100 x 16,500 = 1,650,000 ; fee 33,000 ; network 2 USDT = 33,000 ; payout 1,584,000
+    await expect(calc.getByText("Rp1,584,000").first()).toBeVisible();
+    await expect(page.locator("#fees")).toContainText("Rp1,650,000");
+  });
+
+  test("switching network changes the network fee", async ({ page }) => {
+    const calc = page.getByRole("region", { name: "Exchange calculator" });
+    await calc.getByLabel("Network", { exact: true }).selectOption({ label: "BNB Smart Chain (BEP-20)" });
+    // 0.5 USDT x 16,500 = 8,250 ; payout 16,500,000 - 330,000 - 8,250
+    await expect(calc.getByText("Rp16,161,750").first()).toBeVisible();
+  });
+
+  test("shows limit errors and ignores non-numeric input", async ({ page }) => {
+    const calc = page.getByRole("region", { name: "Exchange calculator" });
+    const input = calc.getByLabel("You send");
+    await input.fill("5");
+    await expect(calc.getByRole("alert")).toHaveText("The minimum is 20 USDT.");
+    await input.fill("9999");
+    await expect(calc.getByRole("alert")).toHaveText("The maximum is 5,000 USDT.");
+    await input.fill("0");
+    await expect(calc.getByRole("alert")).toHaveText("The minimum is 20 USDT.");
+    await input.fill("12abc");
+    await expect(input).toHaveValue("12abc");
+    await expect(calc.getByRole("alert")).toHaveText("Enter a valid amount, numbers only.");
+    await expect(calc.getByRole("button", { name: "See What Happens Next" })).toBeDisabled();
+  });
+
+  test("courier fee and the exits appear only for cash delivery", async ({ page }) => {
+    const calc = page.getByRole("region", { name: "Exchange calculator" });
+    await expect(page.locator("#fees")).toContainText("Courier fee");
+    await expect(calc.getByRole("radiogroup", { name: "Delivery area" }).getByRole("radio")).toHaveCount(2);
+    await calc.getByRole("radio", { name: "Bank transfer" }).click();
+    await expect(page.locator("#fees")).not.toContainText("Courier fee");
+    await expect(calc.getByRole("radiogroup", { name: "Delivery area" })).toHaveCount(0);
+  });
+
+  test("an exit board sets the delivery area for the whole page", async ({ page }) => {
+    const calc = page.getByRole("region", { name: "Exchange calculator" });
+    await calc.getByRole("radio", { name: "Bank transfer" }).click();
+    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose this area" }).click();
+    await expect(calc.getByRole("radio", { name: /Denpasar/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("#fees")).toContainText("Rp60,000");
+    await expect(page).toHaveURL(/area=denpasar/);
+  });
+});
+
+test("payout digits roll to the new value and the fee split follows", async ({ page }) => {
+  await page.goto("/en");
+  const calc = page.getByRole("region", { name: "Exchange calculator" });
+  await expect(calc.getByTestId("fee-bar")).toContainText("97.8%");
+  await calc.getByLabel("You send").fill("100");
+  await expect(calc.getByText("Rp1,584,000").first()).toBeVisible();
+  await expect(calc.getByTestId("fee-bar")).toContainText("96.0%");
+  // the drawn strips must show the same digits as the text
+  await expect.poll(() => calc.locator(".roll-digit").evaluateAll((els) => els.map((e) => Math.round(-new DOMMatrix(getComputedStyle(e, "::before").transform).m42 / e.clientHeight)).join(""))).toBe("1584000");
+});
+
+test("one page: every section is addressable and only Kuta and Denpasar are served", async ({ page }) => {
+  await page.goto("/en");
+  for (const id of ["calculator", "fees", "route", "exits", "faq"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
+  await expect(page.locator("#exits article")).toHaveCount(2);
+  await expect(page.locator("#exits")).toContainText("Kuta");
+  await expect(page.locator("#exits")).toContainText("Denpasar");
+  await expect(page.locator("body")).not.toContainText(/Canggu|Seminyak|Ubud|Uluwatu|Sanur/);
+});
+
+test("Russian decimal comma is not read as a bigger amount", async ({ page }) => {
+  await page.goto("/ru");
+  const input = page.getByRole("region", { name: "Калькулятор обмена" }).getByLabel("Вы отправляете");
+  await input.fill("100,5");
+  await expect(input).toHaveValue("100,5");
+  // 100.5 x 16,500, not 1005 x 16,500
+  await expect(page.getByText(/^Rp1\s5\d\d\s\d{3}$/).first()).toBeVisible();
+});
+
+test("language switch keeps the page and updates copy", async ({ page, isMobile }) => {
+  await page.goto("/en/terms");
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("link", { name: "日本語" }).first().click();
+  await expect(page).toHaveURL(/\/ja\/terms$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("利用規約");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+});
+
+test("mobile menu opens, traps nothing behind it, closes with Escape", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile only");
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Locations" })).toBeVisible();
+  // "visible" is not enough: the menu once rendered clipped to the 64px header
+  expect((await menu.boundingBox())!.height).toBe(page.viewportSize()!.height);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});
+
+test("FAQ items expand", async ({ page }) => {
+  await page.goto("/en", { waitUntil: "load" });
+  const first = page.locator("#faq details").first();
+  await first.locator("summary").click();
+  await expect(first).toHaveAttribute("open", "");
+  await expect(page.locator("#faq details")).toHaveCount(6);
+});
+
+test("closed ordering is not advertised as open", async ({ page }) => {
+  await page.goto("/en");
+  const body = page.locator("body");
+  await expect(body).toContainText("Planned area");
+  await expect(body).toContainText("Orders are not open yet");
+  await expect(body).not.toContainText(/Accepting orders|Live exchange rates|Track your order online/);
+});
+
+test("copy never claims licensing, approval or instant delivery", async ({ page }) => {
+  test.setTimeout(120_000); // opens every page in every language
+  const banned = /licensed by|ojk[- ]approved|approved by|government[- ]approved|official indonesian|instant(ly)?\b|guaranteed (delivery|speed)/i;
+  for (const locale of locales) {
+    for (const p of paths) {
+      await page.goto(`/${locale}${p}`, { waitUntil: "domcontentloaded" });
+      const text = await page.locator("body").innerText();
+      expect(text, `${locale}${p}`).not.toMatch(banned);
+    }
+  }
+});
+
+test("robots, sitemap and open graph image are served", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toContain("Disallow: /admin");
+  const sitemap = await request.get("/sitemap.xml");
+  const xml = await sitemap.text();
+  expect(xml).toContain("/ja/terms");
+  expect(xml).not.toContain("/faq");
+  const og = await request.get("/en/opengraph-image");
+  expect(og.headers()["content-type"]).toContain("image/png");
+});
+
+test("logos and favicon are served locally", async ({ request }) => {
+  for (const f of ["/brand/logo.svg", "/brand/logo-dark.svg", "/brand/icon.svg", "/icon.svg"]) {
+    const r = await request.get(f);
+    expect(r.status(), f).toBe(200);
+  }
+});
+
+test("pages load without console errors or CSP violations", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  for (const path of ["/en", "/ru", "/zh", "/ja", "/en/terms"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  expect(problems).toEqual([]);
+});

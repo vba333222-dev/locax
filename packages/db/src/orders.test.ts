@@ -1,0 +1,253 @@
+import { randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createTestDb } from "./testing";
+import type { Db } from "./client";
+import { decryptJson } from "./crypto";
+import { createOrder, expireDueOrders, getPublicOrder, newReference, orderHistory, OrderError, readPayoutDetails, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
+import { auditLog, networks, orders, settings } from "./schema";
+import { seed } from "./seed";
+import { getSetting, setSetting, SettingError } from "./settings";
+
+let db: Db;
+let close: () => Promise<void>;
+const key = randomBytes(32);
+const good: RateInput = { status: "ok", rate: "16500", source: "indodax", transport: "ws", basis: "bid", ageMs: 800, staleMs: 30_000 };
+let rate: RateInput;
+let t0: Date;
+const deps = (over: Partial<OrderDeps> = {}): OrderDeps => ({ getRate: async () => rate, ordersHardEnabled: true, encryptionKey: key, now: () => t0, ...over });
+const input = { usdt: "1000", networkId: "trc20", payoutMethod: "bank" as const, customerName: "Jane Visitor", customerContact: "jane@example.com", payoutDetails: { bank: "BCA", account: "1234567890" } };
+const ADDR = "TXyzExampleAddressForTestsOnly000000000";
+
+beforeAll(async () => {
+  ({ db, close } = await createTestDb());
+});
+afterAll(() => close());
+beforeEach(async () => {
+  await db.delete(auditLog);
+  await db.delete((await import("./schema.js")).orderEvents);
+  await db.delete(orders);
+  await db.delete(settings);
+  await db.delete((await import("./schema.js")).locations);
+  await db.delete(networks);
+  await seed(db);
+  await db.update(networks).set({ enabled: true, depositAddress: ADDR }).where(eq(networks.id, "trc20"));
+  await setSetting(db, "orders_enabled", true, "test");
+  rate = { ...good };
+  t0 = new Date("2026-12-01T10:00:00Z");
+});
+
+const code = async (p: Promise<unknown>) => p.then(() => "ok", (e) => (e instanceof OrderError ? e.code : `other:${(e as Error).message}`));
+
+describe("gates", () => {
+  it("orders are closed by default after seeding", async () => {
+    await setSetting(db, "orders_enabled", false, "test");
+    expect(await code(createOrder(db, deps(), input))).toBe("ORDERS_CLOSED");
+  });
+  it("the environment hard switch alone or the setting alone is not enough", async () => {
+    expect(await code(createOrder(db, deps({ ordersHardEnabled: false }), input))).toBe("ORDERS_CLOSED");
+    await setSetting(db, "orders_enabled", false, "test");
+    expect(await code(createOrder(db, deps({ ordersHardEnabled: true }), input))).toBe("ORDERS_CLOSED");
+  });
+  it("a corrupt orders_enabled row falls back to closed", async () => {
+    await db.update(settings).set({ value: "yes please" }).where(eq(settings.key, "orders_enabled"));
+    expect(await getSetting(db, "orders_enabled")).toBe(false);
+  });
+  it("seeded networks have no deposit address and are disabled", async () => {
+    const [bep] = await db.select().from(networks).where(eq(networks.id, "bep20"));
+    expect(bep).toMatchObject({ enabled: false, depositAddress: null });
+    expect(await code(createOrder(db, deps(), { ...input, networkId: "bep20" }))).toBe("NETWORK_UNAVAILABLE");
+  });
+});
+
+describe("createOrder", () => {
+  it("locks the spec example quote and keeps fees separate", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(o.status).toBe("PENDING_DEPOSIT");
+    expect(o.quote).toMatchObject({ usdt: "1000", rate: "16500", grossIdr: "16500000", serviceFeeIdr: "330000", networkFeeIdr: "33000", payoutIdr: "16137000", courierFeeIdr: "0", usdtToSend: "1000", source: "indodax", transport: "ws" });
+    expect(o.depositAddress).toBe(ADDR);
+    expect(o.quoteExpiresAt).toBe("2026-12-01T10:05:00.000Z");
+    expect(o.reference).toMatch(/^LX-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
+  });
+
+  it("refuses without a fresh rate and never substitutes one", async () => {
+    for (const bad of [{ ...good, status: "unavailable" as const, rate: null }, { ...good, ageMs: 30_001 }, { ...good, ageMs: null }]) {
+      rate = bad;
+      expect(await code(createOrder(db, deps(), input))).toBe("RATE_UNAVAILABLE");
+    }
+    expect(await code(createOrder(db, deps({ getRate: async () => Promise.reject(new Error("worker down")) }), input))).toBe("RATE_UNAVAILABLE");
+    expect(await db.select().from(orders)).toHaveLength(0);
+  });
+
+  it("accepts a degraded (backup/REST) rate and records how it was obtained", async () => {
+    rate = { ...good, status: "degraded", source: "tokocrypto", transport: "rest" };
+    const o = await createOrder(db, deps(), input);
+    expect(o.quote).toMatchObject({ source: "tokocrypto", transport: "rest" });
+  });
+
+  it("rejects out-of-range amounts and bad input", async () => {
+    for (const usdt of ["19", "5001", "abc", "-5", "1e3", ""]) expect(await code(createOrder(db, deps(), { ...input, usdt }))).toBe("QUOTE_INVALID");
+    expect(await code(createOrder(db, deps(), { ...input, customerName: "J" }))).toBe("INVALID_INPUT");
+    expect(await code(createOrder(db, deps(), { ...input, payoutMethod: "crypto" as never }))).toBe("INVALID_INPUT");
+  });
+
+  it("cash needs a delivery area; courier fee is a separate line and is not deducted from the payout", async () => {
+    expect(await code(createOrder(db, deps(), { ...input, payoutMethod: "cash" }))).toBe("LOCATION_UNAVAILABLE");
+    expect(await code(createOrder(db, deps(), { ...input, payoutMethod: "cash", locationSlug: "canggu" }))).toBe("LOCATION_UNAVAILABLE");
+    const o = await createOrder(db, deps(), { ...input, payoutMethod: "cash", locationSlug: "kuta" });
+    expect(o.quote).toMatchObject({ courierFeeIdr: "50000", payoutIdr: "16137000" });
+  });
+
+  it("encrypts payout details at rest and only decrypts with the right key", async () => {
+    const o = await createOrder(db, deps(), input);
+    const [row] = await db.select().from(orders).where(eq(orders.reference, o.reference));
+    expect(row!.payoutDetailsEnc).toMatch(/^v1\./);
+    expect(row!.payoutDetailsEnc).not.toContain("1234567890");
+    expect(decryptJson(row!.payoutDetailsEnc!, key)).toEqual(input.payoutDetails);
+    expect(await readPayoutDetails(db, o.reference, key)).toEqual(input.payoutDetails);
+    expect(() => decryptJson(row!.payoutDetailsEnc!, randomBytes(32))).toThrow();
+    const tampered = row!.payoutDetailsEnc!.slice(0, -2) + (row!.payoutDetailsEnc!.endsWith("AA") ? "BB" : "AA");
+    expect(() => decryptJson(tampered, key)).toThrow();
+  });
+
+  it("the public view hides contact details and the deposit address once not pending", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(JSON.stringify(o)).not.toMatch(/jane@example|Jane|1234567890/);
+    await transitionOrder(db, o.reference, "CANCELLED", "customer");
+    expect((await getPublicOrder(db, o.reference)).depositAddress).toBeNull();
+  });
+
+  it("references are unique and unguessable-looking", () => {
+    const set = new Set(Array.from({ length: 5000 }, newReference));
+    expect(set.size).toBe(5000);
+  });
+});
+
+describe("quote is never silently changed", () => {
+  it("later pricing or rate changes do not touch an existing order", async () => {
+    const o = await createOrder(db, deps(), input);
+    await setSetting(db, "pricing", { feeMode: "DEDUCT_PERCENT", servicePercent: "5", fixedServiceFeeIdr: "0", minUsdt: "20", maxUsdt: "5000", minPayoutIdr: "100000" }, "admin");
+    await db.update(networks).set({ feeAmount: "9" }).where(eq(networks.id, "trc20"));
+    const again = await getPublicOrder(db, o.reference);
+    expect(again.quote).toEqual(o.quote);
+    expect(again.quoteVersion).toBe(1);
+  });
+});
+
+describe("lifecycle", () => {
+  it("expires overdue orders exactly once and records it", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:04:59Z"))).toBe(0);
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:05:01Z"))).toBe(1);
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:06:00Z"))).toBe(0);
+    expect((await getPublicOrder(db, o.reference)).status).toBe("EXPIRED");
+    expect((await orderHistory(db, o.reference)).map((e) => e.toStatus)).toEqual(["PENDING_DEPOSIT", "EXPIRED"]);
+  });
+
+  it("on-time deposit -> DEPOSIT_RECEIVED, then the normal path to COMPLETED", async () => {
+    const o = await createOrder(db, deps(), input);
+    const tx = "a".repeat(64);
+    expect(await recordDeposit(db, o.reference, { txHash: tx, amountUsdt: "1000", actor: "op1" }, new Date("2026-12-01T10:02:00Z"))).toBe("DEPOSIT_RECEIVED");
+    for (const s of ["UNDER_REVIEW", "APPROVED", "PAYING_OUT", "COMPLETED"] as const) await transitionOrder(db, o.reference, s, "op1");
+    const hist = await orderHistory(db, o.reference);
+    expect(hist.map((e) => e.toStatus)).toEqual(["PENDING_DEPOSIT", "DEPOSIT_RECEIVED", "UNDER_REVIEW", "APPROVED", "PAYING_OUT", "COMPLETED"]);
+    const [row] = await db.select().from(orders).where(eq(orders.reference, o.reference));
+    expect(row!.completedAt).not.toBeNull();
+  });
+
+  it("late deposit (after expiry) is never auto-accepted at the old price: requote required, then explicit requote", async () => {
+    const o = await createOrder(db, deps(), input);
+    await expireDueOrders(db, new Date("2026-12-01T10:06:00Z"));
+    expect(await recordDeposit(db, o.reference, { txHash: "b".repeat(64), amountUsdt: "1000", actor: "op1" }, new Date("2026-12-01T10:30:00Z"))).toBe("REQUOTE_REQUIRED");
+    rate = { ...good, rate: "16300" };
+    const q = await requoteOrder(db, deps({ now: () => new Date("2026-12-01T10:31:00Z") }), o.reference, "op1");
+    expect(q.quoteVersion).toBe(2);
+    expect(q.quote.rate).toBe("16300");
+    expect(q.quote.payoutIdr).not.toBe(o.quote.payoutIdr);
+    expect(q.quoteExpiresAt).toBe("2026-12-01T10:36:00.000Z");
+    const hist = await orderHistory(db, o.reference);
+    expect(hist.at(-1)!.note).toMatch(/requoted v1->v2: payout 16137000 -> /);
+    await transitionOrder(db, o.reference, "UNDER_REVIEW", "op1"); // allowed now that a requote exists
+  });
+
+  it("a late deposit cannot move on to review without an explicit requote", async () => {
+    const o = await createOrder(db, deps(), input);
+    await expireDueOrders(db, new Date("2026-12-01T10:06:00Z"));
+    await recordDeposit(db, o.reference, { txHash: "7".repeat(64), amountUsdt: "1000", actor: "op1" }, new Date("2026-12-01T10:30:00Z"));
+    expect(await code(transitionOrder(db, o.reference, "UNDER_REVIEW", "op1"))).toBe("INVALID_TRANSITION");
+    await transitionOrder(db, o.reference, "REJECTED", "op1", "customer declined new rate");
+  });
+
+  it("an on-time deposit that is also past expiry by timestamp (job not yet run) is treated as late", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(await recordDeposit(db, o.reference, { txHash: "c".repeat(64), amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:05:01Z"))).toBe("REQUOTE_REQUIRED");
+  });
+
+  it("flags an amount mismatch in the history and refuses duplicate or malformed tx hashes", async () => {
+    const o = await createOrder(db, deps(), input);
+    await recordDeposit(db, o.reference, { txHash: "d".repeat(64), amountUsdt: "990", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    expect((await orderHistory(db, o.reference)).at(-1)!.note).toMatch(/AMOUNT MISMATCH: expected 1000\.00000000, received 990/);
+    const o2 = await createOrder(db, deps(), input);
+    expect(await code(recordDeposit(db, o2.reference, { txHash: "d".repeat(64), amountUsdt: "1000", actor: "op" }))).toBe("CONFLICT");
+    expect(await code(recordDeposit(db, o2.reference, { txHash: "zz", amountUsdt: "1000", actor: "op" }))).toBe("INVALID_INPUT");
+    expect(await code(recordDeposit(db, o2.reference, { txHash: "e".repeat(64), amountUsdt: "1e3", actor: "op" }))).toBe("INVALID_INPUT");
+  });
+
+  it("exact amount with trailing zeros is not a mismatch", async () => {
+    const o = await createOrder(db, deps(), input);
+    await recordDeposit(db, o.reference, { txHash: "f".repeat(64), amountUsdt: "1000.00", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    expect((await orderHistory(db, o.reference)).at(-1)!.note).toBe("deposit confirmed");
+  });
+
+  it("refuses invalid transitions", async () => {
+    const o = await createOrder(db, deps(), input);
+    for (const bad of ["COMPLETED", "APPROVED", "PAYING_OUT", "REFUNDED"] as const) expect(await code(transitionOrder(db, o.reference, bad, "op"))).toBe("INVALID_TRANSITION");
+    await transitionOrder(db, o.reference, "CANCELLED", "customer");
+    expect(await code(transitionOrder(db, o.reference, "DEPOSIT_RECEIVED", "op"))).toBe("INVALID_TRANSITION");
+    expect(await code(transitionOrder(db, "LX-NOPE0-NOPE0", "CANCELLED", "op"))).toBe("NOT_FOUND");
+  });
+
+  it("two operators racing: exactly one transition wins, history stays consistent", async () => {
+    const o = await createOrder(db, deps(), input);
+    await recordDeposit(db, o.reference, { txHash: "9".repeat(64), amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    await transitionOrder(db, o.reference, "UNDER_REVIEW", "op");
+    const results = await Promise.all([code(transitionOrder(db, o.reference, "APPROVED", "opA")), code(transitionOrder(db, o.reference, "REQUOTE_REQUIRED", "opB"))]);
+    expect(results.filter((r) => r === "ok")).toHaveLength(1);
+    const hist = await orderHistory(db, o.reference);
+    expect(hist.filter((e) => e.fromStatus === "UNDER_REVIEW")).toHaveLength(1);
+  });
+
+  it("rejected orders must be refunded, nothing else", async () => {
+    const o = await createOrder(db, deps(), input);
+    await recordDeposit(db, o.reference, { txHash: "8".repeat(64), amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    await transitionOrder(db, o.reference, "REJECTED", "op", "failed ID check");
+    expect(await code(transitionOrder(db, o.reference, "COMPLETED", "op"))).toBe("INVALID_TRANSITION");
+    await transitionOrder(db, o.reference, "REFUNDED", "op");
+  });
+});
+
+describe("settings and constraints", () => {
+  it("validates and audits settings changes", async () => {
+    await expect(setSetting(db, "pricing", { feeMode: "DEDUCT_PERCENT", servicePercent: "100", fixedServiceFeeIdr: "0", minUsdt: "20", maxUsdt: "5000", minPayoutIdr: "0" }, "a")).rejects.toThrow(SettingError);
+    await expect(setSetting(db, "pricing", { feeMode: "DEDUCT_PERCENT", servicePercent: "2", fixedServiceFeeIdr: "0", minUsdt: "100", maxUsdt: "50", minPayoutIdr: "0" }, "a")).rejects.toThrow(SettingError);
+    await expect(setSetting(db, "pricing", { feeMode: "DEDUCT_PERCENT", servicePercent: "-1", fixedServiceFeeIdr: "0", minUsdt: "1", maxUsdt: "5", minPayoutIdr: "0" }, "a")).rejects.toThrow(SettingError);
+    await expect(setSetting(db, "quote_validity_seconds", 5, "a")).rejects.toThrow(SettingError);
+    await setSetting(db, "quote_validity_seconds", 600, "alice");
+    const log = (await db.select().from(auditLog)).filter((l) => l.action === "setting.update" && l.target === "quote_validity_seconds").at(-1);
+    expect(log).toMatchObject({ actor: "alice", detail: { from: 300, to: 600 } });
+  });
+
+  it("the database itself rejects nonsense rows (defense in depth)", async () => {
+    const o = await createOrder(db, deps(), input);
+    await expect(db.update(orders).set({ payoutIdr: "0" }).where(eq(orders.reference, o.reference))).rejects.toThrow();
+    await expect(db.update(orders).set({ payoutMethod: "crypto" }).where(eq(orders.reference, o.reference))).rejects.toThrow();
+    await expect(db.update(networks).set({ feeAmount: "-1" })).rejects.toThrow();
+  });
+
+  it("seed is idempotent and does not reopen orders or addresses", async () => {
+    await seed(db);
+    expect(await getSetting(db, "orders_enabled")).toBe(false);
+    const [t] = await db.select().from(networks).where(eq(networks.id, "trc20"));
+    expect(t!.depositAddress).toBe(ADDR);
+  });
+});

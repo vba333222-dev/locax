@@ -1,0 +1,254 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { hotp, totpStep } from "@locax/db";
+
+const CONTROL = "http://127.0.0.1:4300";
+const BASE = "http://localhost:3101";
+const secrets = async () => (await (await fetch(`${CONTROL}/admin-secrets`)).json()) as { password: string; totp: { owner: string; ops: string } };
+const post = (path: string, body: unknown) => fetch(`${CONTROL}${path}`, { method: "POST", body: JSON.stringify(body) });
+
+async function signIn(browser: Browser, email: string, totpSecret?: string): Promise<BrowserContext> {
+  const s = await secrets();
+  const ctx = await browser.newContext({ baseURL: BASE });
+  const page = await ctx.newPage();
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(s.password);
+  // TOTP codes are single-use per 30 s step: use the current one (each role logs in once per run).
+  if (totpSecret) await page.getByLabel("Authenticator code").fill(hotp(totpSecret, totpStep(Date.now())));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/admin$/);
+  await page.close();
+  return ctx;
+}
+
+let owner: BrowserContext;
+let ops: BrowserContext;
+let viewer: BrowserContext;
+
+test.beforeAll(async ({ browser }) => {
+  const s = await secrets();
+  owner = await signIn(browser, "owner@locax.test", s.totp.owner);
+  ops = await signIn(browser, "ops@locax.test", s.totp.ops);
+  viewer = await signIn(browser, "viewer@locax.test");
+});
+test.afterAll(async () => {
+  await owner?.close();
+  await ops?.close();
+  await viewer?.close();
+  for (const w of ["indodax", "tokocrypto"] as const) await post("/set", { which: w, patch: { publish: true, restUp: true } });
+  await post("/orders-enabled", { enabled: true });
+});
+
+const createOrder = async (page: Page, over: Record<string, unknown> = {}) => {
+  const r = await page.request.post("/api/orders", {
+    headers: { origin: BASE },
+    data: { usdt: "1000", networkId: "trc20", payoutMethod: "bank", customerName: "Jane Visitor", customerContact: "jane@example.com", payoutDetails: { bankName: "BCA", accountNumber: "1234567890", accountHolder: "Jane Visitor" }, ...over },
+  });
+  expect(r.status(), await r.text()).toBe(201);
+  return (await r.json()) as { reference: string; quote: { payoutIdr: string; serviceFeeIdr: string } };
+};
+
+test("anonymous visitors are bounced to login, and admin pages are uncacheable and noindex", async ({ page, request }) => {
+  for (const p of ["/admin", "/admin/orders", "/admin/settings", "/admin/audit"]) {
+    await page.goto(p);
+    await expect(page).toHaveURL(/\/admin\/login$/);
+  }
+  const r = await request.get("/admin/login");
+  expect(r.headers()["cache-control"]).toContain("no-store");
+  expect(r.headers()["x-robots-tag"]).toContain("noindex");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("wrong credentials give one generic message; staff need the authenticator code", async ({ page }) => {
+  const s = await secrets();
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill("owner@locax.test");
+  await page.getByLabel("Password").fill("totally wrong password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByTestId("flash-error")).toHaveText("Invalid credentials.");
+  await page.getByLabel("Email").fill("nobody@locax.test");
+  await page.getByLabel("Password").fill(s.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByTestId("flash-error")).toHaveText("Invalid credentials.");
+  await page.getByLabel("Email").fill("ops@locax.test");
+  await page.getByLabel("Password").fill(s.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByTestId("flash-error")).toHaveText("Enter your authenticator code.");
+});
+
+test("accounts lock after repeated failures", async ({ page }) => {
+  const s = await secrets();
+  for (let i = 0; i < 5; i++) {
+    await page.goto("/admin/login");
+    await page.getByLabel("Email").fill("lock@locax.test");
+    await page.getByLabel("Password").fill(`wrong-password-${i}-xx`);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByTestId("flash-error")).toBeVisible();
+  }
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill("lock@locax.test");
+  await page.getByLabel("Password").fill(s.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByTestId("flash-error")).toContainText("temporarily locked");
+});
+
+test("dashboard shows ordering state and live market diagnostics from the worker", async () => {
+  const page = await owner.newPage();
+  await page.goto("/admin");
+  await expect(page.getByTestId("admin-user")).toContainText("owner@locax.test (owner)");
+  await expect(page.getByTestId("orders-state")).toContainText("Switch: ON · Server flag: ON");
+  await expect(page.getByTestId("rate-summary")).toContainText(/OK|DEGRADED/, { timeout: 15_000 });
+  await expect(page.getByTestId("rate-summary")).toContainText("indodax");
+  await page.close();
+});
+
+test("viewer can read orders but not change anything or reach settings", async () => {
+  const page = await viewer.newPage();
+  await page.goto("/admin/orders");
+  await expect(page.getByTestId("orders-table")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await page.goto("/admin/settings");
+  await expect(page).toHaveURL(/\/admin\?denied=1/);
+  await expect(page.getByTestId("flash-error")).toContainText("do not have permission");
+  const ord = await createOrder(page);
+  await page.goto(`/admin/orders/${ord.reference}`);
+  await expect(page.getByText("Actions")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Reveal payout/ })).toHaveCount(0);
+  await page.close();
+});
+
+test("operator runs an order end to end; payout details reveal is audited; settings are off-limits", async () => {
+  const page = await ops.newPage();
+  const ord = await createOrder(page);
+  await page.goto(`/admin/orders/${ord.reference}`);
+  await expect(page.getByTestId("admin-order-status")).toHaveText("PENDING_DEPOSIT");
+  // bad tx hash is refused with a message
+  await page.getByLabel("Deposit transaction hash").fill("short");
+  await page.getByLabel("USDT received").fill("1000");
+  await page.getByRole("button", { name: "Record deposit" }).click();
+  await expect(page.getByTestId("flash-error")).toContainText("Transaction hash looks invalid");
+  await page.getByLabel("Deposit transaction hash").fill("ab".repeat(32));
+  await page.getByLabel("USDT received").fill("1000");
+  await page.getByRole("button", { name: "Record deposit" }).click();
+  await expect(page.getByTestId("admin-order-status")).toHaveText("DEPOSIT_RECEIVED");
+  for (const [btn, status] of [["Mark UNDER_REVIEW", "UNDER_REVIEW"], ["Mark APPROVED", "APPROVED"], ["Mark PAYING_OUT", "PAYING_OUT"], ["Mark COMPLETED", "COMPLETED"]] as const) {
+    await page.getByRole("button", { name: btn }).click();
+    await expect(page.getByTestId("admin-order-status")).toHaveText(status);
+  }
+  await expect(page.getByTestId("order-history")).toContainText("DEPOSIT_RECEIVED → UNDER_REVIEW");
+  await expect(page.getByTestId("order-history")).toContainText("ops@locax.test");
+  await page.getByRole("button", { name: /Reveal payout details/ }).click();
+  await expect(page.getByTestId("payout-details")).toContainText("1234567890");
+  await page.goto("/admin/settings");
+  await expect(page).toHaveURL(/denied=1/);
+  await page.close();
+
+  const o = await owner.newPage();
+  await o.goto("/admin/audit");
+  await expect(o.getByTestId("audit-table")).toContainText("payout.reveal");
+  await expect(o.getByTestId("audit-table")).toContainText(ord.reference);
+  await o.close();
+});
+
+test("owner changes pricing: new orders use it, existing quotes stay locked; invalid pricing is refused", async () => {
+  const o = await owner.newPage();
+  const before = await createOrder(o);
+  await o.goto("/admin/settings");
+  const f = o.locator('form[aria-label="Pricing"]');
+  await f.getByLabel("Service percent").fill("100");
+  await f.getByRole("button", { name: "Save pricing" }).click();
+  await expect(o.getByTestId("flash-error")).toContainText(/invalid/i);
+  await f.getByLabel("Service percent").fill("3");
+  await f.getByRole("button", { name: "Save pricing" }).click();
+  await expect(o.getByTestId("flash-msg")).toContainText("Pricing saved");
+  const after = await createOrder(o);
+  expect(before.quote.serviceFeeIdr).toBe("330000");
+  expect(after.quote.serviceFeeIdr).toBe("495000");
+  const again = await (await o.request.get(`/api/orders/${before.reference}`)).json();
+  expect(again.quote.serviceFeeIdr).toBe("330000");
+  await o.goto("/admin/settings");
+  await o.locator('form[aria-label="Pricing"]').getByLabel("Service percent").fill("2");
+  await o.locator('form[aria-label="Pricing"]').getByRole("button", { name: "Save pricing" }).click();
+  await expect(o.getByTestId("flash-msg")).toContainText("Pricing saved");
+  await o.close();
+});
+
+test("networks: invalid or unchecksummed TRON addresses are refused and an address change needs confirmation", async () => {
+  const o = await owner.newPage();
+  await o.goto("/admin/networks");
+  const f = o.locator('form[aria-label="trc20"]');
+  await f.getByLabel("Deposit address").fill("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6x"); // wrong checksum
+  await f.getByLabel("Confirm address change").fill("Lj6x");
+  await f.getByRole("button", { name: /Save TRON/ }).click();
+  await expect(o.getByTestId("flash-error")).toContainText("not a valid TRC-20 address");
+  const good = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+  await o.locator('form[aria-label="trc20"]').getByLabel("Deposit address").fill(good);
+  await o.locator('form[aria-label="trc20"]').getByRole("button", { name: /Save TRON/ }).click();
+  await expect(o.getByTestId("flash-error")).toContainText("needs confirmation");
+  await o.locator('form[aria-label="trc20"]').getByLabel("Deposit address").fill(good);
+  await o.locator('form[aria-label="trc20"]').getByLabel("Confirm address change").fill(good.slice(-6));
+  await o.locator('form[aria-label="trc20"]').getByRole("button", { name: /Save TRON/ }).click();
+  await expect(o.getByTestId("flash-msg")).toContainText("saved");
+  // BEP-20 cannot be enabled without an address
+  const b = o.locator('form[aria-label="bep20"]');
+  await b.getByLabel("Enabled for orders").check();
+  await b.getByRole("button", { name: /Save BNB/ }).click();
+  await expect(o.getByTestId("flash-error")).toContainText("without a deposit address");
+  // restore the harness address so later tests still work
+  await o.goto("/admin/networks");
+  await o.close();
+});
+
+test("rate source settings reach the market worker (manual pin to Tokocrypto), then reset", async () => {
+  const o = await owner.newPage();
+  await o.goto("/admin/settings");
+  const f = o.locator('form[aria-label="Rate source"]');
+  await f.locator('select[name="primary"]').selectOption("tokocrypto");
+  await f.locator('select[name="mode"]').selectOption("manual");
+  await f.getByRole("button", { name: "Save rate settings" }).click();
+  await expect(o.getByTestId("flash-msg")).toContainText("Rate settings saved");
+  await expect.poll(async () => (await (await o.request.get("/api/rate")).json()).source, { timeout: 20_000 }).toBe("tokocrypto");
+  await o.goto("/admin");
+  await expect(o.getByTestId("rate-summary")).toContainText("tokocrypto");
+  await o.goto("/admin/settings");
+  await o.locator('form[aria-label="Rate source"]').getByRole("button", { name: "Reset to environment defaults" }).click();
+  await expect(o.getByTestId("flash-msg")).toContainText("reset");
+  await expect.poll(async () => (await (await o.request.get("/api/rate")).json()).source, { timeout: 20_000 }).toBe("indodax");
+  await o.close();
+});
+
+test("turning ordering on needs the typed confirmation; off applies immediately to customers", async () => {
+  const o = await owner.newPage();
+  await o.goto("/admin/settings");
+  await o.getByRole("button", { name: "Turn ordering OFF" }).click();
+  await expect(o.getByTestId("flash-msg")).toContainText("Orders switch is OFF");
+  expect((await o.request.post("/api/orders", { headers: { origin: BASE }, data: { usdt: "100", networkId: "trc20", payoutMethod: "bank", customerName: "Jane Visitor", customerContact: "jane@example.com", payoutDetails: { bankName: "BCA", accountNumber: "1234567890", accountHolder: "J" } } })).status()).toBe(403);
+  await o.getByRole("button", { name: "Turn ordering ON" }).click();
+  await expect(o.getByTestId("flash-error")).toContainText('Type "OPEN ORDERS"');
+  await o.getByLabel('Type "OPEN ORDERS" to confirm').fill("OPEN ORDERS");
+  await o.getByRole("button", { name: "Turn ordering ON" }).click();
+  await expect(o.getByTestId("flash-msg")).toContainText("Orders switch is ON");
+  await o.close();
+});
+
+test("logout ends the session", async ({ browser }) => {
+  const s = await secrets();
+  const ctx = await browser.newContext({ baseURL: BASE });
+  const page = await ctx.newPage();
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill("viewer2@locax.test");
+  await page.getByLabel("Password").fill(s.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/admin$/);
+  const cookies = await ctx.cookies();
+  const session = cookies.find((c) => c.name === "locax_admin")!;
+  expect(session.httpOnly).toBe(true);
+  expect(session.sameSite).toBe("Strict");
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/admin\/login/);
+  // replaying the old cookie must not work
+  await ctx.addCookies([session]);
+  await page.goto("/admin/orders");
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await ctx.close();
+});

@@ -1,0 +1,7 @@
+# One-off jobs: migrations, seed, admin CLI, maintenance. UNTESTED as an image; the same commands were run locally with tsx.
+FROM node:22-slim
+WORKDIR /app
+COPY . .
+RUN npm ci
+USER node
+CMD ["npm", "run", "maintenance", "-w", "packages/db"]

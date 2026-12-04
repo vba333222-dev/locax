@@ -1,0 +1,61 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+International visitors in Bali (and Indonesia more widely) who hold USDT and need Rupiah, mobile first. Design for the short-stay first-timer on a phone, who may need cash soon and may not know crypto terms, without slowing down long-stay repeat users who want rate, fees and speed of use.
+
+Secondary: operator staff using `/admin` to verify deposits, pay out and manage pricing.
+
+## Product Purpose
+
+Convert USDT to Indonesian Rupiah, paid out by cash delivery, bank transfer or e-wallet. Success: a visitor understands what they will receive, creates an order, sends USDT on the right network and gets their Rupiah.
+
+## Positioning
+
+Cash delivered where you are staying, with the full price visible before you commit. No Indonesian bank account needed for cash; rate, service fee, network fee and courier fee are separate lines; if there is no fresh market rate, quotes pause instead of guessing.
+
+## Operating Context
+
+- Flow: calculator, order with locked time-limited quote, send USDT to the shown address on the selected network, manual verification, payout, tracking by reference and private link.
+- Rates come from Indodax and Tokocrypto order books via the backend.
+- Deposit matching and payouts are manual. No customer notifications; the order page polls.
+- English default, plus Russian, Simplified Chinese and Japanese (Indonesian removed 2026-12-01).
+
+## Capabilities and Constraints
+
+- Real-money ordering is off by default (two independent switches). See `docs/GO_LIVE_CHECKLIST.md`.
+- Cash delivery covers Kuta and Denpasar only (decided 2026-12-04) and depends on couriers.
+- No claims of licensing, approval, official status, guaranteed speed or "instant" anything. USDT is not presented as a way to pay for goods and services in Indonesia.
+- Plain English; explain any crypto term.
+- Existing codebase: Next.js, React, Tailwind (`apps/web`), admin in the same app.
+- Undecided: KYC thresholds, licensing and company details, contact details, legal text (templates pending counsel).
+
+## Brand Commitments
+
+- Name: LocaX ("Loca", local, plus "X", exchange). This is the only fixed identity element.
+- The logo, colours, type and layout currently in the repo are open to replacement.
+- Redesign preference (2026-12-04, replaces the 2026-12-01 "conventional fintech, no themed metaphors" preference): nothing generic, an Awwwards-level "Impressive" bar, lots of animation and scroll effects. The public site is one page built around the calculator; few pages of quality over many generic ones. Still must not feel like crypto trading, a stiff bank or Bali-tourist ornament, and motion must not get in the way of reading the price.
+
+## Evidence on Hand
+
+- Site copy: `src/i18n/dictionaries/{en,ru,zh,ja}.ts` (all but English need native review).
+- Illustrative location fees and times, labelled as such on the site.
+- None exist, do not invent: testimonials, customer counts, volumes, press, licences, company registration, contact details, verified live rates.
+
+## Product Principles
+
+1. Show the full price before asking for commitment.
+2. Never show a stale or guessed number as live.
+3. Make irreversible mistakes (wrong network, wrong address) hard to make.
+4. First-timers first; keep the path short for repeat users.
+5. Claim only what is true today.
+
+## Accessibility & Inclusion
+
+No product-specific standard established yet.

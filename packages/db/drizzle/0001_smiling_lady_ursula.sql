@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "orders_deposit_tx_unique" ON "orders" USING btree ("deposit_tx_hash");

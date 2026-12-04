@@ -1,0 +1,195 @@
+"use server";
+
+import {
+  audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
+  validateDepositAddress, type OrderStatus, ORDER_STATUSES,
+} from "@locax/db";
+import { eq } from "drizzle-orm";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { allow } from "@/lib/rate-server";
+import { getDb, orderDeps } from "@/lib/server/app";
+import { ADMIN_COOKIE, adminKey, cookieOptions, flash, requireAdmin, requireTotpForStaff } from "@/lib/server/admin";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const ipOf = async () => ((await headers()).get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
+
+// ---------- auth ----------
+export async function loginAction(f: FormData): Promise<void> {
+  const db = getDb();
+  if (!db) redirect(flash("/admin/login", "err", "Admin is not configured."));
+  if (!allow(`login:${await ipOf()}`, Number(process.env.ADMIN_LOGIN_RATE_LIMIT ?? 10), 15 * 60_000)) redirect(flash("/admin/login", "err", "Too many attempts. Try again later."));
+  const r = await login(db, { email: str(f, "email"), password: String(f.get("password") ?? ""), totp: str(f, "code") || undefined, requireTotp: requireTotpForStaff(), key: adminKey() });
+  if (!r.ok) {
+    const msg = r.reason === "TOTP_REQUIRED" ? "Enter your authenticator code." : r.reason === "LOCKED" ? "Account temporarily locked. Try again later." : r.reason === "TOTP_NOT_SET_UP" ? "Two-factor authentication is not set up for this account. Ask an owner." : "Invalid credentials.";
+    redirect(flash("/admin/login", "err", msg));
+  }
+  (await cookies()).set(ADMIN_COOKIE, r.token, cookieOptions(r.expiresAt));
+  redirect("/admin");
+}
+
+export async function logoutAction(): Promise<void> {
+  const db = getDb();
+  const jar = await cookies();
+  if (db) await logout(db, jar.get(ADMIN_COOKIE)?.value);
+  jar.set(ADMIN_COOKIE, "", { ...cookieOptions(new Date(0)), maxAge: 0 });
+  redirect("/admin/login");
+}
+
+// ---------- orders ----------
+const ref = z.string().regex(/^LX-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
+
+function orderErr(path: string, e: unknown): never {
+  if (e instanceof OrderError || e instanceof SettingError) redirect(flash(path, "err", e.message));
+  throw e;
+}
+
+export async function transitionAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  const reference = ref.parse(str(f, "reference"));
+  const to = str(f, "to") as OrderStatus;
+  const path = `/admin/orders/${reference}`;
+  if (!ORDER_STATUSES.includes(to)) redirect(flash(path, "err", "Unknown status."));
+  // Deposit and requote have their own forms (they carry data); a bare transition cannot fake them.
+  if (to === "DEPOSIT_RECEIVED") redirect(flash(path, "err", "Record the deposit with its transaction hash instead."));
+  try {
+    await transitionOrder(db, reference, to, user.email, str(f, "note").slice(0, 500) || undefined);
+  } catch (e) {
+    orderErr(path, e);
+  }
+  revalidatePath(path);
+  redirect(flash(path, "msg", `Moved to ${to}.`));
+}
+
+export async function depositAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  const reference = ref.parse(str(f, "reference"));
+  const path = `/admin/orders/${reference}`;
+  try {
+    const to = await recordDeposit(db, reference, { txHash: str(f, "txHash"), amountUsdt: str(f, "amount"), actor: user.email });
+    redirect(flash(path, "msg", `Deposit recorded: ${to}.`));
+  } catch (e) {
+    if ((e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw e;
+    orderErr(path, e);
+  }
+}
+
+export async function requoteAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  const reference = ref.parse(str(f, "reference"));
+  const path = `/admin/orders/${reference}`;
+  try {
+    await requoteOrder(db, orderDeps(), reference, user.email);
+  } catch (e) {
+    orderErr(path, e);
+  }
+  redirect(flash(path, "msg", "New quote issued. Contact the customer before approving."));
+}
+
+export async function revealPayoutAction(_prev: unknown, f: FormData): Promise<{ details: Record<string, unknown> | null } | { error: string }> {
+  const { user, db } = await requireAdmin("payout.read");
+  const reference = ref.parse(str(f, "reference"));
+  try {
+    const details = await readPayoutDetails(db, reference, adminKey());
+    await audit(db, user.email, "payout.reveal", reference);
+    return { details };
+  } catch (e) {
+    return { error: e instanceof OrderError ? e.message : "Could not read payout details." };
+  }
+}
+
+// ---------- settings (owner only) ----------
+const dec = z.string().regex(/^\d+(\.\d+)?$/, "must be a plain number");
+
+export async function savePricingAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const p = z.object({ feeMode: z.enum(["DEDUCT_PERCENT", "ADD_PERCENT", "FIXED"]), servicePercent: dec, fixedServiceFeeIdr: dec, minUsdt: dec, maxUsdt: dec, minPayoutIdr: dec }).safeParse(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v).trim()])));
+  if (!p.success) redirect(flash("/admin/settings", "err", `Invalid pricing: ${p.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join(", ")}`));
+  try {
+    await setSetting(db, "pricing", p.data, user.email);
+  } catch (e) {
+    orderErr("/admin/settings", e);
+  }
+  redirect(flash("/admin/settings", "msg", "Pricing saved. New orders use it; existing quotes are unchanged."));
+}
+
+export async function saveQuoteValidityAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const n = Number(str(f, "seconds"));
+  try {
+    await setSetting(db, "quote_validity_seconds", n as number, user.email);
+  } catch (e) {
+    orderErr("/admin/settings", e);
+  }
+  redirect(flash("/admin/settings", "msg", "Quote validity saved."));
+}
+
+export async function setOrdersEnabledAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const enabled = str(f, "enabled") === "true";
+  // Opening real-money ordering needs a deliberate typed confirmation, not a stray click.
+  if (enabled && str(f, "confirm") !== "OPEN ORDERS") redirect(flash("/admin/settings", "err", 'Type "OPEN ORDERS" to confirm.'));
+  await setSetting(db, "orders_enabled", enabled, user.email);
+  redirect(flash("/admin/settings", "msg", enabled ? "Orders switch is ON (the server environment flag must also be on)." : "Orders switch is OFF."));
+}
+
+export async function saveRateConfigAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const reset = str(f, "reset") === "1";
+  try {
+    if (reset) await setSetting(db, "rate_config", null, user.email);
+    else {
+      const mode = str(f, "mode");
+      const first = str(f, "primary") as "indodax" | "tokocrypto";
+      const priority = first === "tokocrypto" ? (["tokocrypto", "indodax"] as const) : (["indodax", "tokocrypto"] as const);
+      await setSetting(
+        db,
+        "rate_config",
+        {
+          priority: [...priority],
+          mode: mode === "manual" ? { type: "manual", source: first } : { type: "auto" },
+          basis: str(f, "basis") as "bid",
+          staleMs: Math.round(Number(str(f, "staleSeconds")) * 1000),
+          sanityBandPct: str(f, "band"),
+          discrepancyAction: str(f, "discrepancy") as "warn",
+        },
+        user.email,
+      );
+    }
+  } catch (e) {
+    orderErr("/admin/settings", e);
+  }
+  redirect(flash("/admin/settings", "msg", reset ? "Rate settings reset to environment defaults." : "Rate settings saved. The worker applies them within about 10 seconds."));
+}
+
+export async function saveNetworkAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const id = z.string().regex(/^[a-z0-9-]{1,20}$/).parse(str(f, "id"));
+  const [net] = await db.select().from(networks).where(eq(networks.id, id));
+  if (!net) redirect(flash("/admin/networks", "err", "Unknown network."));
+  const fee = dec.safeParse(str(f, "feeAmount"));
+  const conf = z.coerce.number().int().min(1).max(1000).safeParse(str(f, "minConfirmations"));
+  const address = str(f, "depositAddress");
+  const enabled = f.get("enabled") === "on";
+  if (!fee.success || !conf.success) redirect(flash("/admin/networks", "err", "Check the fee and confirmations."));
+  if (address && !validateDepositAddress(net.standard, address)) redirect(flash("/admin/networks", "err", `That is not a valid ${net.standard} address.`));
+  if (enabled && !address) redirect(flash("/admin/networks", "err", "A network cannot be enabled without a deposit address."));
+  const changedAddress = (net.depositAddress ?? "") !== address;
+  if (changedAddress && address && str(f, "confirmAddress") !== address.slice(-6)) redirect(flash("/admin/networks", "err", `Changing a deposit address needs confirmation: type the last 6 characters (${address.slice(-6)}).`));
+  await db.update(networks).set({ feeAmount: fee.data, minConfirmations: conf.data, depositAddress: address || null, enabled }).where(eq(networks.id, id));
+  await audit(db, user.email, "network.update", id, { feeAmount: fee.data, enabled, addressChanged: changedAddress, from: net.depositAddress, to: address || null });
+  redirect(flash("/admin/networks", "msg", `${net.label} saved.`));
+}
+
+export async function saveLocationAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const slug = z.string().regex(/^[a-z0-9-]{1,30}$/).parse(str(f, "slug"));
+  const fee = z.string().regex(/^\d{1,9}$/).safeParse(str(f, "courierFeeIdr"));
+  if (!fee.success) redirect(flash("/admin/locations", "err", "Courier fee must be whole rupiah."));
+  await db.update(locations).set({ courierFeeIdr: fee.data, delivery: f.get("delivery") === "on", enabled: f.get("enabled") === "on" }).where(eq(locations.slug, slug));
+  await audit(db, user.email, "location.update", slug, { courierFeeIdr: fee.data, delivery: f.get("delivery") === "on", enabled: f.get("enabled") === "on" });
+  redirect(flash("/admin/locations", "msg", `${slug} saved.`));
+}
+

@@ -1,0 +1,24 @@
+{
+  "name": "@locax/market-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0",
+    "ws": "^8.23.1"
+  }
+}

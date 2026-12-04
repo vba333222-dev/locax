@@ -1,0 +1,178 @@
+import { sql } from "drizzle-orm";
+import { bigserial, boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+/**
+ * Money columns are `numeric` and are read/written as strings. Nothing here ever becomes a JS float.
+ * IDR columns are whole rupiah (scale 0). USDT columns keep 8 decimals.
+ */
+export const ORDER_STATUSES = [
+  "PENDING_DEPOSIT",
+  "DEPOSIT_RECEIVED",
+  "UNDER_REVIEW",
+  "REQUOTE_REQUIRED",
+  "APPROVED",
+  "PAYING_OUT",
+  "COMPLETED",
+  "REJECTED",
+  "REFUNDED",
+  "EXPIRED",
+  "CANCELLED",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const orderStatus = pgEnum("order_status", ORDER_STATUSES);
+
+export const ADMIN_ROLES = ["owner", "operator", "viewer"] as const;
+export type AdminRole = (typeof ADMIN_ROLES)[number];
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+/** Key/value runtime settings (pricing, quote validity, orders switch...). Every change is audited. */
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  updatedBy: text("updated_by").notNull().default("system"),
+});
+
+export const networks = pgTable(
+  "networks",
+  {
+    id: text("id").primaryKey(),
+    label: text("label").notNull(),
+    standard: text("standard").notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    feeAmount: numeric("fee_amount", { precision: 28, scale: 8 }).notNull(),
+    feeDenomination: text("fee_denomination").notNull().default("USDT"),
+    /** Never seeded and never invented: an operator must set it. A network without an address cannot take orders. */
+    depositAddress: text("deposit_address"),
+    minConfirmations: integer("min_confirmations").notNull().default(1),
+  },
+  (t) => [check("networks_fee_denom", sql`${t.feeDenomination} in ('USDT','IDR')`), check("networks_fee_nonneg", sql`${t.feeAmount} >= 0`)],
+);
+
+export const locations = pgTable(
+  "locations",
+  {
+    slug: text("slug").primaryKey(),
+    name: text("name").notNull(),
+    delivery: boolean("delivery").notNull().default(false),
+    enabled: boolean("enabled").notNull().default(true),
+    courierFeeIdr: numeric("courier_fee_idr", { precision: 24, scale: 0 }).notNull().default("0"),
+  },
+  (t) => [check("locations_fee_nonneg", sql`${t.courierFeeIdr} >= 0`)],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Public, unguessable handle (about 50 bits). Never a sequential id. */
+    reference: text("reference").notNull().unique(),
+    status: orderStatus("status").notNull().default("PENDING_DEPOSIT"),
+    networkId: text("network_id").notNull().references(() => networks.id),
+    payoutMethod: text("payout_method").notNull(),
+    locationSlug: text("location_slug").references(() => locations.slug),
+
+    // Quote snapshot. Locked at creation, only changed by an explicit, audited requote.
+    usdtAmount: numeric("usdt_amount", { precision: 28, scale: 8 }).notNull(),
+    usdtToSend: numeric("usdt_to_send", { precision: 28, scale: 8 }).notNull(),
+    rateIdr: numeric("rate_idr", { precision: 20, scale: 4 }).notNull(),
+    rateSource: text("rate_source").notNull(),
+    rateBasis: text("rate_basis").notNull(),
+    rateTransport: text("rate_transport").notNull(),
+    rateAgeMs: integer("rate_age_ms").notNull(),
+    grossIdr: numeric("gross_idr", { precision: 24, scale: 0 }).notNull(),
+    serviceFeeIdr: numeric("service_fee_idr", { precision: 24, scale: 0 }).notNull(),
+    networkFeeIdr: numeric("network_fee_idr", { precision: 24, scale: 0 }).notNull(),
+    courierFeeIdr: numeric("courier_fee_idr", { precision: 24, scale: 0 }).notNull(),
+    payoutIdr: numeric("payout_idr", { precision: 24, scale: 0 }).notNull(),
+    feeMode: text("fee_mode").notNull(),
+    servicePercent: numeric("service_percent", { precision: 8, scale: 4 }),
+    quoteSnapshot: jsonb("quote_snapshot").notNull(),
+    quoteExpiresAt: ts("quote_expires_at").notNull(),
+    quoteVersion: integer("quote_version").notNull().default(1),
+
+    depositAddress: text("deposit_address").notNull(),
+    depositTxHash: text("deposit_tx_hash"),
+    depositReceivedUsdt: numeric("deposit_received_usdt", { precision: 28, scale: 8 }),
+
+    customerName: text("customer_name").notNull(),
+    customerContact: text("customer_contact").notNull(),
+    /** AES-256-GCM encrypted JSON (bank/e-wallet/delivery details). See crypto.ts. */
+    payoutDetailsEnc: text("payout_details_enc"),
+
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    completedAt: ts("completed_at"),
+  },
+  (t) => [
+    index("orders_status_idx").on(t.status),
+    index("orders_expiry_idx").on(t.status, t.quoteExpiresAt),
+    index("orders_created_idx").on(t.createdAt),
+    // One on-chain deposit can fund at most one order. The check in recordDeposit is only a friendly pre-check; this is the guarantee.
+    uniqueIndex("orders_deposit_tx_unique").on(t.depositTxHash),
+    check("orders_method", sql`${t.payoutMethod} in ('cash','bank','ewallet')`),
+    check("orders_amounts_pos", sql`${t.usdtAmount} > 0 and ${t.usdtToSend} >= ${t.usdtAmount} and ${t.rateIdr} > 0`),
+    check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`),
+  ],
+);
+
+export const orderEvents = pgTable(
+  "order_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    orderId: uuid("order_id").notNull().references(() => orders.id),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status").notNull(),
+    actor: text("actor").notNull(),
+    note: text("note"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("order_events_order_idx").on(t.orderId, t.createdAt)],
+);
+
+export const adminUsers = pgTable(
+  "admin_users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").notNull().default("viewer"),
+    disabled: boolean("disabled").notNull().default(false),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    lockedUntil: ts("locked_until"),
+    /** AES-GCM encrypted TOTP secret (base32), or null when 2FA is not set up. */
+    totpSecretEnc: text("totp_secret_enc"),
+    /** Last accepted 30 s step, so one code cannot be replayed. */
+    totpLastStep: integer("totp_last_step"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [check("admin_role", sql`${t.role} in ('owner','operator','viewer')`)],
+);
+
+export const adminSessions = pgTable(
+  "admin_sessions",
+  {
+    /** SHA-256 of the session token. The raw token only exists in the cookie. */
+    idHash: text("id_hash").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => adminUsers.id, { onDelete: "cascade" }),
+    expiresAt: ts("expires_at").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("admin_sessions_user_idx").on(t.userId)],
+);
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    actor: text("actor").notNull(),
+    action: text("action").notNull(),
+    target: text("target"),
+    detail: jsonb("detail"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("audit_created_idx").on(t.createdAt)],
+);
+
+export const schema = { settings, networks, locations, orders, orderEvents, adminUsers, adminSessions, auditLog };

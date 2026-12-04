@@ -1,0 +1,336 @@
+import { calculateQuote, type QuoteBreakdown } from "@locax/pricing";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import type { Db } from "./client";
+import { decryptJson, encryptJson } from "./crypto";
+import { getSetting } from "./settings";
+import { locations, networks, orderEvents, orders, type OrderStatus } from "./schema";
+
+/** Allowed status transitions. Anything not listed is refused. */
+export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  PENDING_DEPOSIT: ["DEPOSIT_RECEIVED", "EXPIRED", "CANCELLED"],
+  DEPOSIT_RECEIVED: ["UNDER_REVIEW", "REQUOTE_REQUIRED", "REJECTED"],
+  UNDER_REVIEW: ["APPROVED", "REQUOTE_REQUIRED", "REJECTED"],
+  // Deposit arrived after the quote expired: an operator must requote explicitly, or refund.
+  REQUOTE_REQUIRED: ["UNDER_REVIEW", "REJECTED", "CANCELLED"],
+  APPROVED: ["PAYING_OUT", "REJECTED"],
+  PAYING_OUT: ["COMPLETED", "REJECTED"],
+  REJECTED: ["REFUNDED"],
+  EXPIRED: ["REQUOTE_REQUIRED"],
+  COMPLETED: [],
+  REFUNDED: [],
+  CANCELLED: [],
+};
+
+export type OrderErrorCode =
+  | "ORDERS_CLOSED"
+  | "RATE_UNAVAILABLE"
+  | "QUOTE_INVALID"
+  | "NETWORK_UNAVAILABLE"
+  | "LOCATION_UNAVAILABLE"
+  | "INVALID_INPUT"
+  | "NOT_FOUND"
+  | "INVALID_TRANSITION"
+  | "CONFLICT";
+
+export class OrderError extends Error {
+  constructor(
+    readonly code: OrderErrorCode,
+    message: string,
+    readonly detail?: Record<string, unknown>,
+  ) {
+    super(message);
+  }
+}
+
+/** The subset of the market-worker's public rate that an order needs. */
+export interface RateInput {
+  status: "ok" | "degraded" | "unavailable";
+  rate: string | null;
+  source: string | null;
+  transport: string | null;
+  basis: string;
+  ageMs: number | null;
+  staleMs: number;
+}
+
+export interface OrderDeps {
+  getRate: () => Promise<RateInput>;
+  now?: () => Date;
+  /**
+   * Hard switch from the environment (ORDERS_ENABLED=true). Real-money orders need BOTH this and the
+   * `orders_enabled` setting, so a database edit alone cannot open the product.
+   */
+  ordersHardEnabled: boolean;
+  encryptionKey: Buffer;
+}
+
+export interface CreateOrderInput {
+  usdt: string;
+  networkId: string;
+  payoutMethod: "cash" | "bank" | "ewallet";
+  locationSlug?: string | null;
+  customerName: string;
+  customerContact: string;
+  payoutDetails?: Record<string, unknown>;
+}
+
+const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base32, no I L O U
+export function newReference(): string {
+  const b = randomBytes(10);
+  let s = "";
+  for (let i = 0; i < 10; i++) s += ALPHABET[b[i]! & 31];
+  return `LX-${s.slice(0, 5)}-${s.slice(5)}`;
+}
+
+export interface PublicOrder {
+  reference: string;
+  status: OrderStatus;
+  network: { id: string; label: string; standard: string };
+  payoutMethod: string;
+  locationSlug: string | null;
+  quote: Omit<QuoteBreakdown, "networkFeeOriginal"> & { networkFee: QuoteBreakdown["networkFeeOriginal"]; source: string; transport: string };
+  quoteExpiresAt: string;
+  quoteVersion: number;
+  /** Only shown while the order can still receive a deposit. */
+  depositAddress: string | null;
+  createdAt: string;
+}
+
+type OrderRow = typeof orders.$inferSelect;
+
+async function toPublic(db: Db, row: OrderRow): Promise<PublicOrder> {
+  const [net] = await db.select().from(networks).where(eq(networks.id, row.networkId));
+  const snap = row.quoteSnapshot as QuoteBreakdown;
+  const { networkFeeOriginal, ...rest } = snap;
+  return {
+    reference: row.reference,
+    status: row.status,
+    network: { id: row.networkId, label: net?.label ?? row.networkId, standard: net?.standard ?? "" },
+    payoutMethod: row.payoutMethod,
+    locationSlug: row.locationSlug,
+    quote: { ...rest, networkFee: networkFeeOriginal, source: row.rateSource, transport: row.rateTransport },
+    quoteExpiresAt: row.quoteExpiresAt.toISOString(),
+    quoteVersion: row.quoteVersion,
+    depositAddress: row.status === "PENDING_DEPOSIT" ? row.depositAddress : null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInput): Promise<PublicOrder> {
+  const now = (deps.now ?? (() => new Date()))();
+
+  if (!deps.ordersHardEnabled || !(await getSetting(db, "orders_enabled"))) {
+    throw new OrderError("ORDERS_CLOSED", "Ordering is not open.");
+  }
+
+  const name = input.customerName.trim();
+  const contact = input.customerContact.trim();
+  if (name.length < 2 || name.length > 120 || contact.length < 3 || contact.length > 200) throw new OrderError("INVALID_INPUT", "Name or contact is invalid.");
+  if (!["cash", "bank", "ewallet"].includes(input.payoutMethod)) throw new OrderError("INVALID_INPUT", "Unknown payout method.");
+
+  const [net] = await db.select().from(networks).where(eq(networks.id, input.networkId));
+  if (!net || !net.enabled || !net.depositAddress) throw new OrderError("NETWORK_UNAVAILABLE", "This network is not available.");
+
+  let courierFee = "0";
+  let locationSlug: string | null = null;
+  if (input.payoutMethod === "cash") {
+    const [loc] = await db.select().from(locations).where(eq(locations.slug, input.locationSlug ?? ""));
+    if (!loc || !loc.enabled || !loc.delivery) throw new OrderError("LOCATION_UNAVAILABLE", "Cash delivery is not available in this area.");
+    courierFee = loc.courierFeeIdr;
+    locationSlug = loc.slug;
+  }
+
+  // Rate: only a fresh, present price. No demo or cached fallback, ever.
+  const r = await deps.getRate().catch(() => null);
+  if (!r || r.status === "unavailable" || !r.rate || !r.source || !r.transport || r.ageMs === null || r.ageMs > r.staleMs) {
+    throw new OrderError("RATE_UNAVAILABLE", "No fresh market rate is available right now.");
+  }
+
+  const pricing = await getSetting(db, "pricing");
+  const result = calculateQuote({
+    usdt: input.usdt,
+    rate: r.rate,
+    config: pricing,
+    networkFee: { amount: net.feeAmount, denomination: net.feeDenomination as "USDT" | "IDR" },
+    courierFeeIdr: courierFee,
+  });
+  if (!result.ok) throw new OrderError("QUOTE_INVALID", result.message, { code: result.code, limit: result.limit });
+  const q = result.quote;
+
+  const validity = await getSetting(db, "quote_validity_seconds");
+  const expiresAt = new Date(now.getTime() + validity * 1000);
+  const payoutEnc = input.payoutDetails ? encryptJson(input.payoutDetails, deps.encryptionKey) : null;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const reference = newReference();
+    try {
+      return await db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(orders)
+          .values({
+            reference,
+            networkId: net.id,
+            payoutMethod: input.payoutMethod,
+            locationSlug,
+            usdtAmount: q.usdt,
+            usdtToSend: q.usdtToSend,
+            rateIdr: q.rate,
+            rateSource: r.source!,
+            rateBasis: r.basis,
+            rateTransport: r.transport!,
+            rateAgeMs: Math.round(r.ageMs!),
+            grossIdr: q.grossIdr,
+            serviceFeeIdr: q.serviceFeeIdr,
+            networkFeeIdr: q.networkFeeIdr,
+            courierFeeIdr: q.courierFeeIdr,
+            payoutIdr: q.payoutIdr,
+            feeMode: q.serviceFeeMode,
+            servicePercent: q.servicePercent,
+            quoteSnapshot: q,
+            quoteExpiresAt: expiresAt,
+            depositAddress: net.depositAddress!,
+            customerName: name,
+            customerContact: contact,
+            payoutDetailsEnc: payoutEnc,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning();
+        await tx.insert(orderEvents).values({ orderId: row!.id, fromStatus: null, toStatus: "PENDING_DEPOSIT", actor: "customer", note: `quote v1 locked, rate ${q.rate} (${r.source}, ${r.transport})`, createdAt: now });
+        return toPublic(tx as unknown as Db, row!);
+      });
+    } catch (e) {
+      if (!/orders_reference_unique|duplicate key/i.test(String((e as Error).message) + String((e as { cause?: Error }).cause?.message))) throw e;
+    }
+  }
+  throw new OrderError("CONFLICT", "Could not allocate a reference, try again.");
+}
+
+export async function getPublicOrder(db: Db, reference: string): Promise<PublicOrder> {
+  const [row] = await db.select().from(orders).where(eq(orders.reference, reference));
+  if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
+  return toPublic(db, row);
+}
+
+/** Atomic status change with history. Row-locked, so two operators cannot both win a race. */
+export async function transitionOrder(db: Db, reference: string, to: OrderStatus, actor: string, note?: string, now: Date = new Date()): Promise<OrderStatus> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(orders).where(eq(orders.reference, reference)).for("update");
+    if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
+    if (!TRANSITIONS[row.status].includes(to)) throw new OrderError("INVALID_TRANSITION", `Cannot move from ${row.status} to ${to}.`, { from: row.status, to });
+    if (row.status === "REQUOTE_REQUIRED" && to === "UNDER_REVIEW") {
+      // Leaving "requote required" is only possible after an explicit requote, so a late deposit can never
+      // proceed at the old price by a stray click.
+      const ev = await tx.select().from(orderEvents).where(eq(orderEvents.orderId, row.id)).orderBy(desc(orderEvents.id));
+      const entered = ev.find((e) => e.toStatus === "REQUOTE_REQUIRED" && e.fromStatus !== "REQUOTE_REQUIRED");
+      const requoted = ev.find((e) => e.fromStatus === "REQUOTE_REQUIRED" && e.toStatus === "REQUOTE_REQUIRED" && (e.note ?? "").startsWith("requoted"));
+      if (!entered || !requoted || requoted.id < entered.id) throw new OrderError("INVALID_TRANSITION", "Issue a new quote first: this order's deposit arrived after its quote expired.", { from: row.status, to });
+    }
+    await tx
+      .update(orders)
+      .set({ status: to, updatedAt: now, completedAt: to === "COMPLETED" ? now : row.completedAt })
+      .where(eq(orders.id, row.id));
+    await tx.insert(orderEvents).values({ orderId: row.id, fromStatus: row.status, toStatus: to, actor, note: note ?? null, createdAt: now });
+    return row.status;
+  });
+}
+
+/** Marks overdue PENDING_DEPOSIT orders EXPIRED. Safe to run often and concurrently. */
+export async function expireDueOrders(db: Db, now: Date = new Date()): Promise<number> {
+  return db.transaction(async (tx) => {
+    const due = await tx
+      .update(orders)
+      .set({ status: "EXPIRED", updatedAt: now })
+      .where(and(eq(orders.status, "PENDING_DEPOSIT"), lt(orders.quoteExpiresAt, now)))
+      .returning({ id: orders.id });
+    if (due.length) await tx.insert(orderEvents).values(due.map((d) => ({ orderId: d.id, fromStatus: "PENDING_DEPOSIT", toStatus: "EXPIRED", actor: "system", note: "quote validity elapsed", createdAt: now })));
+    return due.length;
+  });
+}
+
+/**
+ * An operator confirmed a deposit (manual verification until chain monitoring exists).
+ * On time and exact -> DEPOSIT_RECEIVED. Late (expired) -> REQUOTE_REQUIRED, never silently repriced.
+ * Amount differs from the quote -> goes to review with a note instead of being auto-accepted.
+ */
+export async function recordDeposit(db: Db, reference: string, p: { txHash: string; amountUsdt: string; actor: string }, now: Date = new Date()): Promise<OrderStatus> {
+  if (!/^[A-Za-z0-9]{16,128}$/.test(p.txHash)) throw new OrderError("INVALID_INPUT", "Transaction hash looks invalid.");
+  if (!/^\d+(\.\d{1,8})?$/.test(p.amountUsdt)) throw new OrderError("INVALID_INPUT", "Amount must be a plain decimal.");
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(orders).where(eq(orders.reference, reference)).for("update");
+    if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
+    const dup = await tx.select({ id: orders.id }).from(orders).where(and(eq(orders.depositTxHash, p.txHash)));
+    if (dup.length) throw new OrderError("CONFLICT", "This transaction hash is already linked to an order.");
+    const late = row.status === "EXPIRED" || (row.status === "PENDING_DEPOSIT" && row.quoteExpiresAt.getTime() < now.getTime());
+    const to: OrderStatus = late ? "REQUOTE_REQUIRED" : "DEPOSIT_RECEIVED";
+    if (row.status !== "PENDING_DEPOSIT" && row.status !== "EXPIRED") throw new OrderError("INVALID_TRANSITION", `Cannot record a deposit in ${row.status}.`);
+    const mismatch = !sameDecimal(row.usdtToSend, p.amountUsdt);
+    try {
+      await tx.transaction(async (sp) => sp.update(orders).set({ status: to, depositTxHash: p.txHash, depositReceivedUsdt: p.amountUsdt, updatedAt: now }).where(eq(orders.id, row.id)));
+    } catch (e) {
+      if (/orders_deposit_tx_unique|duplicate key/i.test(String((e as Error).message) + String((e as { cause?: Error }).cause?.message))) throw new OrderError("CONFLICT", "This transaction hash is already linked to an order.");
+      throw e;
+    }
+    const notes = [late ? "deposit after quote expiry: requote required" : "deposit confirmed", mismatch ? `AMOUNT MISMATCH: expected ${row.usdtToSend}, received ${p.amountUsdt}` : null].filter(Boolean).join("; ");
+    await tx.insert(orderEvents).values({ orderId: row.id, fromStatus: row.status, toStatus: to, actor: p.actor, note: notes, createdAt: now });
+    return to;
+  });
+}
+
+function sameDecimal(a: string, b: string): boolean {
+  const norm = (s: string) => (s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s);
+  return norm(a) === norm(b);
+}
+
+/**
+ * Explicit, audited requote for an order that needs a new price (late deposit). The customer-visible quote
+ * changes only through this call, which bumps quoteVersion and records old and new payout in the history.
+ */
+export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "now">, reference: string, actor: string): Promise<PublicOrder> {
+  const now = (deps.now ?? (() => new Date()))();
+  const r = await deps.getRate().catch(() => null);
+  if (!r || r.status === "unavailable" || !r.rate || !r.source || !r.transport || r.ageMs === null || r.ageMs > r.staleMs) throw new OrderError("RATE_UNAVAILABLE", "No fresh market rate is available right now.");
+  const pricing = await getSetting(db, "pricing");
+  const validity = await getSetting(db, "quote_validity_seconds");
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(orders).where(eq(orders.reference, reference)).for("update");
+    if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
+    if (row.status !== "REQUOTE_REQUIRED") throw new OrderError("INVALID_TRANSITION", "Only orders awaiting a requote can be requoted.");
+    const [net] = await tx.select().from(networks).where(eq(networks.id, row.networkId));
+    const old = row.quoteSnapshot as QuoteBreakdown;
+    const result = calculateQuote({ usdt: row.usdtAmount, rate: r.rate!, config: pricing, networkFee: { amount: net!.feeAmount, denomination: net!.feeDenomination as "USDT" | "IDR" }, courierFeeIdr: row.courierFeeIdr });
+    if (!result.ok) throw new OrderError("QUOTE_INVALID", result.message, { code: result.code });
+    const q = result.quote;
+    const [upd] = await tx
+      .update(orders)
+      .set({
+        rateIdr: q.rate, rateSource: r.source!, rateBasis: r.basis, rateTransport: r.transport!, rateAgeMs: Math.round(r.ageMs!),
+        grossIdr: q.grossIdr, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr: q.payoutIdr,
+        usdtToSend: q.usdtToSend, feeMode: q.serviceFeeMode, servicePercent: q.servicePercent, quoteSnapshot: q,
+        quoteExpiresAt: new Date(now.getTime() + validity * 1000), quoteVersion: sql`${orders.quoteVersion} + 1`, updatedAt: now,
+      })
+      .where(eq(orders.id, row.id))
+      .returning();
+    await tx.insert(orderEvents).values({ orderId: row.id, fromStatus: row.status, toStatus: "REQUOTE_REQUIRED", actor, note: `requoted v${row.quoteVersion}->v${row.quoteVersion + 1}: payout ${old.payoutIdr} -> ${q.payoutIdr} IDR at rate ${q.rate}`, createdAt: now });
+    return toPublic(tx as unknown as Db, upd!);
+  });
+}
+
+/** Operator-only: decrypt payout details. Callers must authorise and audit the read. */
+export async function readPayoutDetails(db: Db, reference: string, key: Buffer): Promise<Record<string, unknown> | null> {
+  const [row] = await db.select({ enc: orders.payoutDetailsEnc }).from(orders).where(eq(orders.reference, reference));
+  if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
+  return row.enc ? decryptJson<Record<string, unknown>>(row.enc, key) : null;
+}
+
+export async function listOrders(db: Db, opts: { status?: OrderStatus; limit?: number; offset?: number } = {}) {
+  const q = db.select().from(orders).orderBy(desc(orders.createdAt)).limit(Math.min(opts.limit ?? 50, 200)).offset(opts.offset ?? 0);
+  return opts.status ? q.where(eq(orders.status, opts.status)) : q;
+}
+
+export async function orderHistory(db: Db, reference: string) {
+  const [row] = await db.select({ id: orders.id }).from(orders).where(eq(orders.reference, reference));
+  if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
+  return db.select().from(orderEvents).where(eq(orderEvents.orderId, row.id)).orderBy(orderEvents.id);
+}

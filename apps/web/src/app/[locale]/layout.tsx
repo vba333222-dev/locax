@@ -1,0 +1,54 @@
+import { OrderingStatusProvider } from "@/components/layout/OrderingStatus";
+import { getRateMode } from "@/lib/rate-server";
+import type { Metadata, Viewport } from "next";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { locales } from "@/i18n/config";
+import { getDictionary } from "@/i18n";
+import { SITE_URL, resolveLocale, type LocaleParams } from "@/lib/page";
+import { fontClass } from "@/lib/fonts";
+import "../globals.css";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
+  const locale = await resolveLocale(params);
+  const dict = getDictionary(locale);
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: "LocaX", template: "%s | LocaX" },
+    description: dict.meta.description,
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: "#0D1210",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default async function LocaleLayout({ children, params }: LocaleParams & { children: React.ReactNode }) {
+  const locale = await resolveLocale(params);
+  const dict = getDictionary(locale);
+  return (
+    <html lang={locale} className={fontClass}>
+      <body className="flex min-h-dvh flex-col">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-orange-500 focus:px-4 focus:py-2 focus:font-bold focus:text-cypress-950"
+        >
+          {dict.nav.skip}
+        </a>
+        <OrderingStatusProvider live={getRateMode() === "live"}>
+        <Navbar locale={locale} dict={dict.nav} />
+        <main id="main" className="grow">{children}</main>
+        <Footer locale={locale} dict={dict} />
+        </OrderingStatusProvider>
+      </body>
+    </html>
+  );
+}

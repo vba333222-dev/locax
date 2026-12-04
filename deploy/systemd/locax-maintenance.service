@@ -1,0 +1,7 @@
+[Unit]
+Description=LocaX maintenance (expire quotes, purge sessions)
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/locax
+EnvironmentFile=/etc/locax/web.env
+ExecStart=/usr/bin/npm run maintenance -w packages/db

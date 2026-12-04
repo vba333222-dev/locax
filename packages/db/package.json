@@ -1,0 +1,32 @@
+{
+  "name": "@locax/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "migrate": "tsx src/migrate-cli.ts",
+    "seed": "tsx src/seed-cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "admin": "tsx src/admin-cli.ts",
+    "maintenance": "tsx src/maintenance-cli.ts"
+  },
+  "dependencies": {
+    "@locax/pricing": "*",
+    "decimal.js": "^10.4.3",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/pg": "^8.11.0",
+    "drizzle-kit": "^0.31.0",
+    "tsx": "^4.23.15"
+  }
+}

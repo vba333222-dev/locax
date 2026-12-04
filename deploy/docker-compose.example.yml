@@ -1,0 +1,45 @@
+# EXAMPLE ONLY. Not deployed and not tested as a stack. Read docs/OPERATIONS.md first.
+# Secrets come from an env file kept OUT of git (chmod 600), never from this file.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: locax
+      POSTGRES_USER: locax
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [dbdata:/var/lib/postgresql/data]
+    networks: [internal]
+
+  market-worker:
+    build: { context: .., dockerfile: deploy/Dockerfile.worker }
+    restart: unless-stopped
+    env_file: [worker.env]          # see apps/market-worker/.env.example
+    networks: [internal]            # reaches exchanges outbound; NOT published to the host
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+      args: { RATE_MODE: live }     # must match the runtime value in web.env
+    restart: unless-stopped
+    env_file: [web.env]             # see apps/web/.env.example
+    depends_on: [db, market-worker]
+    ports: ["127.0.0.1:3000:3000"]  # only the reverse proxy talks to it
+    networks: [internal]
+
+  maintenance:                      # expires quotes and purges sessions every minute
+    build: { context: .., dockerfile: deploy/Dockerfile.tools }
+    restart: "no"
+    env_file: [web.env]
+    profiles: [jobs]
+    networks: [internal]
+
+networks:
+  internal: {}
+volumes:
+  dbdata: {}
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt

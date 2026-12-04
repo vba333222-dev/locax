@@ -1,0 +1,62 @@
+import { getSetting } from "@locax/db";
+import { requireAdmin } from "@/lib/server/admin";
+import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, setOrdersEnabledAction } from "../actions";
+import { btnCls, btnGhostCls, Field, Flash, inputCls, Panel } from "../_ui";
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string; err?: string }> }) {
+  const { db } = await requireAdmin("settings.write");
+  const sp = await searchParams;
+  const [p, validity, enabled, rc] = await Promise.all([getSetting(db, "pricing"), getSetting(db, "quote_validity_seconds"), getSetting(db, "orders_enabled"), getSetting(db, "rate_config")]);
+  const num = (name: string, label: string, v: string, hint?: string) => <Field label={label} hint={hint}><input name={name} defaultValue={v} required inputMode="decimal" className={inputCls} /></Field>;
+  return (
+    <div className="space-y-6">
+      <Flash msg={sp.msg} err={sp.err} />
+      <Panel title="Pricing">
+        <form action={savePricingAction} className="grid gap-4 sm:grid-cols-2" aria-label="Pricing">
+          <Field label="Service fee mode">
+            <select name="feeMode" defaultValue={p.feeMode} className={inputCls}>
+              <option value="DEDUCT_PERCENT">Deduct percent from payout</option>
+              <option value="ADD_PERCENT">Add percent (customer sends extra USDT)</option>
+              <option value="FIXED">Fixed fee in IDR</option>
+            </select>
+          </Field>
+          {num("servicePercent", "Service percent", p.servicePercent, "2 means 2%")}
+          {num("fixedServiceFeeIdr", "Fixed service fee (IDR)", p.fixedServiceFeeIdr)}
+          {num("minUsdt", "Minimum USDT", p.minUsdt)}
+          {num("maxUsdt", "Maximum USDT", p.maxUsdt)}
+          {num("minPayoutIdr", "Minimum payout (IDR)", p.minPayoutIdr)}
+          <div className="sm:col-span-2"><button className={btnCls}>Save pricing</button><span className="ml-3 text-xs text-ink-muted">Applies to new orders only. Locked quotes never change.</span></div>
+        </form>
+      </Panel>
+
+      <Panel title="Quote validity">
+        <form action={saveQuoteValidityAction} className="flex items-end gap-3" aria-label="Quote validity">
+          <Field label="Seconds (60 to 3600)"><input name="seconds" defaultValue={String(validity)} required inputMode="numeric" className={inputCls} /></Field>
+          <button className={btnCls}>Save</button>
+        </form>
+      </Panel>
+
+      <Panel title="Rate source">
+        <form action={saveRateConfigAction} className="grid gap-4 sm:grid-cols-2" aria-label="Rate source">
+          <Field label="Primary source"><select name="primary" defaultValue={rc?.priority[0] ?? "indodax"} className={inputCls}><option value="indodax">Indodax</option><option value="tokocrypto">Tokocrypto</option></select></Field>
+          <Field label="Mode" hint="Manual pins the primary source and never falls back."><select name="mode" defaultValue={rc?.mode.type ?? "auto"} className={inputCls}><option value="auto">Auto (fall back to the other source)</option><option value="manual">Manual (primary only)</option></select></Field>
+          <Field label="Price basis"><select name="basis" defaultValue={rc?.basis ?? "bid"} className={inputCls}><option value="bid">Bid (recommended: we buy USDT)</option><option value="mid">Mid</option><option value="last">Last</option><option value="ask">Ask</option></select></Field>
+          <Field label="Stale after (seconds)"><input name="staleSeconds" defaultValue={String((rc?.staleMs ?? 30000) / 1000)} required inputMode="numeric" className={inputCls} /></Field>
+          <Field label="Source disagreement band (%)"><input name="band" defaultValue={rc?.sanityBandPct ?? "2"} required inputMode="decimal" className={inputCls} /></Field>
+          <Field label="If sources disagree beyond the band"><select name="discrepancy" defaultValue={rc?.discrepancyAction ?? "warn"} className={inputCls}><option value="warn">Warn only</option><option value="block">Pause quotes</option></select></Field>
+          <div className="flex gap-3 sm:col-span-2"><button className={btnCls}>Save rate settings</button><button name="reset" value="1" formNoValidate className={btnGhostCls}>Reset to environment defaults</button></div>
+          <p className="text-xs text-ink-muted sm:col-span-2">{rc ? "Using admin-saved settings." : "Using the worker's environment defaults."} The market worker applies changes within about 10 seconds.</p>
+        </form>
+      </Panel>
+
+      <Panel title="Ordering switch">
+        <p className="mb-3" data-testid="orders-switch">Currently <strong>{enabled ? "ON" : "OFF"}</strong>. Customers can order only when this switch and the server flag (ORDERS_ENABLED) are both ON. Keep OFF until legal and operational readiness is confirmed.</p>
+        <form action={setOrdersEnabledAction} className="flex flex-wrap items-end gap-3" aria-label="Ordering switch">
+          <input type="hidden" name="enabled" value={enabled ? "false" : "true"} />
+          {!enabled && <Field label='Type "OPEN ORDERS" to confirm'><input name="confirm" autoComplete="off" className={inputCls} /></Field>}
+          <button className={enabled ? btnGhostCls : btnCls}>{enabled ? "Turn ordering OFF" : "Turn ordering ON"}</button>
+        </form>
+      </Panel>
+    </div>
+  );
+}

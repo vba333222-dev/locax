@@ -1,0 +1,24 @@
+{
+  "name": "locax",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web && npm run typecheck -w packages/db && npx tsc --noEmit -p packages/market-data && npx tsc --noEmit -p apps/market-worker",
+    "test": "npm run test -w packages/pricing && npm run test -w packages/market-data && npm run test -w packages/db && npm run test -w apps/market-worker && npm run test -w apps/web",
+    "e2e": "npm run e2e -w apps/web",
+    "e2e:live": "npm run build -w apps/market-worker && cd apps/web && NEXT_DIST_DIR=.next-live RATE_MODE=live npx next build && npx playwright test -c playwright.live.config.ts",
+    "probe": "node scripts/probe-exchanges.mjs",
+    "worker:build": "npm run build -w apps/market-worker",
+    "db:migrate": "npm run migrate -w packages/db",
+    "db:seed": "npm run seed -w packages/db"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

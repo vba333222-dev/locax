@@ -1,0 +1,147 @@
+"use client";
+
+import { calculateQuote, type QuoteResult } from "@locax/pricing";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { parseAmount } from "./amount";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { useConfig } from "@/hooks/useConfig";
+import { useRate } from "@/hooks/useRate";
+import { fmt, formatDecimal, formatIdr } from "@/i18n";
+import { DEMO_RATE, demoLocations, demoNetworks, demoPricingConfig, payoutMethodIds, type PayoutMethodId } from "@/lib/demo-config";
+
+type Props = {
+  locale: Locale;
+  dict: Dictionary;
+  /** Where Continue goes while ordering is closed (a section of the same page). */
+  continueHref: string;
+  /** Order form URL, used only when the server says ordering is open. */
+  orderHref: string;
+  /** "demo" uses the fixed placeholder rate with a permanent badge. "live" reads the market worker and never falls back to the demo rate. */
+  rateMode: "demo" | "live";
+  children: ReactNode;
+};
+
+function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit<Props, "children">) {
+  const c = dict.calc;
+  const isLive = rateMode === "live";
+  const market = useRate(isLive);
+  // In live mode the rate is null whenever there is no fresh price; the demo rate is never used as a fallback.
+  const rate: string | null = isLive ? market.rate : DEMO_RATE;
+  const [typed, setTypedRaw] = useState("1000");
+  const amount = parseAmount(typed, locale); // null means unreadable, never a guess
+  const touched = useRef(false);
+  const [networkId, setNetworkIdRaw] = useState(demoNetworks[0]!.id);
+  const [method, setMethodRaw] = useState<PayoutMethodId>("cash");
+  const [area, setAreaRaw] = useState<string>(demoLocations.filter((l) => l.delivery)[0]!.slug);
+  const touch = <T,>(set: (v: T) => void) => (v: T) => {
+    touched.current = true;
+    set(v);
+  };
+
+  // A shared link carries the selection in the query. Unknown values fall back to the defaults.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const usdt = q.get("usdt");
+    if (usdt !== null) setTypedRaw(usdt.slice(0, 16));
+    const n = q.get("network");
+    if (n) setNetworkIdRaw(n);
+    const m = payoutMethodIds.find((id) => id === q.get("method"));
+    if (m) setMethodRaw(m);
+    const a = q.get("area");
+    if (a) setAreaRaw(a);
+  }, []);
+
+  // Demo mode uses the illustrative demo config. Live mode uses ONLY the admin-managed config from the server.
+  const live = useConfig(isLive);
+  const conf = isLive
+    ? live.config && {
+        pricing: live.config.pricing,
+        ordersOpen: live.config.ordersOpen,
+        networks: live.config.ordersOpen ? live.config.networks.filter((n) => n.orderable) : live.config.networks,
+        locations: live.config.locations.map((l) => ({ slug: l.slug, name: l.name, delivery: l.delivery, courierFeeIdr: l.courierFeeIdr })),
+      }
+    : { pricing: demoPricingConfig, ordersOpen: false, networks: demoNetworks.map((n) => ({ ...n, orderable: false })), locations: demoLocations.map((l) => ({ slug: l.slug as string, name: "", delivery: l.delivery, courierFeeIdr: l.courierFeeIdr })) };
+  const networks = conf?.networks ?? [];
+  const deliveryAreas = (conf?.locations ?? []).filter((l) => l.delivery);
+  const network = networks.find((n) => n.id === networkId) ?? networks[0];
+  const location = deliveryAreas.find((l) => l.slug === area) ?? deliveryAreas[0];
+  const pricing = conf?.pricing ?? null;
+  const courierFee = method === "cash" && location ? location.courierFeeIdr : "0";
+  const areaName = (slug: string, fallback = slug) => (dict.locations.items as Record<string, { name: string } | undefined>)[slug]?.name ?? fallback;
+
+  const result: QuoteResult | null = useMemo(() => {
+    if (!amount || rate === null || !pricing || !network) return null;
+    return calculateQuote({ usdt: amount, rate, config: pricing, networkFee: network.fee, courierFeeIdr: courierFee });
+  }, [amount, rate, network, courierFee, pricing]);
+
+  const error = useMemo(() => {
+    if (amount === null) return c.errors.invalid;
+    if (amount && Number(amount) === 0 && pricing) return fmt(c.errors.belowMin, { limit: formatDecimal(pricing.minUsdt, locale) });
+    if (!result || result.ok) return undefined;
+    switch (result.code) {
+      case "BELOW_MIN":
+        return fmt(c.errors.belowMin, { limit: formatDecimal(result.limit ?? "", locale) });
+      case "ABOVE_MAX":
+        return fmt(c.errors.aboveMax, { limit: formatDecimal(result.limit ?? "", locale) });
+      case "PAYOUT_TOO_LOW":
+        return fmt(c.errors.payoutLow, { limit: formatIdr(result.limit ?? "0", locale).slice(2) });
+      default:
+        return c.errors.invalid;
+    }
+  }, [amount, pricing, result, c, locale]);
+
+  const q = result?.ok ? result.quote : null;
+  const paused = isLive && (rate === null || !conf);
+  const orderingOpen = isLive && !!conf?.ordersOpen;
+  const selection = network ? `?${new URLSearchParams({ usdt: amount ?? "", network: network.id, method, ...(method === "cash" && location ? { area: location.slug } : {}) }).toString()}` : "";
+  const href = orderingOpen && network ? `${orderHref}${selection}` : continueHref;
+  // keep the visitor's choices in the address, so Back and reload restore them
+  useEffect(() => {
+    if (touched.current && selection) window.history.replaceState(null, "", window.location.pathname + selection);
+  }, [selection]);
+
+  const badge = !isLive
+    ? { text: c.demoBadge, tone: "demo" as const }
+    : market.state === "live"
+      ? { text: c.live.live, tone: "live" as const }
+      : market.state === "delayed"
+        ? { text: c.live.delayed, tone: "delayed" as const }
+        : market.state === "connecting"
+          ? { text: c.live.connecting, tone: "pending" as const }
+          : { text: c.live.unavailable, tone: "down" as const };
+
+  return {
+    locale, dict, c, isLive, market, rate, badge,
+    typed, setTyped: touch(setTypedRaw), amount, error,
+    networks, network, setNetworkId: touch(setNetworkIdRaw),
+    method, setMethod: touch(setMethodRaw),
+    deliveryAreas, location, setArea: touch(setAreaRaw), areaName,
+    pricing, mode: pricing?.feeMode ?? "DEDUCT_PERCENT", q, paused, orderingOpen, href,
+  };
+}
+
+export type QuoteState = ReturnType<typeof useQuoteState>;
+const Ctx = createContext<QuoteState | null>(null);
+
+/** One quote for the whole page: the hero calculator, the fee board and the exit boards all read and write it. */
+export function QuoteProvider({ children, ...props }: Props) {
+  return <Ctx.Provider value={useQuoteState(props)}>{children}</Ctx.Provider>;
+}
+
+export function useQuote(): QuoteState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useQuote must be used inside QuoteProvider");
+  return v;
+}
+
+/** Arrow keys move between the options of a radio row, as a native radio group would. */
+export function radioArrows(e: KeyboardEvent<HTMLButtonElement>) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const items = Array.from(e.currentTarget.parentElement?.children ?? []) as HTMLButtonElement[];
+  const next = items[(items.indexOf(e.currentTarget) + step + items.length) % items.length];
+  next?.click();
+  next?.focus();
+}
