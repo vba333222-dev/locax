@@ -17,6 +17,7 @@ export const ja: Dictionary = {
     getStarted: "はじめる",
     openMenu: "メニューを開く",
     closeMenu: "メニューを閉じる",
+    menu: "メニュー",
     language: "言語",
     skip: "本文へ移動",
     home: "LocaX ホーム",

@@ -17,6 +17,7 @@ export const zh: Dictionary = {
     getStarted: "开始兑换",
     openMenu: "打开菜单",
     closeMenu: "关闭菜单",
+    menu: "菜单",
     language: "语言",
     skip: "跳到正文",
     home: "LocaX 首页",

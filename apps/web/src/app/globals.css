@@ -87,6 +87,7 @@
 }
 [data-surface="dark"] {
   --focus-ring: var(--color-almond-200);
+  color-scheme: dark;
 }
 
 html {
@@ -286,16 +287,12 @@ html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
     .lane-dash { animation: travel linear both; animation-timeline: view(); }
     .road-v { animation: travel-v linear both; animation-timeline: view(); }
   }
-  @supports (animation-timeline: scroll()) {
-    .site-header { animation: header-lift linear both; animation-timeline: scroll(); animation-range: 0 5rem; }
-  }
 }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 @keyframes sweep { from { background-position: 120% 0; } to { background-position: -40% 0; } }
 @keyframes approach { from { transform: perspective(1200px) translateY(3rem) scale(0.9); opacity: 0.2; } }
 @keyframes travel { from { background-position-x: 0; } to { background-position-x: -224px; } }
 @keyframes travel-v { from { background-position-y: 0; } to { background-position-y: 208px; } }
-@keyframes header-lift { to { box-shadow: 0 12px 28px -18px rgb(0 0 0 / 0.8); } }
 
 /* ---------- The drive: load and scroll motion. Content is visible without any of it. ---------- */
 :root { interpolate-size: allow-keywords; }
@@ -305,8 +302,6 @@ html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
 .slide-right:hover .exit-arrow { transform: translate(6px, -6px); }
 .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size 0.45s var(--ease-out), content-visibility 0.45s allow-discrete; }
 .faq details[open]::details-content { block-size: auto; }
-.km-bar { transform-origin: 0 50%; transform: scaleX(0); }
-@supports not (animation-timeline: scroll()) { .km-bar { display: none; } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* The gantry drops into place on arrival, the hangers draw down to the board. */
@@ -341,9 +336,6 @@ html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
     .faq details { animation: row-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
     .section-title { animation: title-in linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   }
-  @supports (animation-timeline: scroll()) {
-    .km-bar { animation: km linear both; animation-timeline: scroll(root); }
-  }
   /* Driving under the board: on wide screens it tips back and fades once the input is well behind you. Phones keep it still, it holds the input. */
   @media (min-width: 1024px) {
     @supports (animation-timeline: view()) {
@@ -367,7 +359,6 @@ html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
 @keyframes draw-x { from { transform: scaleX(0); } }
 @keyframes light-up { from { filter: brightness(0.55); transform: scale(0.94); } }
 @keyframes title-in { from { opacity: 0; transform: translateY(2rem); } }
-@keyframes km { to { transform: scaleX(1); } }
 
 /* ---------- Dusk motion primitives (components/motion) ---------- */
 
@@ -405,3 +396,55 @@ html.lenis { scroll-behavior: auto; }
 /* Each word clips its own rise. The padding keeps descenders and CJK glyphs from being cut. */
 .split-word { display: inline-block; overflow: clip; padding-block: 0.08em; margin-block: -0.08em; vertical-align: top; }
 .split-inner { display: inline-block; }
+
+/* ---------- Shell: navbar, footer, logo, page transitions ---------- */
+
+/* Navbar: solid night at the top of the page; a floating glass pill once scrolled. Only opacity/transform change. */
+.site-nav { transition: transform var(--duration-base) var(--ease-out-expo); }
+.site-nav[data-hidden]:not(:focus-within) { transform: translateY(-110%); }
+.nav-solid { transition: opacity var(--duration-base) var(--ease-out-expo); }
+.site-nav[data-scrolled] .nav-solid { opacity: 0; }
+.nav-glass {
+  background: rgb(12 17 23 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(244 241 234 / 0.09), 0 18px 40px -20px rgb(0 0 0 / 0.8);
+  backdrop-filter: blur(18px) saturate(1.4);
+  opacity: 0;
+  transform: scale(1.03, 1.2);
+  transition: opacity var(--duration-base) var(--ease-out-expo), transform var(--duration-base) var(--ease-out-expo);
+}
+.site-nav[data-scrolled] .nav-glass { opacity: 1; transform: none; }
+.nav-progress { opacity: 0; transition: opacity var(--duration-base); }
+.site-nav[data-scrolled] .nav-progress { opacity: 1; }
+
+/* The mark draws its two strokes again on hover: what you send, then what you get. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo-mark path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .logo-link:hover .logo-mark path[pathLength] { animation: draw-stroke 0.7s var(--ease-out-expo) both; }
+  .logo-link:hover .logo-stroke-b path[pathLength] { animation-delay: 0.12s; }
+}
+@keyframes draw-stroke { from { stroke-dashoffset: 1; } }
+
+/* Underline that draws from the left on hover and retracts to the right. */
+.draw-link { position: relative; }
+.draw-link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0.6rem; height: 1px; background: var(--color-ember-500);
+  transform: scaleX(0); transform-origin: 100% 50%; transition: transform var(--duration-base) var(--ease-out-expo);
+}
+.draw-link:hover::after { transform: scaleX(1); transform-origin: 0 50%; }
+
+/* The footer's name: as large as the page allows, its feet cropped by the page edge. */
+.footer-mark { font-size: clamp(6rem, 26vw, 22rem); margin-bottom: -0.16em; }
+.footer-mark .split-word { padding-block: 0; margin-block: 0; }
+
+/* Page transitions (components/motion/PageTransition): the old page sinks and fades, the new one rises. The header stays put. */
+::view-transition { pointer-events: none; }
+::view-transition-old(.page-out) { animation: 260ms var(--ease-in-out-quart) both page-out; }
+::view-transition-new(.page-in) { animation: 600ms var(--ease-out-expo) 120ms both page-in; }
+@keyframes page-out { to { opacity: 0; transform: translateY(-1.5rem) scale(0.985); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(2.5rem); } }
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
+}

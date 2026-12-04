@@ -1,4 +1,5 @@
 import { Container, Section, Split } from "@/components/layout/Section";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 /** Reading pages: the title on a sign over the asphalt, the text on the light ground below. */
 export function LegalPage({
@@ -11,6 +12,7 @@ export function LegalPage({
   sections: ReadonlyArray<{ h: string; p: ReadonlyArray<string> }>;
 }) {
   return (
+    <PageTransition>
     <>
       <div data-surface="dark" className="bg-cypress-950 py-10 sm:py-14">
         <Container>
@@ -49,5 +51,6 @@ export function LegalPage({
         </Split>
       </Section>
     </>
+    </PageTransition>
   );
 }

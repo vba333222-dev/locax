@@ -17,6 +17,7 @@ export const ru: Dictionary = {
     getStarted: "Начать",
     openMenu: "Открыть меню",
     closeMenu: "Закрыть меню",
+    menu: "Меню",
     language: "Язык",
     skip: "Перейти к содержимому",
     home: "Главная LocaX",

@@ -19,6 +19,7 @@ export const en = {
     getStarted: "Get Started",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    menu: "Menu",
     language: "Language",
     skip: "Skip to content",
     home: "LocaX home",

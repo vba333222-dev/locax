@@ -6,6 +6,7 @@ import { QuoteProvider } from "@/components/calculator/QuoteProvider";
 import { FaqList } from "@/components/faq/FaqList";
 import { WhenOpen } from "@/components/layout/OrderingStatus";
 import { Container } from "@/components/layout/Section";
+import { PageTransition } from "@/components/motion/PageTransition";
 import { ButtonLink } from "@/components/ui/Button";
 import { localeHref } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
@@ -36,7 +37,8 @@ export default async function Home({ params }: LocaleParams) {
 
   return (
     <QuoteProvider locale={locale} dict={dict} continueHref="#route" orderHref={localeHref(locale, "/exchange/order")} rateMode={getRateMode()}>
-      <div data-surface="dark" className="overflow-x-clip bg-cypress-950 text-almond-50">
+      <PageTransition>
+    <div data-surface="dark" className="overflow-x-clip bg-cypress-950 text-almond-50">
         {/* The gantry: a steel truss across the road, the board hung from it. */}
         <section id="calculator" className="relative overflow-clip pb-20 lg:pb-24">
           <div aria-hidden className="truss gantry-drop absolute inset-x-0 top-0" />
@@ -143,6 +145,7 @@ export default async function Home({ params }: LocaleParams) {
           </Container>
         </section>
       </div>
+      </PageTransition>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </QuoteProvider>
   );
