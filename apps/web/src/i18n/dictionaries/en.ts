@@ -288,7 +288,7 @@ export const en = {
     notFoundText: "The page you are looking for does not exist or has moved.",
     backHome: "Back to home",
   },
-  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide" },
+  cta: { title: "Ready to see your numbers?", text: "Use the calculator to preview your exchange with every fee shown.", button: "Convert USDT", secondaryGuide: "New to USDT? Read the guide", marquee: "USDT to Rupiah · Cash to Kuta and Denpasar · Every fee shown first ·", start: "Start Exchange" },
   track: {
     metaTitle: "Track your order",
     metaText: "Find your LocaX order by its reference and see where it is.",

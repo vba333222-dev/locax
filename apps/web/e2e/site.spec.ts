@@ -430,27 +430,35 @@ test("nav: jumping back to the top clears the active section", async ({ page, is
   await expect(page.locator('nav[aria-label="Main"] [aria-current="location"]')).toHaveCount(0);
 });
 
-test.describe("cash areas map", () => {
-  test("pointing at an area lights its zone and draws its route; choosing it keeps it lit", async ({ page, isMobile }) => {
+test.describe("cash area rows", () => {
+  test("each area is one heading, its row lights on hover and stays marked once chosen", async ({ page, isMobile }) => {
     await page.goto("/en");
-    const map = page.getByTestId("area-map");
-    await page.locator("#exits").scrollIntoViewIfNeeded();
-    await expect(map.locator('[data-zone="kuta"]')).toHaveAttribute("data-active", "");
+    await expect(page.locator("#exits").getByRole("heading", { level: 3, name: "Denpasar" })).toHaveCount(1);
     if (!isMobile) {
       await page.locator("#exit-denpasar").hover();
-      await expect(map.locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
-      await expect(map.locator('[data-route="denpasar"]')).toHaveCount(1);
+      await expect(page.locator("#exit-denpasar")).toHaveAttribute("data-active", "");
     }
     await page.locator("#exit-denpasar").getByRole("button", { name: "Choose This Area" }).click();
-    await page.locator("#exits").scrollIntoViewIfNeeded();
-    await page.mouse.move(0, 0);
-    await expect(map.locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
+    await expect(page.locator("#exit-denpasar")).toHaveAttribute("data-chosen", "");
+    await expect(page.locator("#exit-kuta")).not.toHaveAttribute("data-chosen", "");
   });
 
-  test("keyboard focus previews an area too", async ({ page, isMobile }) => {
+  test("keyboard focus lights a row too", async ({ page, isMobile }) => {
     test.skip(isMobile, "desktop keyboard");
     await page.goto("/en");
     await page.locator("#exit-denpasar").getByRole("button", { name: "Choose This Area" }).focus();
-    await expect(page.getByTestId("area-map").locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
+    await expect(page.locator("#exit-denpasar")).toHaveAttribute("data-active", "");
   });
+});
+
+test("home: a mid-page call to action sits between the steps and the areas", async ({ page }) => {
+  await page.goto("/en");
+  const band = page.getByTestId("cta-marquee");
+  await expect(band.getByRole("link", { name: "Start Exchange" })).toHaveAttribute("href", "#calculator");
+  const order = await page.evaluate(() => {
+    const y = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top + scrollY;
+    return [y("#route"), y('[data-testid="cta-marquee"]'), y("#exits")];
+  });
+  expect(order[0]!).toBeLessThan(order[1]!);
+  expect(order[1]!).toBeLessThan(order[2]!);
 });

@@ -286,7 +286,7 @@ export const ja: Dictionary = {
     notFoundText: "お探しのページは存在しないか、移動しました。",
     backHome: "ホームに戻る",
   },
-  cta: { title: "受取額を確認しませんか？", text: "シミュレーターで、すべての手数料を含めた交換内容を確認できます。", button: "USDTを交換", secondaryGuide: "USDTは初めて？ガイドを読む" },
+  cta: { title: "受取額を確認しませんか？", text: "シミュレーターで、すべての手数料を含めた交換内容を確認できます。", button: "USDTを交換", secondaryGuide: "USDTは初めて？ガイドを読む", marquee: "USDTをルピアに · クタとデンパサールへ現金 · 手数料はすべて先に表示 ·", start: "両替を始める" },
   track: {
     metaTitle: "注文を追跡",
     metaText: "参照番号で LocaX の注文を探し、状況を確認できます。",

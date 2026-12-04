@@ -11,6 +11,7 @@ import { Mood } from "@/components/home/Mood";
 import { RouteTrack } from "@/components/home/RouteTrack";
 import { WhenOpen } from "@/components/layout/OrderingStatus";
 import { CtaBand } from "@/components/layout/CtaBand";
+import { CtaMarquee } from "@/components/layout/CtaMarquee";
 import { Container } from "@/components/layout/Section";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Shader } from "@/components/motion/Shader";
@@ -79,6 +80,8 @@ export default async function Home({ params }: LocaleParams) {
           <StickyCta />
 
           <RouteTrack title={how.title} intro={how.intro} steps={how.steps} locale={locale} />
+
+          <CtaMarquee text={dict.cta.marquee} label={dict.cta.start} href="#calculator" />
 
           <section id="exits" data-glow="0.6" data-warm="0.9" className="py-24 lg:py-36">
             <Container>

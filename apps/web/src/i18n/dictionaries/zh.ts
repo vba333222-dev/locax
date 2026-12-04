@@ -286,7 +286,7 @@ export const zh: Dictionary = {
     notFoundText: "您访问的页面不存在或已移动。",
     backHome: "返回首页",
   },
-  cta: { title: "想看看您的数字吗？", text: "用计算器预览兑换结果，所有费用一目了然。", button: "兑换 USDT", secondaryGuide: "第一次使用 USDT？先看新手指南" },
+  cta: { title: "想看看您的数字吗？", text: "用计算器预览兑换结果，所有费用一目了然。", button: "兑换 USDT", secondaryGuide: "第一次使用 USDT？先看新手指南", marquee: "USDT 换印尼盾 · 现金送到库塔和登巴萨 · 所有费用先看清 ·", start: "开始兑换" },
   track: {
     metaTitle: "查询订单",
     metaText: "用订单编号查找您的 LocaX 订单并查看进度。",
