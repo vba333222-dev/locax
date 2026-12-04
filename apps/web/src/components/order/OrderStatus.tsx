@@ -163,7 +163,7 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   );
 }
 
-export function OrderStatus({ reference, locale, dict }: { reference: string; locale: Locale; dict: Dictionary }) {
+export function OrderStatus({ reference, locale, dict }: { reference: string; locale: Locale; dict: Pick<Dictionary, "calc" | "orderStatus" | "track"> }) {
   const t = dict.orderStatus;
   const [order, setOrder] = useState<PublicOrder | null>(null);
   const [failed, setFailed] = useState(false);

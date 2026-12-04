@@ -23,7 +23,7 @@ export default async function OrderPage({ params }: P) {
     <Section className="pt-10 sm:pt-16">
       <PageHeader title={dict.orderStatus.title} locale={locale} />
       <div className="mt-10 lg:mt-14">
-        <OrderStatus reference={reference} locale={locale} dict={dict} />
+        <OrderStatus reference={reference} locale={locale} dict={{ calc: dict.calc, orderStatus: dict.orderStatus, track: dict.track }} />
       </div>
     </Section>
     </div>

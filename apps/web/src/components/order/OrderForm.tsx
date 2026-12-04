@@ -68,7 +68,7 @@ function Ack({ name, checked, onChange, error, children }: { name: string; check
   );
 }
 
-export function OrderForm({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Dictionary, "calc" | "locations" | "orderForm"> }) {
   const f = dict.orderForm;
   const q = useSearchParams();
   const router = useRouter();

@@ -22,7 +22,7 @@ export default async function OrderFormPage({ params }: LocaleParams) {
       <PageHeader title={dict.orderForm.title} intro={dict.orderForm.intro} locale={locale} />
       <div className="mt-10 lg:mt-14">
         <Suspense fallback={null}>
-          <OrderForm locale={locale} dict={dict} />
+          <OrderForm locale={locale} dict={{ calc: dict.calc, locations: dict.locations, orderForm: dict.orderForm }} />
         </Suspense>
       </div>
     </Section>

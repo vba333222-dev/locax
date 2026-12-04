@@ -46,7 +46,7 @@ export default async function Home({ params }: LocaleParams) {
   };
 
   return (
-    <QuoteProvider locale={locale} dict={dict} continueHref="#route" orderHref={localeHref(locale, "/exchange/order")} rateMode={getRateMode()}>
+    <QuoteProvider locale={locale} dict={{ calc: dict.calc, home: dict.home, locations: dict.locations }} continueHref="#route" orderHref={localeHref(locale, "/exchange/order")} rateMode={getRateMode()}>
       <PageTransition>
         <div data-surface="dark" className="home relative isolate overflow-x-clip text-mist-50">
           {/* one current behind the whole page; each section sets its light (data-glow / data-warm) */}

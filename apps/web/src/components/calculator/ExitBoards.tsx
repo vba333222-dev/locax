@@ -2,111 +2,172 @@
 
 import clsx from "clsx";
 import { ArrowUpRight } from "lucide-react";
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import type { PointerEvent } from "react";
+import { useReducedMotion } from "motion/react";
+import { useState } from "react";
 import { exitArrow } from "./Calculator";
-import { useQuote, type QuoteState } from "./QuoteProvider";
+import { useQuote } from "./QuoteProvider";
 import { StatusBadge } from "./StatusBadge";
 import { formatIdr } from "@/i18n";
 import { demoLocations } from "@/lib/demo-config";
 
-const tilt = { stiffness: 180, damping: 22, mass: 0.5 };
+/**
+ * South Bali, simplified to one line: the west coast down to Kuta, the airport isthmus, the Bukit, Benoa bay and
+ * Sanur. Abstract on purpose: a courier's sketch, not a tourist map.
+ */
+const COAST =
+  "M20 0C40 60 70 110 100 160C120 200 135 235 148 262C156 280 162 300 166 318C168 330 160 342 150 352C120 360 92 372 88 400C86 425 120 440 170 438C230 436 290 430 318 404C334 388 330 366 312 356C300 350 298 336 292 320C286 306 268 312 250 318C228 324 206 318 196 304C214 292 236 286 252 270C270 250 290 220 304 190C320 150 340 80 352 0Z";
+const AIRPORT = { x: 178, y: 322 };
+// each area: its zone on the map, the courier's road from the airport, where its label sits
+const PLACES: Record<string, { x: number; y: number; r: number; road: string; label: { x: number; y: number; anchor: "start" | "end" } }> = {
+  kuta: { x: 156, y: 252, r: 26, road: "M178 322C172 302 162 282 156 252", label: { x: 128, y: 214, anchor: "end" } },
+  denpasar: { x: 232, y: 168, r: 40, road: "M178 322C192 282 206 222 232 168", label: { x: 278, y: 132, anchor: "start" } },
+};
 
-/** One cash area. Tilts towards the pointer (mouse and pen only) with a glow that follows it. */
-function AreaCard({ s, slug, name, fee, index }: { s: QuoteState; slug: string; name: string; fee: string; index: number }) {
+function AreaMap({ active, names, fees }: { active: string; names: Record<string, string>; fees: Record<string, string> }) {
   const reduce = useReducedMotion();
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const rotateY = useSpring(useTransform(px, [0, 1], [-5, 5]), tilt);
-  const rotateX = useSpring(useTransform(py, [0, 1], [4, -4]), tilt);
-  const Arrow = exitArrow[slug] ?? ArrowUpRight;
-  const demo = demoLocations.find((d) => d.slug === slug);
-  const active = s.method === "cash" && s.location?.slug === slug;
+  const road = PLACES[active]?.road;
+  return (
+    <div data-testid="area-map" aria-hidden translate="no" data-reveal="fade" className="area-map relative overflow-clip rounded-[2rem] bg-night-900/60 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl">
+      <svg viewBox="0 0 400 440" className="block h-auto w-full">
+        <defs>
+          <pattern id="map-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="1" fill="var(--color-mist-50)" fillOpacity="0.07" />
+          </pattern>
+        </defs>
+        <rect width="400" height="440" fill="url(#map-dots)" />
+        <path d={COAST} pathLength={1} className="map-coast" fill="var(--color-mist-50)" fillOpacity="0.035" stroke="var(--color-mist-300)" strokeOpacity="0.5" strokeWidth="1.2" />
+
+        {Object.entries(PLACES).map(([slug, p]) => {
+          const on = slug === active;
+          return (
+            <g key={slug} data-zone={slug} data-active={on ? "" : undefined} className="map-zone">
+              <circle cx={p.x} cy={p.y} r={p.r} className="map-zone-fill" />
+              <circle cx={p.x} cy={p.y} r={p.r} className="map-zone-ring" pathLength={1} />
+              <circle cx={p.x} cy={p.y} r="3.5" className="map-zone-dot" />
+              <text x={p.label.x} y={p.label.y} textAnchor={p.label.anchor} className="map-label">
+                {names[slug]}
+              </text>
+              <text x={p.label.x} y={p.label.y + 18} textAnchor={p.label.anchor} className="map-fee">
+                {fees[slug]}
+              </text>
+            </g>
+          );
+        })}
+
+        {road && (
+          // keyed by the area, so switching areas draws the new road from the airport again
+          <g key={active} data-route={active}>
+            <path d={road} pathLength={1} className="map-road" />
+            {!reduce && (
+              <circle r="4.5" className="map-courier">
+                <animateMotion dur="2.6s" repeatCount="indefinite" path={road} keyPoints="0;1" keyTimes="0;1" calcMode="linear" />
+              </circle>
+            )}
+          </g>
+        )}
+
+        <g className="map-north">
+          <line x1="372" y1="44" x2="372" y2="20" />
+          <path d="M366 28 372 18 378 28" />
+          <text x="372" y="60" textAnchor="middle">N</text>
+        </g>
+
+        <g className="map-airport">
+          <line x1="196" y1="319" x2="146" y2="326" strokeWidth="5" strokeLinecap="round" />
+          <circle cx={AIRPORT.x} cy={AIRPORT.y} r="6" />
+          <text x="200" y="350">DPS</text>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Kuta and Denpasar on one map. Pointing at (or focusing) an area previews its zone and the courier's road from the
+ * airport; choosing it sets cash delivery to that area for the whole page and returns to the calculator.
+ */
+export function ExitBoards() {
+  const s = useQuote();
   const t = s.dict.locations;
+  const selected = s.method === "cash" ? s.location?.slug : undefined;
+  const [preview, setPreview] = useState<string | null>(null);
+  const active = preview ?? selected ?? s.deliveryAreas[0]?.slug ?? "kuta";
+  const names = Object.fromEntries(s.deliveryAreas.map((l) => [l.slug, s.areaName(l.slug, l.name)]));
+  const fees = Object.fromEntries(s.deliveryAreas.map((l) => [l.slug, formatIdr(l.courierFeeIdr, s.locale)]));
 
-  const move = (e: PointerEvent<HTMLElement>) => {
-    if (reduce || e.pointerType === "touch") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width);
-    py.set((e.clientY - r.top) / r.height);
-    e.currentTarget.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`);
-    e.currentTarget.style.setProperty("--my", `${((e.clientY - r.top) / r.height) * 100}%`);
-  };
-  const leave = () => {
-    px.set(0.5);
-    py.set(0.5);
-  };
-
-  const choose = () => {
+  const choose = (slug: string) => {
     s.setMethod("cash");
     s.setArea(slug);
     document.getElementById("calculator")?.scrollIntoView({ block: "start" });
     document.getElementById("calc-title")?.focus({ preventScroll: true });
   };
 
-  // the reveal (CSS transition on transform) sits on a wrapper so it never fights the tilt springs
   return (
-    <div data-reveal="fade" style={{ "--i": index } as React.CSSProperties}>
-    <motion.article
-      id={`exit-${slug}`}
-      onPointerMove={move}
-      onPointerLeave={leave}
-      style={{ rotateX, rotateY, transformPerspective: 1200 }}
-      className={clsx("area-card group relative flex h-full flex-col overflow-clip rounded-[2rem] bg-night-900 p-7 ring-1 ring-inset sm:p-10", active ? "ring-ember-500/60" : "ring-mist-50/10")}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <h3 className="exit-name font-dusk-display text-[clamp(2.75rem,6vw,4.5rem)] font-semibold leading-[0.9] tracking-[-0.04em] text-mist-50">{name}</h3>
-        <span aria-hidden className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-mist-50/[0.06] text-ember-500 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1 group-hover:rotate-[-8deg] sm:size-16">
-          <Arrow strokeWidth={2} className="size-7" />
-        </span>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
+      <div className="lg:sticky lg:top-28">
+        <AreaMap active={active} names={names} fees={fees} />
       </div>
 
-      {/* an abstract route from the airport road to the area: drawn when the card arrives, the dot travels it on hover */}
-      <svg aria-hidden viewBox="0 0 320 64" className="area-route mt-8 h-16 w-full overflow-visible" preserveAspectRatio="none">
-        <path d={index % 2 ? "M4 52 C 90 52, 120 12, 200 18 S 290 30, 316 10" : "M4 12 C 80 10, 130 54, 210 46 S 290 40, 316 54"} pathLength={1} fill="none" stroke="var(--color-mist-400)" strokeWidth="1.5" strokeDasharray="0.012 0.012" vectorEffect="non-scaling-stroke" />
-        <path className="area-route-ink" d={index % 2 ? "M4 52 C 90 52, 120 12, 200 18 S 290 30, 316 10" : "M4 12 C 80 10, 130 54, 210 46 S 290 40, 316 54"} pathLength={1} fill="none" stroke="var(--color-ember-500)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-      </svg>
-
-      <p className="mt-6 max-w-sm text-pretty text-mist-200">{(t.items as Record<string, { text: string } | undefined>)[slug]?.text}</p>
-      <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-mist-50/10 pt-5">
-        <div>
-          <dt className="text-sm text-mist-300">{t.feeLabel}</dt>
-          <dd className="mt-1 font-dusk-display text-2xl font-medium tabular-nums text-mist-50">{fee}</dd>
-        </div>
-        {demo && (
-          <div>
-            <dt className="text-sm text-mist-300">{t.timeLabel}</dt>
-            <dd className="mt-1 font-dusk-display text-2xl font-medium text-mist-50">{demo.eta[s.locale]}</dd>
-          </div>
-        )}
-      </dl>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        {demo && <StatusBadge status={demo.status} dict={t} />}
-        <button
-          type="button"
-          aria-pressed={active}
-          onClick={choose}
-          className={clsx(
-            "press inline-flex min-h-12 items-center rounded-full px-6 font-semibold ring-1 ring-inset transition-[background-color,color,box-shadow,transform] duration-200",
-            active ? "bg-mist-50 text-night-950 ring-mist-50" : "text-mist-50 ring-mist-200 hover:bg-mist-50 hover:text-night-950",
-          )}
-        >
-          {s.dict.home.chooseArea}
-        </button>
+      <div className="flex flex-col gap-4" onPointerLeave={() => setPreview(null)}>
+        {s.deliveryAreas.map((l, i) => {
+          const Arrow = exitArrow[l.slug] ?? ArrowUpRight;
+          const demo = demoLocations.find((d) => d.slug === l.slug);
+          const isActive = active === l.slug;
+          const isChosen = selected === l.slug;
+          return (
+            <article
+              key={l.slug}
+              id={`exit-${l.slug}`}
+              data-reveal="fade"
+              style={{ "--i": i } as React.CSSProperties}
+              onPointerEnter={(e) => e.pointerType !== "touch" && setPreview(l.slug)}
+              onFocus={() => setPreview(l.slug)}
+              onBlur={() => setPreview(null)}
+              className={clsx(
+                "area-row group relative rounded-[1.75rem] bg-night-900/70 p-6 ring-1 ring-inset backdrop-blur-xl transition-[box-shadow,background-color] duration-300 sm:p-8",
+                isChosen ? "ring-ember-500/70" : isActive ? "ring-mist-50/25" : "ring-mist-50/10",
+              )}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium tabular-nums text-ember-500">{String(i + 1).padStart(2, "0")}</p>
+                  <h3 className="mt-2 font-dusk-display text-[clamp(2.25rem,4.5vw,3.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-mist-50">{names[l.slug]}</h3>
+                </div>
+                <span aria-hidden className={clsx("inline-flex size-12 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5 group-hover:rotate-[-8deg]", isActive ? "bg-ember-500 text-night-950" : "bg-mist-50/[0.06] text-ember-500")}>
+                  <Arrow strokeWidth={2.25} className="size-6" />
+                </span>
+              </div>
+              <p className="mt-4 max-w-md text-pretty text-mist-200">{(t.items as Record<string, { text: string } | undefined>)[l.slug]?.text}</p>
+              <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-mist-50/10 pt-5">
+                <div>
+                  <dt className="text-sm text-mist-300">{t.feeLabel}</dt>
+                  <dd className="mt-1 font-dusk-display text-2xl font-medium tabular-nums text-mist-50">{fees[l.slug]}</dd>
+                </div>
+                {demo && (
+                  <div>
+                    <dt className="text-sm text-mist-300">{t.timeLabel}</dt>
+                    <dd className="mt-1 font-dusk-display text-2xl font-medium text-mist-50">{demo.eta[s.locale]}</dd>
+                  </div>
+                )}
+              </dl>
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                {demo && <StatusBadge status={demo.status} dict={t} />}
+                <button
+                  type="button"
+                  aria-pressed={isChosen}
+                  onClick={() => choose(l.slug)}
+                  className={clsx(
+                    "press inline-flex min-h-12 items-center rounded-full px-6 font-semibold ring-1 ring-inset transition-[background-color,color,box-shadow,transform] duration-200",
+                    isChosen ? "bg-mist-50 text-night-950 ring-mist-50" : "text-mist-50 ring-mist-200 hover:bg-mist-50 hover:text-night-950",
+                  )}
+                >
+                  {s.dict.home.chooseArea}
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
-    </motion.article>
-    </div>
-  );
-}
-
-/** Kuta and Denpasar. Choosing one sets cash delivery to that area for the whole page and returns to the calculator. */
-export function ExitBoards() {
-  const s = useQuote();
-  return (
-    <div className="grid gap-5 md:grid-cols-2 md:gap-6 [perspective:1200px]">
-      {s.deliveryAreas.map((l, i) => (
-        <AreaCard key={l.slug} s={s} slug={l.slug} name={s.areaName(l.slug, l.name)} fee={formatIdr(l.courierFeeIdr, s.locale)} index={i} />
-      ))}
     </div>
   );
 }

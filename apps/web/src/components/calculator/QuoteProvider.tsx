@@ -12,7 +12,8 @@ import { DEMO_RATE, demoLocations, demoNetworks, demoPricingConfig, payoutMethod
 
 type Props = {
   locale: Locale;
-  dict: Dictionary;
+  /** Only what the calculator, fee board and areas read: the whole dictionary would ship every page's copy to the browser. */
+  dict: Pick<Dictionary, "calc" | "home" | "locations">;
   /** Where Continue goes while ordering is closed (a section of the same page). */
   continueHref: string;
   /** Order form URL, used only when the server says ordering is open. */

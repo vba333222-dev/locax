@@ -429,3 +429,28 @@ test("nav: jumping back to the top clears the active section", async ({ page, is
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(page.locator('nav[aria-label="Main"] [aria-current="location"]')).toHaveCount(0);
 });
+
+test.describe("cash areas map", () => {
+  test("pointing at an area lights its zone and draws its route; choosing it keeps it lit", async ({ page, isMobile }) => {
+    await page.goto("/en");
+    const map = page.getByTestId("area-map");
+    await page.locator("#exits").scrollIntoViewIfNeeded();
+    await expect(map.locator('[data-zone="kuta"]')).toHaveAttribute("data-active", "");
+    if (!isMobile) {
+      await page.locator("#exit-denpasar").hover();
+      await expect(map.locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
+      await expect(map.locator('[data-route="denpasar"]')).toHaveCount(1);
+    }
+    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose this area" }).click();
+    await page.locator("#exits").scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await expect(map.locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
+  });
+
+  test("keyboard focus previews an area too", async ({ page, isMobile }) => {
+    test.skip(isMobile, "desktop keyboard");
+    await page.goto("/en");
+    await page.locator("#exit-denpasar").getByRole("button", { name: "Choose this area" }).focus();
+    await expect(page.getByTestId("area-map").locator('[data-zone="denpasar"]')).toHaveAttribute("data-active", "");
+  });
+});
