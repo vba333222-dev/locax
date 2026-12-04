@@ -44,9 +44,12 @@ test.describe("calculator (demo rate)", () => {
 
   test("default 1,000 USDT matches the brief's illustrative example, line by line on the fee board", async ({ page }) => {
     const calc = page.getByRole("region", { name: "Exchange calculator" });
-    await expect(calc.getByText("Rp16,137,000").first()).toBeVisible();
+    // 16,500,000 converted, 0.7% rate spread 115,500, 2% service 330,000, network 33,000
+    await expect(calc.getByText("Rp16,021,500").first()).toBeVisible();
+    await expect(calc.getByTestId("fee-bar")).toContainText("Rate spread");
     const board = page.locator("#fees");
-    for (const v of ["Rp16,500,000", "−Rp330,000", "−Rp33,000", "Rp16,137,000", "Rp50,000"]) await expect(board.getByText(v, { exact: true }).first()).toBeAttached();
+    await expect(board.getByText("Rate spread (0.7%)")).toBeAttached();
+    for (const v of ["Rp16,500,000", "−Rp115,500", "−Rp330,000", "−Rp33,000", "Rp16,021,500", "Rp50,000"]) await expect(board.getByText(v, { exact: true }).first()).toBeAttached();
   });
 
   test("is clearly marked as a demo and never shows a live badge", async ({ page }) => {
@@ -57,16 +60,16 @@ test.describe("calculator (demo rate)", () => {
   test("recalculates for another amount, on the calculator and the fee board", async ({ page }) => {
     const calc = page.getByRole("region", { name: "Exchange calculator" });
     await calc.getByLabel("You send").fill("100");
-    // 100 x 16,500 = 1,650,000 ; fee 33,000 ; network 2 USDT = 33,000 ; payout 1,584,000
-    await expect(calc.getByText("Rp1,584,000").first()).toBeVisible();
+    // 100 x 16,500 = 1,650,000 ; spread 0.7% 11,550 ; fee 33,000 ; network 2 USDT = 33,000 ; payout 1,572,450
+    await expect(calc.getByText("Rp1,572,450").first()).toBeVisible();
     await expect(page.locator("#fees")).toContainText("Rp1,650,000");
   });
 
   test("switching network changes the network fee", async ({ page }) => {
     const calc = page.getByRole("region", { name: "Exchange calculator" });
     await calc.getByLabel("Network", { exact: true }).selectOption({ label: "BNB Smart Chain (BEP-20)" });
-    // 0.5 USDT x 16,500 = 8,250 ; payout 16,500,000 - 330,000 - 8,250
-    await expect(calc.getByText("Rp16,161,750").first()).toBeVisible();
+    // 0.5 USDT x 16,500 = 8,250 ; payout 16,500,000 - spread 115,500 - 330,000 - 8,250
+    await expect(calc.getByText("Rp16,046,250").first()).toBeVisible();
   });
 
   test("shows limit errors and ignores non-numeric input", async ({ page }) => {
@@ -106,12 +109,13 @@ test.describe("calculator (demo rate)", () => {
 test("payout digits roll to the new value and the fee split follows", async ({ page }) => {
   await page.goto("/en");
   const calc = page.getByRole("region", { name: "Exchange calculator" });
-  await expect(calc.getByTestId("fee-bar")).toContainText("97.8%");
+  await expect(calc.getByTestId("fee-bar")).toContainText("97.1%");
+  await expect(calc.getByTestId("fee-bar")).toContainText("0.7%");
   await calc.getByLabel("You send").fill("100");
-  await expect(calc.getByText("Rp1,584,000").first()).toBeVisible();
-  await expect(calc.getByTestId("fee-bar")).toContainText("96.0%");
+  await expect(calc.getByText("Rp1,572,450").first()).toBeVisible();
+  await expect(calc.getByTestId("fee-bar")).toContainText("95.3%");
   // the drawn strips must show the same digits as the text
-  await expect.poll(() => calc.locator(".roll-digit").evaluateAll((els) => els.map((e) => Math.round(-new DOMMatrix(getComputedStyle(e, "::before").transform).m42 / e.clientHeight)).join(""))).toBe("1584000");
+  await expect.poll(() => calc.locator(".roll-digit").evaluateAll((els) => els.map((e) => Math.round(-new DOMMatrix(getComputedStyle(e, "::before").transform).m42 / e.clientHeight)).join(""))).toBe("1572450");
 });
 
 test("one page: every section is addressable and only Kuta and Denpasar are served", async ({ page }) => {

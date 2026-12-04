@@ -16287,6 +16287,8 @@ var orders = pgTable(
     rateTransport: text("rate_transport").notNull(),
     rateAgeMs: integer("rate_age_ms").notNull(),
     grossIdr: numeric("gross_idr", { precision: 24, scale: 0 }).notNull(),
+    spreadIdr: numeric("spread_idr", { precision: 24, scale: 0 }).notNull().default("0"),
+    spreadPercent: numeric("spread_percent", { precision: 8, scale: 4 }).notNull().default("0"),
     serviceFeeIdr: numeric("service_fee_idr", { precision: 24, scale: 0 }).notNull(),
     networkFeeIdr: numeric("network_fee_idr", { precision: 24, scale: 0 }).notNull(),
     courierFeeIdr: numeric("courier_fee_idr", { precision: 24, scale: 0 }).notNull(),
@@ -16315,7 +16317,7 @@ var orders = pgTable(
     uniqueIndex("orders_deposit_tx_unique").on(t.depositTxHash),
     check("orders_method", sql`${t.payoutMethod} in ('cash','bank','ewallet','atm')`),
     check("orders_amounts_pos", sql`${t.usdtAmount} > 0 and ${t.usdtToSend} >= ${t.usdtAmount} and ${t.rateIdr} > 0`),
-    check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`)
+    check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.spreadIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`)
   ]
 );
 var orderEvents = pgTable(
@@ -38285,7 +38287,9 @@ var pricingSchema = external_exports.object({
   fixedServiceFeeIdr: decimal,
   minUsdt: decimal,
   maxUsdt: decimal,
-  minPayoutIdr: decimal
+  minPayoutIdr: decimal,
+  // rows saved before the spread existed read with the default instead of failing (and falling back to all defaults)
+  spreadPercent: decimal.default("0.7")
 });
 var rateConfigSchema = external_exports.object({
   priority: external_exports.array(external_exports.enum(["indodax", "tokocrypto"])).min(1).max(2),
@@ -38304,7 +38308,7 @@ var schemas = {
   support_telegram: telegramName.nullable()
 };
 var settingDefaults = {
-  pricing: { feeMode: "DEDUCT_PERCENT", servicePercent: "2", fixedServiceFeeIdr: "25000", minUsdt: "20", maxUsdt: "5000", minPayoutIdr: "100000" },
+  pricing: { feeMode: "DEDUCT_PERCENT", servicePercent: "2", fixedServiceFeeIdr: "25000", minUsdt: "20", maxUsdt: "5000", minPayoutIdr: "100000", spreadPercent: "0.7" },
   quote_validity_seconds: 300,
   orders_enabled: false,
   rate_config: null,

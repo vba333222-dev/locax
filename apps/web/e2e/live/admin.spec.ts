@@ -167,14 +167,19 @@ test("owner changes pricing: new orders use it, existing quotes stay locked; inv
   await f.getByRole("button", { name: "Save pricing" }).click();
   await expect(o.getByTestId("flash-error")).toContainText(/invalid/i);
   await f.getByLabel("Service percent").fill("3");
+  await f.getByLabel("Rate spread (%)").fill("1");
   await f.getByRole("button", { name: "Save pricing" }).click();
   await expect(o.getByTestId("flash-msg")).toContainText("Pricing saved");
   const after = await createOrder(o);
-  expect(before.quote.serviceFeeIdr).toBe("330000");
-  expect(after.quote.serviceFeeIdr).toBe("495000");
+  expect(before.quote).toMatchObject({ serviceFeeIdr: "330000", spreadIdr: "115500" });
+  expect(after.quote).toMatchObject({ serviceFeeIdr: "495000", spreadIdr: "165000", spreadPercent: "1" });
   const again = await (await o.request.get(`/api/orders/${before.reference}`)).json();
-  expect(again.quote.serviceFeeIdr).toBe("330000");
+  expect(again.quote).toMatchObject({ serviceFeeIdr: "330000", spreadIdr: "115500" });
+  // the customer calculator follows the admin setting
+  await o.goto("/en");
+  await expect(o.locator("#fees").getByText("Rate spread (1%)")).toBeAttached();
   await o.goto("/admin/settings");
+  await o.locator('form[aria-label="Pricing"]').getByLabel("Rate spread (%)").fill("0.7");
   await o.locator('form[aria-label="Pricing"]').getByLabel("Service percent").fill("2");
   await o.locator('form[aria-label="Pricing"]').getByRole("button", { name: "Save pricing" }).click();
   await expect(o.getByTestId("flash-msg")).toContainText("Pricing saved");

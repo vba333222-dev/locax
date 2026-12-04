@@ -34,6 +34,8 @@ export const zh: Dictionary = {
     sub: "为旅客提供透明的 USDT 兑印尼盾服务，在巴厘岛部分区域可将现金送到您的住处。",
   },
   calc: {
+    spread: "汇率点差",
+    spreadNote: "市场汇率与我们汇率之间的差额。",
     noHidden: "无隐藏费用",
     noHiddenNote: "所有费用均已列在上方。",
     guideLink: "第一次用 USDT？5 分钟读懂",

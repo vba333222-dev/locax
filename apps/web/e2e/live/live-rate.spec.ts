@@ -22,7 +22,7 @@ test("shows the live primary-source rate with source and age", async ({ page }) 
   await expect(page.getByTestId("rate-meta")).toContainText("Source: Indodax");
   await expect(page.getByTestId("rate-meta")).toContainText(/Updated \d+s ago/);
   // 1000 USDT at 16,500 with the demo pricing config (see packages/pricing spec example)
-  await expect(page.getByText("Rp16,137,000").first()).toBeVisible();
+  await expect(page.getByText("Rp16,021,500").first()).toBeVisible();
 });
 
 test("a price move reaches the page without reloading", async ({ page }) => {

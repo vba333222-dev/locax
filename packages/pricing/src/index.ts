@@ -10,6 +10,8 @@
  *  - Service fee and network fee are rounded UP to a whole rupiah, so the customer is never
  *    shown a fee smaller than what is actually charged. Payout is computed from the rounded
  *    components, so the displayed lines always add up exactly.
+ *  - Rate spread (spreadPercent of gross, rounded UP) is its own line and comes off the payout in every
+ *    fee mode, like the network fee. Missing in a config means 0 (configs saved before it existed).
  *  - Courier fee is shown separately and is NOT deducted from the payout (settled separately).
  *  - ADD_PERCENT: the service fee does not reduce the payout. The customer instead sends
  *    extra USDT (service fee / rate, rounded up to 6 decimals) and `usdtToSend` reports the total.
@@ -32,6 +34,8 @@ export interface PricingConfig {
   maxUsdt: string;
   /** Minimum payout in IDR after all deductions. */
   minPayoutIdr: string;
+  /** Rate spread as a percent of the converted amount, "0.7" means 0.7 percent. Missing = 0. */
+  spreadPercent?: string;
 }
 
 export interface NetworkFee {
@@ -54,6 +58,9 @@ export interface QuoteBreakdown {
   usdt: string;
   rate: string;
   grossIdr: string;
+  /** Rate spread in IDR, a separate line deducted from the payout. */
+  spreadIdr: string;
+  spreadPercent: string;
   serviceFeeIdr: string;
   serviceFeeMode: FeeMode;
   servicePercent: string | null;
@@ -107,7 +114,8 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
   const fixedFee = parse(config.fixedServiceFeeIdr, true);
   const netAmount = parse(input.networkFee.amount, true);
   const courier = parse(input.courierFeeIdr ?? "0", true);
-  if (!minUsdt || !maxUsdt || !minPayout || !pct || !fixedFee || !netAmount || !courier || minUsdt.gt(maxUsdt) || pct.gte(100)) {
+  const spreadPct = parse(config.spreadPercent ?? "0", true);
+  if (!minUsdt || !maxUsdt || !minPayout || !pct || !fixedFee || !netAmount || !courier || !spreadPct || minUsdt.gt(maxUsdt) || pct.gte(100) || spreadPct.gte(100)) {
     return fail("INVALID_CONFIG", "Pricing configuration is invalid.");
   }
 
@@ -115,6 +123,7 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
   if (usdt.gt(maxUsdt)) return fail("ABOVE_MAX", "Amount is above the maximum.", maxUsdt.toFixed());
 
   const gross = usdt.mul(rate).toDecimalPlaces(0, Decimal.ROUND_DOWN);
+  const spread = gross.mul(spreadPct).div(100).toDecimalPlaces(0, Decimal.ROUND_UP);
 
   let service: Decimal;
   switch (config.feeMode) {
@@ -135,7 +144,7 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
       : netAmount.toDecimalPlaces(0, Decimal.ROUND_UP);
 
   const deductsService = config.feeMode !== "ADD_PERCENT";
-  const payout = deductsService ? gross.minus(service).minus(network) : gross.minus(network);
+  const payout = (deductsService ? gross.minus(service) : gross).minus(spread).minus(network);
 
   if (payout.lt(minPayout) || payout.lte(0)) {
     return fail("PAYOUT_TOO_LOW", "Payout after fees is below the minimum.", minPayout.toFixed(0));
@@ -149,6 +158,8 @@ export function calculateQuote(input: QuoteInput): QuoteResult {
       usdt: usdt.toFixed(),
       rate: rate.toFixed(),
       grossIdr: idr(gross),
+      spreadIdr: idr(spread),
+      spreadPercent: spreadPct.toFixed(),
       serviceFeeIdr: idr(service),
       serviceFeeMode: config.feeMode,
       servicePercent: config.feeMode === "FIXED" ? null : pct.toFixed(),

@@ -42,7 +42,7 @@ test("full flow: create order, see locked quote, deposit instructions, countdown
   await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "PENDING_DEPOSIT");
   await expect(page.getByTestId("deposit-address")).toHaveText(/^T\w{33,36}$/);
   await expect(page.getByTestId("order-countdown")).toContainText(/Quote valid for [0-4]:\d\d/);
-  await expect(page.getByText("Rp16,137,000").first()).toBeVisible();
+  await expect(page.getByText("Rp16,021,500").first()).toBeVisible();
   await expect(page.getByText("Send exactly")).toBeVisible();
   await page.reload();
   await expect(page.getByTestId("order-reference")).toHaveText(ref);

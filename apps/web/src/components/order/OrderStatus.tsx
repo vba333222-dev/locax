@@ -21,7 +21,7 @@ interface PublicOrder {
   status: Status;
   network: { id: string; label: string; standard: string };
   payoutMethod: "cash" | "bank" | "ewallet" | "atm";
-  quote: { usdt: string; rate: string; grossIdr: string; serviceFeeIdr: string; serviceFeeMode: string; servicePercent: string | null; networkFeeIdr: string; networkFee: { amount: string; denomination: string }; payoutIdr: string; courierFeeIdr: string; usdtToSend: string; source: string; transport: string };
+  quote: { usdt: string; rate: string; grossIdr: string; spreadIdr?: string; spreadPercent?: string; serviceFeeIdr: string; serviceFeeMode: string; servicePercent: string | null; networkFeeIdr: string; networkFee: { amount: string; denomination: string }; payoutIdr: string; courierFeeIdr: string; usdtToSend: string; source: string; transport: string };
   quoteExpiresAt: string;
   quoteVersion: number;
   depositAddress: string | null;
@@ -305,6 +305,8 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
         <dl className="fee-sum mt-4">
           <Line label={dict.calc.rate} value={formatIdr(q.rate, locale)} />
           <Line label={dict.calc.gross} value={formatIdr(q.grossIdr, locale)} />
+          {/* orders created before the spread existed have none: no line rather than "−Rp0" */}
+          {q.spreadIdr && q.spreadIdr !== "0" && <Line label={`${dict.calc.spread} (${formatDecimal(q.spreadPercent ?? "0", locale)}%)`} value={`−${formatIdr(q.spreadIdr, locale)}`} />}
           <Line label={q.servicePercent ? `${dict.calc.serviceFee} (${q.servicePercent}%)` : dict.calc.serviceFee} value={`${q.serviceFeeMode === "ADD_PERCENT" ? "+" : "−"}${formatIdr(q.serviceFeeIdr, locale)}`} />
           <Line label={`${dict.calc.networkFee} (${formatDecimal(q.networkFee.amount, locale)} ${q.networkFee.denomination})`} value={`−${formatIdr(q.networkFeeIdr, locale)}`} />
           <Line label={dict.calc.estimatedPayout} value={formatIdr(q.payoutIdr, locale)} strong />

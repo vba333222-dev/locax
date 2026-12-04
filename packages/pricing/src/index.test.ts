@@ -133,3 +133,33 @@ describe("groupDigits", () => {
     expect(groupDigits("1000", ".")).toBe("1.000");
   });
 });
+
+describe("rate spread", () => {
+  const input = { usdt: "1000", rate: "16500", networkFee: { amount: "2", denomination: "USDT" as const } };
+  it("0.7% of the converted amount is its own line, rounded up, and comes off the payout", () => {
+    const q = ok(calculateQuote({ ...input, config: { ...config, spreadPercent: "0.7" } }));
+    expect(q.grossIdr).toBe("16500000");
+    expect(q.spreadPercent).toBe("0.7");
+    expect(q.spreadIdr).toBe("115500");
+    expect(q.serviceFeeIdr).toBe("330000");
+    expect(q.payoutIdr).toBe("16021500");
+  });
+  it("rounds a fractional spread up so the line is never smaller than charged", () => {
+    const q = ok(calculateQuote({ ...input, usdt: "33.33", config: { ...config, spreadPercent: "0.7" } }));
+    // 33.33 x 16500 = 549,945 -> 0.7% = 3,849.615 -> 3,850
+    expect(q.spreadIdr).toBe("3850");
+  });
+  it("is zero when the config has none (older saved configs)", () => {
+    const q = ok(calculateQuote({ ...input, config }));
+    expect(q.spreadIdr).toBe("0");
+    expect(q.payoutIdr).toBe("16137000");
+  });
+  it("also comes off the payout in ADD_PERCENT mode", () => {
+    const q = ok(calculateQuote({ ...input, config: { ...config, feeMode: "ADD_PERCENT", spreadPercent: "0.7" } }));
+    expect(q.payoutIdr).toBe(String(16500000 - 115500 - 33000));
+  });
+  it("refuses a spread of 100% or more", () => {
+    const r = calculateQuote({ ...input, config: { ...config, spreadPercent: "100" } });
+    expect(r.ok ? "ok" : r.code).toBe("INVALID_CONFIG");
+  });
+});

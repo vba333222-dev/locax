@@ -13,6 +13,8 @@ export const pricingSchema = z.object({
   minUsdt: decimal,
   maxUsdt: decimal,
   minPayoutIdr: decimal,
+  // rows saved before the spread existed read with the default instead of failing (and falling back to all defaults)
+  spreadPercent: decimal.default("0.7"),
 });
 
 export const rateConfigSchema = z.object({
@@ -55,7 +57,7 @@ export interface SettingValues {
 
 /** Defaults are conservative: orders closed, 5-minute quotes (owner decision still open in RISKS.md). */
 export const settingDefaults: SettingValues = {
-  pricing: { feeMode: "DEDUCT_PERCENT", servicePercent: "2", fixedServiceFeeIdr: "25000", minUsdt: "20", maxUsdt: "5000", minPayoutIdr: "100000" },
+  pricing: { feeMode: "DEDUCT_PERCENT", servicePercent: "2", fixedServiceFeeIdr: "25000", minUsdt: "20", maxUsdt: "5000", minPayoutIdr: "100000", spreadPercent: "0.7" },
   quote_validity_seconds: 300,
   orders_enabled: false,
   rate_config: null,

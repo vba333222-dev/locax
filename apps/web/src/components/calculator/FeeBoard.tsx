@@ -27,6 +27,7 @@ export function FeeBoard() {
   const dash = "—";
   const lines: Array<{ name: string; note?: string; value: string; sign?: string; tone?: "payout" | "aside" }> = [
     { name: c.gross, note: amount ? `${formatDecimal(amount, locale)} USDT × ${rate ? formatIdr(rate, locale) : dash}` : undefined, value: q ? formatIdr(q.grossIdr, locale) : dash },
+    ...(q && q.spreadIdr !== "0" ? [{ name: `${c.spread} (${formatDecimal(q.spreadPercent, locale)}%)`, note: c.spreadNote, value: formatIdr(q.spreadIdr, locale), sign: "−" }] : []),
     { name: q?.servicePercent ? `${c.serviceFee} (${formatDecimal(q.servicePercent, locale)}%)` : c.serviceFee, value: q ? formatIdr(q.serviceFeeIdr, locale) : dash, sign: mode === "ADD_PERCENT" ? "+" : "−" },
     { name: network ? `${c.networkFee} (${network.standard})` : c.networkFee, note: network ? `${formatDecimal(network.fee.amount, locale)} ${network.fee.denomination}` : undefined, value: q ? formatIdr(q.networkFeeIdr, locale) : dash, sign: "−" },
   ];

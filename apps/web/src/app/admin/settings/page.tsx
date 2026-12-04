@@ -32,6 +32,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </select>
           </Field>
           {num("servicePercent", "Service percent", p.servicePercent, "2 means 2%")}
+          {num("spreadPercent", "Rate spread (%)", p.spreadPercent ?? "0", "Taken from the converted amount and shown to customers as its own line. 0.7 means 0.7%; 0 turns it off.")}
           {num("fixedServiceFeeIdr", "Fixed service fee (IDR)", p.fixedServiceFeeIdr)}
           {num("minUsdt", "Minimum USDT", p.minUsdt)}
           {num("maxUsdt", "Maximum USDT", p.maxUsdt)}

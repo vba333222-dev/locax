@@ -106,7 +106,7 @@ const dec = z.string().regex(/^\d+(\.\d+)?$/, "must be a plain number");
 
 export async function savePricingAction(f: FormData): Promise<void> {
   const { user, db } = await requireAdmin("settings.write");
-  const p = z.object({ feeMode: z.enum(["DEDUCT_PERCENT", "ADD_PERCENT", "FIXED"]), servicePercent: dec, fixedServiceFeeIdr: dec, minUsdt: dec, maxUsdt: dec, minPayoutIdr: dec }).safeParse(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v).trim()])));
+  const p = z.object({ feeMode: z.enum(["DEDUCT_PERCENT", "ADD_PERCENT", "FIXED"]), servicePercent: dec, spreadPercent: dec, fixedServiceFeeIdr: dec, minUsdt: dec, maxUsdt: dec, minPayoutIdr: dec }).safeParse(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v).trim()])));
   if (!p.success) redirect(flash("/admin/settings", "err", `Invalid pricing: ${p.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join(", ")}`));
   try {
     await setSetting(db, "pricing", p.data, user.email);

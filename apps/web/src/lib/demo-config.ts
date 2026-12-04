@@ -18,6 +18,7 @@ export const demoPricingConfig: PricingConfig = {
   minUsdt: "20",
   maxUsdt: "5000",
   minPayoutIdr: "100000",
+  spreadPercent: "0.7",
 };
 
 export interface NetworkOption {

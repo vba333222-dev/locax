@@ -82,6 +82,8 @@ export const orders = pgTable(
     rateTransport: text("rate_transport").notNull(),
     rateAgeMs: integer("rate_age_ms").notNull(),
     grossIdr: numeric("gross_idr", { precision: 24, scale: 0 }).notNull(),
+    spreadIdr: numeric("spread_idr", { precision: 24, scale: 0 }).notNull().default("0"),
+    spreadPercent: numeric("spread_percent", { precision: 8, scale: 4 }).notNull().default("0"),
     serviceFeeIdr: numeric("service_fee_idr", { precision: 24, scale: 0 }).notNull(),
     networkFeeIdr: numeric("network_fee_idr", { precision: 24, scale: 0 }).notNull(),
     courierFeeIdr: numeric("courier_fee_idr", { precision: 24, scale: 0 }).notNull(),
@@ -113,7 +115,7 @@ export const orders = pgTable(
     uniqueIndex("orders_deposit_tx_unique").on(t.depositTxHash),
     check("orders_method", sql`${t.payoutMethod} in ('cash','bank','ewallet','atm')`),
     check("orders_amounts_pos", sql`${t.usdtAmount} > 0 and ${t.usdtToSend} >= ${t.usdtAmount} and ${t.rateIdr} > 0`),
-    check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`),
+    check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.spreadIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`),
   ],
 );
 

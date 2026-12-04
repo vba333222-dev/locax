@@ -139,6 +139,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
           <dl className="divide-y divide-mist-50/[0.07]">
             <Row k="Rate" v={`Rp${money(trim(o.rateIdr).split(".")[0]!)} · ${o.rateSource}, ${o.rateTransport}, ${o.rateBasis}`} />
             <Row k="Converted (gross)" v={`Rp${money(o.grossIdr)}`} />
+            {o.spreadIdr !== "0" && <Row k={`Rate spread (${trim(o.spreadPercent)}%)`} v={`Rp${money(o.spreadIdr)}`} />}
             <Row k={`Service fee (${o.feeMode}${o.servicePercent ? ` ${trim(o.servicePercent)}%` : ""})`} v={`Rp${money(o.serviceFeeIdr)}`} />
             <Row k="Network fee" v={`Rp${money(o.networkFeeIdr)}`} />
             <Row k="Payout" v={`Rp${money(o.payoutIdr)}`} strong />

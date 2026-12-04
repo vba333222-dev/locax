@@ -145,9 +145,11 @@ export function Calculator() {
             <FeeBar
               locale={locale}
               parts={[
-                { label: c.estimatedPayout, idr: q.payoutIdr },
-                { label: c.serviceFee, idr: q.serviceFeeIdr },
-                { label: c.networkFee, idr: q.networkFeeIdr },
+                { label: c.estimatedPayout, idr: q.payoutIdr, tone: 0 },
+                // a spread of 0 (switched off in Admin) is no line at all, not "0.0%"
+                ...(q.spreadIdr !== "0" ? [{ label: c.spread, idr: q.spreadIdr, tone: 1 }] : []),
+                { label: c.serviceFee, idr: q.serviceFeeIdr, tone: 2 },
+                { label: c.networkFee, idr: q.networkFeeIdr, tone: 3 },
               ]}
             />
           )}

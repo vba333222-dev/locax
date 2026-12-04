@@ -34,6 +34,8 @@ export const ja: Dictionary = {
     sub: "旅行者向けの明瞭なUSDT・ルピア交換。バリ島の一部エリアでは、滞在先へ現金をお届けします。",
   },
   calc: {
+    spread: "レートスプレッド",
+    spreadNote: "市場レートと当社レートの差です。",
     noHidden: "隠れた手数料なし",
     noHiddenNote: "手数料はすべて上に表示されています。",
     guideLink: "USDTは初めて？5分ガイド",

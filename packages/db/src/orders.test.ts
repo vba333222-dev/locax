@@ -64,7 +64,7 @@ describe("createOrder", () => {
   it("locks the spec example quote and keeps fees separate", async () => {
     const o = await createOrder(db, deps(), input);
     expect(o.status).toBe("PENDING_DEPOSIT");
-    expect(o.quote).toMatchObject({ usdt: "1000", rate: "16500", grossIdr: "16500000", serviceFeeIdr: "330000", networkFeeIdr: "33000", payoutIdr: "16137000", courierFeeIdr: "0", usdtToSend: "1000", source: "indodax", transport: "ws" });
+    expect(o.quote).toMatchObject({ usdt: "1000", rate: "16500", grossIdr: "16500000", spreadIdr: "115500", spreadPercent: "0.7", serviceFeeIdr: "330000", networkFeeIdr: "33000", payoutIdr: "16021500", courierFeeIdr: "0", usdtToSend: "1000", source: "indodax", transport: "ws" });
     expect(o.depositAddress).toBe(ADDR);
     expect(o.quoteExpiresAt).toBe("2026-12-01T10:05:00.000Z");
     expect(o.reference).toMatch(/^LX-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
@@ -95,7 +95,7 @@ describe("createOrder", () => {
     expect(await code(createOrder(db, deps(), { ...input, payoutMethod: "cash" }))).toBe("LOCATION_UNAVAILABLE");
     expect(await code(createOrder(db, deps(), { ...input, payoutMethod: "cash", locationSlug: "canggu" }))).toBe("LOCATION_UNAVAILABLE");
     const o = await createOrder(db, deps(), { ...input, payoutMethod: "cash", locationSlug: "kuta" });
-    expect(o.quote).toMatchObject({ courierFeeIdr: "50000", payoutIdr: "16137000" });
+    expect(o.quote).toMatchObject({ courierFeeIdr: "50000", payoutIdr: "16021500" });
   });
 
   it("encrypts payout details at rest and only decrypts with the right key", async () => {
@@ -166,7 +166,7 @@ describe("lifecycle", () => {
     expect(q.quote.payoutIdr).not.toBe(o.quote.payoutIdr);
     expect(q.quoteExpiresAt).toBe("2026-12-01T10:36:00.000Z");
     const hist = await orderHistory(db, o.reference);
-    expect(hist.at(-1)!.note).toMatch(/requoted v1->v2: payout 16137000 -> /);
+    expect(hist.at(-1)!.note).toMatch(/requoted v1->v2: payout 16021500 -> /);
     await transitionOrder(db, o.reference, "UNDER_REVIEW", "op1"); // allowed now that a requote exists
   });
 
@@ -263,5 +263,19 @@ describe("cardless ATM payout", () => {
   });
   it("still refuses an unknown method", async () => {
     expect(await code(createOrder(db, deps(), { ...input, payoutMethod: "crypto" as never }))).toBe("INVALID_INPUT");
+  });
+});
+
+describe("rate spread is locked with the order", () => {
+  it("stores the spread line and percent in the order row", async () => {
+    const o = await createOrder(db, deps(), input);
+    const [row] = await db.select().from(orders).where(eq(orders.reference, o.reference));
+    expect(row).toMatchObject({ spreadIdr: "115500", spreadPercent: "0.7000" });
+  });
+  it("a pricing row saved before the spread existed reads with the 0.7% default", async () => {
+    const { spreadPercent: _drop, ...old } = (await getSetting(db, "pricing")) as Record<string, string>;
+    await db.update(settings).set({ value: old }).where(eq(settings.key, "pricing"));
+    expect((await getSetting(db, "pricing")).spreadPercent).toBe("0.7");
+    expect((await getSetting(db, "pricing")).maxUsdt).toBe(old.maxUsdt);
   });
 });

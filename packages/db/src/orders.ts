@@ -181,6 +181,8 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
             rateTransport: r.transport!,
             rateAgeMs: Math.round(r.ageMs!),
             grossIdr: q.grossIdr,
+            spreadIdr: q.spreadIdr,
+            spreadPercent: q.spreadPercent,
             serviceFeeIdr: q.serviceFeeIdr,
             networkFeeIdr: q.networkFeeIdr,
             courierFeeIdr: q.courierFeeIdr,
@@ -306,7 +308,7 @@ export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "no
       .update(orders)
       .set({
         rateIdr: q.rate, rateSource: r.source!, rateBasis: r.basis, rateTransport: r.transport!, rateAgeMs: Math.round(r.ageMs!),
-        grossIdr: q.grossIdr, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr: q.payoutIdr,
+        grossIdr: q.grossIdr, spreadIdr: q.spreadIdr, spreadPercent: q.spreadPercent, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr: q.payoutIdr,
         usdtToSend: q.usdtToSend, feeMode: q.serviceFeeMode, servicePercent: q.servicePercent, quoteSnapshot: q,
         quoteExpiresAt: new Date(now.getTime() + validity * 1000), quoteVersion: sql`${orders.quoteVersion} + 1`, updatedAt: now,
       })
