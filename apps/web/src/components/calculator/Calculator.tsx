@@ -68,7 +68,7 @@ function Choice({ group, active, onSelect, className, children }: { group: strin
       onClick={onSelect}
       onKeyDown={radioArrows}
       className={clsx(
-        "press relative isolate rounded-2xl text-left ring-1 ring-inset transition-[color,box-shadow,transform] duration-200",
+        "press relative isolate rounded-2xl ring-1 ring-inset transition-[color,box-shadow,transform] duration-200",
         active ? "text-night-950 ring-transparent" : "text-mist-50 ring-mist-400 hover:ring-mist-200",
         className,
       )}
@@ -202,7 +202,7 @@ export function Calculator() {
                 const active = l.slug === s.location?.slug;
                 const Arrow = exitArrow[l.slug] ?? ArrowUpRight;
                 return (
-                  <Choice key={l.slug} group="area-fill" active={active} onSelect={() => s.setArea(l.slug)} className="flex min-h-16 items-center gap-3 px-3.5 py-2.5">
+                  <Choice key={l.slug} group="area-fill" active={active} onSelect={() => s.setArea(l.slug)} className="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-left">
                     <Arrow aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
                     <span className="min-w-0">
                       <span className="place block font-dusk-display text-lg font-semibold leading-tight">{s.areaName(l.slug, l.name)}</span>
