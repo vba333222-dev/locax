@@ -14,7 +14,7 @@ const typing = () => document.activeElement?.matches("input, select, textarea") 
 
 /**
  * Phones, home only: once the calculator has scrolled away, a pill with the live payout brings you back to it (or on).
- * It steps aside for the calculator, the closing call to action and the footer, and whenever a field has focus.
+ * It steps aside for the calculator, the mid-page panel, the closing call to action and the footer, and whenever a field has focus.
  */
 export function StickyCta() {
   const { q, href, locale, c } = useQuote();
@@ -26,6 +26,7 @@ export function StickyCta() {
     const targets: [string, Element | null][] = [
       ["calc", document.getElementById("calculator")],
       ["cta", document.querySelector(".cta-band")],
+      ["panel", document.querySelector('[data-testid="cta-panel"]')],
       ["foot", document.querySelector("footer")],
     ];
     const io = new IntersectionObserver((entries) => {

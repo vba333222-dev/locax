@@ -356,6 +356,15 @@ test.describe("sticky call to action", () => {
     await expect(sticky).toBeHidden();
   });
 
+  test("phones: steps aside for the mid-page panel, which has its own call to action", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phones only");
+    await page.goto("/en");
+    await page.locator("#exits").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("sticky-cta")).toBeVisible();
+    await page.getByTestId("cta-panel").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("sticky-cta")).toBeHidden();
+  });
+
   test("phones: never covers a focused field", async ({ page, isMobile }) => {
     test.skip(!isMobile, "phones only");
     await page.goto("/en");
