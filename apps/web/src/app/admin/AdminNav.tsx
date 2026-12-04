@@ -20,6 +20,7 @@ export function AdminNav({ items }: { items: NavItem[] }) {
           <Link
             key={it.href}
             href={it.href}
+            prefetch={false}
             aria-current={on ? "page" : undefined}
             className={clsx(
               "flex min-h-11 shrink-0 items-center gap-3 rounded-full px-4 text-[0.9375rem] font-medium transition-colors duration-200",
