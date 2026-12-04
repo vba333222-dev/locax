@@ -12,5 +12,5 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 export default async function Page({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
   const l = getDictionary(locale).legal;
-  return <LegalPage title={l.terms.title} note={l.templateNote} sections={l.terms.sections} />;
+  return <LegalPage locale={locale} title={l.terms.title} note={l.templateNote} sections={l.terms.sections} />;
 }

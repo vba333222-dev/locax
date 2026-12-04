@@ -12,21 +12,34 @@ export default async function OgImage({ params }: LocaleParams) {
   const h = getDictionary("en").hero;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#0D1210", padding: "40px 56px 56px" }}>
-        {/* the truss and the two hangers */}
-        <div style={{ height: 16, background: "#39403C", display: "flex" }} />
-        <div style={{ display: "flex", justifyContent: "space-between", padding: "0 180px" }}>
-          <div style={{ width: 10, height: 40, background: "#4A524D" }} />
-          <div style={{ width: 10, height: 40, background: "#4A524D" }} />
-        </div>
-        <div style={{ flex: 1, display: "flex", padding: 8, borderRadius: 30, background: "#006A44" }}>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", border: "4px solid #FFFFFF", borderRadius: 24, padding: "44px 52px", color: "#FFFFFF" }}>
-            <div style={{ fontSize: 48, fontWeight: 800, display: "flex" }}>LocaX</div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 72, fontWeight: 800, lineHeight: 1.02 }}>{h.title1}</div>
-              <div style={{ fontSize: 72, fontWeight: 800, lineHeight: 1.02, color: "#FFC20E" }}>{h.title2}</div>
-            </div>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "64px 72px",
+          color: "#F4F1EA",
+          backgroundColor: "#07090C",
+          backgroundImage: "radial-gradient(circle at 85% 95%, rgba(255,138,61,0.55), transparent 45%), radial-gradient(circle at 15% 10%, rgba(43,138,138,0.45), transparent 50%)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          {/* the mark: mist under ember, crossing */}
+          <svg width="72" height="72" viewBox="0 0 48 48">
+            <rect width="48" height="48" rx="14" fill="#0C1117" />
+            <path d="M15 15 33 33" stroke="#F4F1EA" strokeWidth="5.5" strokeLinecap="round" />
+            <path d="M15 33 33 15" stroke="#0C1117" strokeWidth="10" strokeLinecap="round" />
+            <path d="M15 33 33 15" stroke="#FF8A3D" strokeWidth="5.5" strokeLinecap="round" />
+          </svg>
+          <div style={{ display: "flex", fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>
+            Loca<span style={{ color: "#FF8A3D" }}>X</span>
           </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: 84, fontWeight: 700, lineHeight: 0.98, letterSpacing: -3 }}>{h.title1}</div>
+          <div style={{ fontSize: 84, fontWeight: 700, lineHeight: 0.98, letterSpacing: -3, color: "#FFC58A" }}>{h.title2}</div>
         </div>
       </div>
     ),

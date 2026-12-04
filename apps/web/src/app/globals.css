@@ -2,10 +2,9 @@
 @import "lenis/dist/lenis.css";
 
 /*
- * LocaX design system: The Gantry. Asphalt ground, sign-green boards with an inset white border,
- * white Highway-Gothic type, amber for the one action and the payout.
+ * LocaX design system: Dusk. Night ground, warm paper type, a sea-teal accent, ember for the one action and the payout.
  * Keep in sync with src/lib/tokens.ts (a test checks this).
- * shortcut: the scales keep their old names (almond, cypress, orange), rename when admin drops .legacy.
+ * shortcut: the almond/cypress/orange scales only serve admin's .legacy look now; delete them with it.
  */
 @theme {
   /* ---- Dusk (redesign). Keep in sync with src/lib/tokens.ts. ---- */
@@ -37,7 +36,7 @@
   --duration-base: 450ms;
   --duration-slow: 800ms;
 
-  /* ---- The Gantry (old pages) ---- */
+  /* ---- Admin (.legacy) scales ---- */
   --color-almond-50: #ffffff;
   --color-almond-100: #eef1ef;
   --color-almond-200: #dde4e0;
@@ -74,7 +73,7 @@
   --color-steel: #39403c;
 
   --font-sans: var(--font-body-latin), var(--font-body-cyr), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "PingFang SC", sans-serif;
-  --font-display: var(--font-overpass), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dusk-display);
 
   --radius-card: 1.5rem;
   --radius-control: 0.75rem;
@@ -86,10 +85,12 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 [data-surface="dark"] {
-  --focus-ring: var(--color-almond-200);
+  --focus-ring: var(--color-mist-50);
   color-scheme: dark;
 }
 
+/* in the base layer, so a utility on <html> (bg-night-950 in the locale layout) wins over this default */
+@layer base {
 html {
   background: var(--color-bg);
   color: var(--color-ink);
@@ -105,6 +106,7 @@ body {
   line-height: 1.6;
   font-size: 1rem;
 }
+}
 
 :focus-visible {
   outline: 3px solid var(--focus-ring);
@@ -113,7 +115,7 @@ body {
 }
 ::selection { background: var(--color-orange-500); color: var(--color-cypress-950); }
 input { caret-color: var(--color-orange-700); }
-html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
+html { scrollbar-color: var(--color-night-600) var(--color-night-950); }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -165,51 +167,9 @@ html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
 /* anywhere: a long katakana phrase must still fit a 320px screen */
 :lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; overflow-wrap: anywhere; }
 /* long Russian words ("Наслаждайтесь") must fit the hero's half of the board and a 320px screen */
-:lang(ru) .hero-title { font-size: clamp(2rem, 3.9vw, 3.5rem); hyphens: auto; }
-/* Japanese: keep "デンパサールへ。" on one line in the hero column */
-:lang(ja) .hero-title { font-size: clamp(2rem, 3.6vw, 3.25rem); }
-/* a place name on a sign never breaks inside the word */
+/* a place name never breaks inside the word */
 :lang(ja) .exit-name, :lang(zh) .exit-name { word-break: keep-all; }
 :lang(ja) :is(.place, .method-chip), :lang(zh) :is(.place, .method-chip) { word-break: keep-all; }
-@media (max-width: 639px) {
-  :lang(ru) .hero-title { font-size: clamp(2rem, 9vw, 2.5rem); }
-}
-
-/* ---------- The Gantry (legal pages and 404 until phase 4) ---------- */
-
-/* A guide sign: green plate, rounded corners, a white border inset from the edge. */
-.sign {
-  position: relative;
-  isolation: isolate;
-  background: var(--color-cypress-900);
-  color: var(--color-almond-50);
-  border-radius: 1.75rem;
-  box-shadow:
-    inset 0 0 0 6px var(--color-cypress-900),
-    inset 0 0 0 9px var(--color-almond-50),
-    0 2px 3px rgb(0 0 0 / 0.35),
-    0 40px 60px -30px rgb(0 0 0 / 0.7);
-}
-@media (max-width: 639px) {
-  .sign { border-radius: 1.25rem; box-shadow: inset 0 0 0 4px var(--color-cypress-900), inset 0 0 0 6.5px var(--color-almond-50), 0 2px 3px rgb(0 0 0 / 0.35), 0 30px 50px -30px rgb(0 0 0 / 0.7); }
-}
-/* A small sign tab for an exit number. */
-.sign-tab {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 2.75rem; height: 2.75rem; padding-inline: 0.75rem;
-  border-radius: 0.6rem; border: 3px solid var(--color-almond-50);
-  font-family: var(--font-display); font-weight: 900; font-size: 1.375rem; font-variant-numeric: tabular-nums;
-}
-
-.hero-title {
-  font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5.2vw, 4.75rem);
-  font-weight: 850;
-  line-height: 0.98;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
 /* Odometer (RollingNumber): each digit is a 0-9 strip slid to its value. An e2e test reads this transform. */
 .roll { display: inline-flex; line-height: 1.2; white-space: pre; }
 .roll-digit { display: inline-block; height: 1.2em; overflow: hidden; }

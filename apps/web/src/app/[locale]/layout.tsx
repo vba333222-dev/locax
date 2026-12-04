@@ -36,15 +36,15 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
   const locale = await resolveLocale(params);
   const dict = getDictionary(locale);
   return (
-    <html lang={locale} className={fontClass} suppressHydrationWarning>
+    <html lang={locale} className={`${fontClass} bg-night-950 text-mist-50`} suppressHydrationWarning>
       <head>
         {/* Runs before paint: reveal styles may only hide content once JS is known to be running (see globals.css). */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
-      <body className="flex min-h-dvh flex-col">
+      <body data-surface="dark" className="flex min-h-dvh flex-col">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-orange-500 focus:px-4 focus:py-2 focus:font-bold focus:text-cypress-950"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ember-500 focus:px-4 focus:py-2 focus:font-semibold focus:text-night-950"
         >
           {dict.nav.skip}
         </a>

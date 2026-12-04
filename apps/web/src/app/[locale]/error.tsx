@@ -1,21 +1,23 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Container } from "@/components/layout/Section";
-import { Button } from "@/components/ui/Button";
-import { isLocale, defaultLocale } from "@/i18n/config";
+import { StatusScreen } from "@/components/layout/StatusScreen";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { defaultLocale, isLocale, localeHref } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 
 export default function LocaleError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const seg = (usePathname() ?? "").split("/")[1] ?? "";
-  const s = getDictionary(isLocale(seg) ? seg : defaultLocale).states;
+  const locale = isLocale(seg) ? seg : defaultLocale;
+  const s = getDictionary(locale).states;
   return (
-    <div data-surface="dark" className="bg-cypress-950 py-16 sm:py-24"><Container><div className="sign sign-sweep mx-auto flex max-w-2xl flex-col items-center p-8 text-center sm:p-12">
-      <h1 className="mt-6 font-display text-4xl font-black">{s.errorTitle}</h1>
-      <p className="mt-3 max-w-md text-lg text-almond-200">{s.errorText}</p>
-      <Button variant="primary" className="mt-8" onClick={reset}>
+    <StatusScreen title={s.errorTitle} text={s.errorText}>
+      <Button variant="primary" onClick={reset} className="px-8">
         {s.retry}
       </Button>
-    </div></Container></div>
+      <ButtonLink href={localeHref(locale)} variant="ghost" className="px-6">
+        {s.backHome}
+      </ButtonLink>
+    </StatusScreen>
   );
 }
