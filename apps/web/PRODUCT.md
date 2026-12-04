@@ -8,7 +8,7 @@ web
 
 ## Users
 
-International visitors in Bali (and Indonesia more widely) who hold USDT and need Rupiah, mobile first. Design for the short-stay first-timer on a phone, who may need cash soon and may not know crypto terms, without slowing down long-stay repeat users who want rate, fees and speed of use.
+International visitors in Bali (and Indonesia more widely) who hold USDT and need Rupiah, mobile first. Design for the short-stay first-timer on a phone, who may need cash soon and may not know crypto terms, without slowing down long-stay repeat users who want rate, fees and speed of use. The first-timer is served by the beginner guide (`/guide`) before ordering.
 
 Secondary: operator staff using `/admin` to verify deposits, pay out and manage pricing.
 
@@ -22,7 +22,7 @@ Cash delivered where you are staying, with the full price visible before you com
 
 ## Operating Context
 
-- Flow: calculator, order with locked time-limited quote, send USDT to the shown address on the selected network, manual verification, payout, tracking by reference and private link.
+- Flow: calculator, order with locked time-limited quote, send USDT to the shown address on the selected network, manual verification, payout, tracking by reference and private link. An order can be found again on `/track` by its reference; orders created on a device are remembered on that device only (reference and time, nothing else). There is no lookup by name or contact.
 - Rates come from Indodax and Tokocrypto order books via the backend.
 - Deposit matching and payouts are manual. No customer notifications; the order page polls.
 - English default, plus Russian, Simplified Chinese and Japanese (Indonesian removed 2026-12-01).
@@ -40,7 +40,7 @@ Cash delivered where you are staying, with the full price visible before you com
 
 - Name: LocaX ("Loca", local, plus "X", exchange). This is the only fixed identity element.
 - Visual identity (2026-12-04): "Dusk", see `DESIGN.md`. A mark of two crossing strokes (mist under ember), night ground, one WebGL current behind the home page, Geologica and Onest. Admin keeps its older `.legacy` look.
-- Redesign preference (2026-12-04, replaces the 2026-12-01 "conventional fintech, no themed metaphors" preference): nothing generic, an Awwwards-level "Impressive" bar, lots of animation and scroll effects. The public site is one page built around the calculator; few pages of quality over many generic ones. Still must not feel like crypto trading, a stiff bank or Bali-tourist ornament, and motion must not get in the way of reading the price.
+- Redesign preference (2026-12-04, replaces the 2026-12-01 "conventional fintech, no themed metaphors" preference): nothing generic, an Awwwards-level "Impressive" bar, lots of animation and scroll effects. Updated 2026-12-04: the public site is a calculator-led home plus two companion pages, Guide (first-timers) and Track (find an order by reference); every page ends in one clear next step. Few pages of quality over many generic ones still holds: no blog, About or Contact until there is real content for them. Still must not feel like crypto trading, a stiff bank or Bali-tourist ornament, and motion must not get in the way of reading the price.
 
 ## Evidence on Hand
 
@@ -52,7 +52,7 @@ Cash delivered where you are staying, with the full price visible before you com
 
 1. Show the full price before asking for commitment.
 2. Never show a stale or guessed number as live.
-3. Make irreversible mistakes (wrong network, wrong address) hard to make.
+3. Make irreversible mistakes (wrong network, wrong address) hard to make. The guide teaches both before the order form asks for anything.
 4. First-timers first; keep the path short for repeat users.
 5. Claim only what is true today.
 

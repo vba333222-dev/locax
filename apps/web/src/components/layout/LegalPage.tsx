@@ -1,10 +1,14 @@
+import { CtaBand } from "@/components/layout/CtaBand";
 import { LegalToc } from "@/components/layout/LegalToc";
+import { getDictionary } from "@/i18n";
+import { localeHref, type Locale } from "@/i18n/config";
 import { Container } from "@/components/layout/Section";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { SplitText } from "@/components/motion/SplitText";
 
 /** Reading pages: a large title, the template status said plainly, and the text at a readable measure beside its contents. */
 export function LegalPage({ title, note, locale, sections }: { title: string; note: string; locale: string; sections: ReadonlyArray<{ h: string; p: ReadonlyArray<string> }> }) {
+  const dict = getDictionary(locale as Locale);
   return (
     <PageTransition>
       <div data-surface="dark" className="bg-night-950 text-mist-50">
@@ -37,6 +41,14 @@ export function LegalPage({ title, note, locale, sections }: { title: string; no
             </div>
           </div>
         </Container>
+        <CtaBand
+          size="sm"
+          locale={locale}
+          title={dict.cta.title}
+          text={dict.cta.text}
+          primary={{ href: `${localeHref(locale as Locale)}#calculator`, label: dict.nav.tryCalculator }}
+          secondary={{ href: localeHref(locale as Locale, "/guide"), label: dict.cta.secondaryGuide }}
+        />
       </div>
     </PageTransition>
   );

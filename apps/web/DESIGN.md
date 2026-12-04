@@ -197,6 +197,13 @@ Panels 2rem radius, fields and choices 1rem, actions and badges are pills.
 - **Order ticket** (`order/OrderForm.tsx`): the selection with a torn edge; it shares a view-transition name with the calculator panel, so the panel morphs into it.
 - **Status screen** (`layout/StatusScreen.tsx`): 404 and errors over the current.
 
+### Pages and calls to action
+
+- **Home** (`/`): calculator, fees, how it works, cash areas, FAQ, then `CtaBand`. On phones a sticky pill (`StickyCta`) carries the live payout back to the calculator once it has scrolled away; it steps aside for the calculator, the band, the footer and any focused field.
+- **Guide** (`/guide`): six chapters over the current, each with its own `data-glow`/`data-warm`. A sticky contents rail with a sliding pill and a progress line on desktop; a bottom chapter pill with progress on phones. Two hands-on demos: the network matcher (same road draws, different roads break) and the address check (ends light up, a scan sweeps the middle, the swapped character flares). Demo addresses are fake, fail the checksum and can't be selected.
+- **Track** (`/track`): the reference as a ticket strip, `LX-` printed and ten slots that land as you type or fill in a run on paste; a short shake on an unknown reference; the strip morphs into the status page reference (`ViewTransition name="order-ref"`). Orders on this device below, each removable.
+- **CtaBand**: the end of every public page (home, guide, track, legal at `size="sm"`). Split headline, one magnetic primary, an optional quiet secondary link.
+
 ## Motion
 
 Tokens: `--ease-out-expo` (cubic-bezier(0.16, 1, 0.3, 1)), `--ease-in-out-quart`, 200/450/800 ms; JS mirror in `components/motion/tokens.ts` with one spring.
