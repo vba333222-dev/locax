@@ -100,6 +100,16 @@
       "exportedName": "saveLocationAction",
       "filename": "apps/web/src/app/admin/actions.ts"
     },
+    "40e338afafb6cf7a218aebcd7bedeaa810910ef6db": {
+      "workers": {
+        "app/admin/login/page": {
+          "moduleId": 82730,
+          "async": true
+        }
+      },
+      "exportedName": "saveSupportTelegramAction",
+      "filename": "apps/web/src/app/admin/actions.ts"
+    },
     "40e3dee36b6456a2c56fd723f100e31cd466ee8097": {
       "workers": {
         "app/admin/login/page": {

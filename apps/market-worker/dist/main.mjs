@@ -38295,17 +38295,20 @@ var rateConfigSchema = external_exports.object({
   sanityBandPct: decimal,
   discrepancyAction: external_exports.enum(["warn", "block"])
 });
+var telegramName = external_exports.string().regex(/^[A-Za-z0-9_]{5,32}$/, "Telegram username: 5 to 32 letters, digits or _");
 var schemas = {
   pricing: pricingSchema,
   quote_validity_seconds: external_exports.number().int().min(60).max(3600),
   orders_enabled: external_exports.boolean(),
-  rate_config: rateConfigSchema.nullable()
+  rate_config: rateConfigSchema.nullable(),
+  support_telegram: telegramName.nullable()
 };
 var settingDefaults = {
   pricing: { feeMode: "DEDUCT_PERCENT", servicePercent: "2", fixedServiceFeeIdr: "25000", minUsdt: "20", maxUsdt: "5000", minPayoutIdr: "100000" },
   quote_validity_seconds: 300,
   orders_enabled: false,
-  rate_config: null
+  rate_config: null,
+  support_telegram: null
 };
 async function getSetting(db, key) {
   const [row] = await db.select().from(settings).where(eq(settings.key, key));
