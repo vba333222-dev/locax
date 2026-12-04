@@ -36,6 +36,8 @@ export const en = {
     sub: "Transparent USDT to Rupiah conversion for travelers, with cash delivered where you stay in selected Bali areas.",
   },
   calc: {
+    noHidden: "No hidden fees",
+    noHiddenNote: "Every fee is listed above.",
     guideLink: "New to USDT? Read the 5-minute guide",
     stickyContinue: "Continue",
     stickySee: "See your rate",

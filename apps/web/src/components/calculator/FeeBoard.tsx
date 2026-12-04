@@ -33,7 +33,7 @@ export function FeeBoard() {
 
   return (
     <section ref={ref} id="fees" data-glow="0.2" data-warm="0.35" className="fees relative">
-      <div className="fees-stage mx-auto grid max-w-6xl items-center gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20 lg:py-0">
+      <div className="fees-stage mx-auto grid max-w-6xl items-center lg:items-start gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20 lg:py-0">
         <div>
           <p aria-hidden className="section-index">01</p>
           <SplitText as="h2" text={dict.home.feesTitle} locale={locale} className="section-display mt-4" />

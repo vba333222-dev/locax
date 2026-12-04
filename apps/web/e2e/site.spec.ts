@@ -474,3 +474,19 @@ test("home: a calm mid-page panel invites to the calculator; no Telegram card wi
   expect(order[0]!).toBeLessThan(order[1]!);
   expect(order[1]!).toBeLessThan(order[2]!);
 });
+
+test.describe("hero and fees alignment", () => {
+  test("desktop: the hero copy starts level with the calculator, the fee copy level with the fee list", async ({ page, isMobile }) => {
+    test.skip(isMobile, "two columns on desktop only");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/en");
+    const top = (sel: string) => page.locator(sel).first().evaluate((el) => el.getBoundingClientRect().top + scrollY);
+    expect(Math.abs((await top(".hero-copy")) - (await top(".calc-panel")))).toBeLessThan(48);
+    expect(Math.abs((await top("#fees .section-index")) - (await top("#fees .fee-sum")))).toBeLessThan(48);
+  });
+
+  test("the calculator says there are no hidden fees", async ({ page }) => {
+    await page.goto("/en");
+    await expect(page.getByRole("region", { name: "Exchange calculator" }).getByTestId("no-hidden-fees")).toContainText("No hidden fees");
+  });
+});

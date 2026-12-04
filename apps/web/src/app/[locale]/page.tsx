@@ -56,7 +56,7 @@ export default async function Home({ params }: LocaleParams) {
           {/* Hero: slides under the transparent header. The calculator panel is readable from the first frame. */}
           <section id="calculator" data-glow="1" data-warm="0.7" className="relative -mt-16 overflow-clip pt-16">
             <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_9_12/0.55),transparent_30%)]" />
-            <Container className="relative grid min-h-[calc(100svh-4rem)] items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14 lg:py-16">
+            <Container className="relative grid min-h-[calc(100svh-4rem)] items-center gap-10 lg:items-start py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-14 lg:py-16">
               <div className="hero-copy">
                 <h1 className="hero-display font-dusk-display">
                   <SplitText text={h.title1} locale={locale} className="block" onLoad />

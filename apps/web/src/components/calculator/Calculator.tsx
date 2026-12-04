@@ -2,7 +2,7 @@
 
 import * as m from "motion/react-m";
 import clsx from "clsx";
-import { ArrowUpLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { flow } from "@/components/motion/flow";
@@ -151,6 +151,14 @@ export function Calculator() {
               ]}
             />
           )}
+          {/* the promise the breakdown above keeps: every deduction is a line on screen */}
+          <p data-testid="no-hidden-fees" className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-mist-50/10 pt-3.5 text-sm">
+            <span aria-hidden className="no-hidden-icon relative inline-flex size-6 items-center justify-center rounded-full bg-ember-500/15 text-ember-500">
+              <ShieldCheck className="size-3.5" strokeWidth={2.5} />
+            </span>
+            <span className="font-semibold text-mist-50">{c.noHidden}</span>
+            <span className="text-mist-300">{c.noHiddenNote}</span>
+          </p>
         </div>
 
         {/* phones: the default selection is already complete, so Continue comes right after the payout and the options follow it */}

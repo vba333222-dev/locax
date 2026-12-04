@@ -496,3 +496,8 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
 .tg-plane svg { transition: transform 600ms var(--ease-out-expo); }
 .tg-card:is(:hover, :focus-visible) .tg-plane svg { transform: translate(3px, -3px) rotate(-10deg); }
 @media (prefers-reduced-motion: reduce) { .tg-plane svg, .tg-card { transition: none; } .tg-card:is(:hover, :focus-visible) .tg-plane svg { transform: none; } }
+
+/* "No hidden fees": the shield's ring opens once, a beat after the payout settles. */
+.no-hidden-icon::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; box-shadow: 0 0 0 1.5px var(--color-ember-500); opacity: 0; animation: shield-ring 1.4s var(--ease-out-expo) 1.2s both; }
+@keyframes shield-ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
+@media (prefers-reduced-motion: reduce) { .no-hidden-icon::after { animation: none; } }
