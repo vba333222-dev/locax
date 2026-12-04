@@ -39,13 +39,18 @@ export default function ShaderCanvas() {
     const u = (n: string) => gl.getUniformLocation(prog, n);
     const uRes = u("uRes"), uTime = u("uTime"), uPointer = u("uPointer"), uFlow = u("uFlow"), uGlow = u("uGlow"), uWarm = u("uWarm");
 
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // No real GPU (blocklisted drivers, VMs, headless): the shader would run on the CPU and starve the page.
+    // Such devices get one still frame, the same as reduced motion.
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+    const reduce = software || matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = matchMedia("(pointer: coarse)").matches;
-    const scale = Math.min(devicePixelRatio, 1.5) * (coarse ? 0.35 : 0.5);
+    let scale = Math.min(devicePixelRatio, 1.5) * (coarse ? 0.35 : 0.5);
 
     // transient values live here, not in React state; each eases towards its target every frame
     const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
-    const s = { flow: flow.get(), glow: glow.get(), warm: warmth.get(), time: 8, lastY: scrollY, last: 0, frame: 0 };
+    const s = { flow: flow.get(), glow: glow.get(), warm: warmth.get(), time: 8, lastY: scrollY, last: 0, frame: 0, slow: 0, drops: 0 };
     let raf = 0, visible = true, started = false;
 
     const draw = () => {
@@ -62,13 +67,27 @@ export default function ShaderCanvas() {
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
-      if (reduce && started) draw();
+      if ((reduce || s.drops > 1) && started) draw();
     };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       if (coarse && s.frame++ % 2) return; // touch screens: 30 fps is plenty for a slow current
-      const dt = s.last ? Math.min(0.1, (now - s.last) / 1000) : 0.016;
+      const gap = s.last ? now - s.last : 16;
+      const dt = Math.min(0.1, gap / 1000);
       s.last = now;
+      // a weak GPU: frames that keep taking far longer than they should first halve the resolution, then freeze
+      s.slow = gap > (coarse ? 60 : 45) ? s.slow + 1 : Math.max(0, s.slow - 1);
+      if (s.slow > 30) {
+        s.slow = 0;
+        if (s.drops++ === 0) {
+          scale /= 2;
+          resize();
+        } else {
+          draw();
+          stop();
+          return;
+        }
+      }
       // scrolling stirs the current: speed follows scroll velocity, then settles
       const v = Math.abs(scrollY - s.lastY) / Math.max(dt, 0.001);
       s.lastY = scrollY;
@@ -81,7 +100,7 @@ export default function ShaderCanvas() {
       draw();
     };
     const start = () => {
-      if (!started || reduce || raf || !visible || document.hidden) return;
+      if (!started || reduce || s.drops > 1 || raf || !visible || document.hidden) return;
       s.last = 0;
       raf = requestAnimationFrame(loop);
     };

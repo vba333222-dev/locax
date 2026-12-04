@@ -208,6 +208,8 @@ Panels 2rem radius, fields and choices 1rem, actions and badges are pills.
 
 Tokens: `--ease-out-expo` (cubic-bezier(0.16, 1, 0.3, 1)), `--ease-in-out-quart`, 200/450/800 ms; JS mirror in `components/motion/tokens.ts` with one spring.
 
+The current degrades with the device: no real GPU (a software renderer such as SwiftShader or llvmpipe) gets one still frame, like reduced motion; a weak GPU whose frames keep running long first drops to half resolution, then freezes on its last frame.
+
 ### Named Rules
 
 - **The price is never held back.** No `data-reveal` on the calculator or anything holding the payout; the panel only slides (transform).

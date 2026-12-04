@@ -420,3 +420,12 @@ test.describe("polish", () => {
     await expect(pill).toBeHidden();
   });
 });
+
+test("nav: jumping back to the top clears the active section", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the section links are in the desktop bar");
+  await page.goto("/en");
+  await page.locator("#faq").scrollIntoViewIfNeeded();
+  await expect(page.locator('nav[aria-label="Main"] [aria-current="location"]')).toHaveCount(1);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.locator('nav[aria-label="Main"] [aria-current="location"]')).toHaveCount(0);
+});

@@ -68,8 +68,8 @@ function useActiveSection(pathname: string) {
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) if (e.isIntersecting) setActive(`#${e.target.id}`);
-        // above the first section (the hero) nothing is active
-        if (entries.some((e) => !e.isIntersecting && e.target === els[0] && e.boundingClientRect.top > 0)) setActive(null);
+        // above the first section (the hero) nothing is active; checked on every change, so a jump to the top clears it too
+        if (els[0]!.getBoundingClientRect().top > innerHeight / 2) setActive(null);
       },
       { rootMargin: "-45% 0px -50% 0px" },
     );
