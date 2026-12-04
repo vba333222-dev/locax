@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
 /*
  * LocaX design system: The Gantry. Asphalt ground, sign-green boards with an inset white border,
@@ -7,6 +8,36 @@
  * shortcut: the scales keep their old names (almond, cypress, orange), rename when admin drops .legacy.
  */
 @theme {
+  /* ---- Dusk (redesign). Keep in sync with src/lib/tokens.ts. ---- */
+  --color-night-950: #07090c;
+  --color-night-900: #0c1117;
+  --color-night-800: #141b24;
+  --color-night-700: #1f2935;
+  --color-night-600: #2e3a48;
+  --color-mist-50: #f4f1ea;
+  --color-mist-100: #e4e0d6;
+  --color-mist-200: #c9c4b8;
+  --color-mist-300: #9e9a90;
+  --color-mist-400: #6f6c66;
+  --color-dusk-300: #6fc3bc;
+  --color-dusk-500: #2b8a8a;
+  --color-dusk-700: #0f4c52;
+  --color-ember-300: #ffc58a;
+  --color-ember-500: #ff8a3d;
+  --color-ember-600: #f06f1e;
+  --color-ember-700: #a9440b;
+
+  --font-dusk-display: var(--font-display-latin), var(--font-display-cyr), ui-sans-serif, system-ui, "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --font-dusk-sans: var(--font-body-latin), var(--font-body-cyr), ui-sans-serif, system-ui, "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+
+  /* Motion: one curve family, three durations. Mirrored in src/components/motion/tokens.ts. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --duration-fast: 200ms;
+  --duration-base: 450ms;
+  --duration-slow: 800ms;
+
+  /* ---- The Gantry (old pages) ---- */
   --color-almond-50: #ffffff;
   --color-almond-100: #eef1ef;
   --color-almond-200: #dde4e0;
@@ -90,16 +121,6 @@ html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-@keyframes skeleton {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-.skeleton {
-  background: linear-gradient(90deg, var(--color-almond-100) 25%, var(--color-almond-300) 50%, var(--color-almond-100) 75%);
-  background-size: 200% 100%;
-  animation: skeleton 1.6s ease-in-out infinite;
 }
 
 /* Admin keeps the previous look. Role variables are repeated so they resolve against these values. */
@@ -347,3 +368,40 @@ html { scrollbar-color: var(--color-steel) var(--color-cypress-950); }
 @keyframes light-up { from { filter: brightness(0.55); transform: scale(0.94); } }
 @keyframes title-in { from { opacity: 0; transform: translateY(2rem); } }
 @keyframes km { to { transform: scaleX(1); } }
+
+/* ---------- Dusk motion primitives (components/motion) ---------- */
+
+/* Lenis drives wheel scrolling; native smooth scroll would fight it. */
+html.lenis { scroll-behavior: auto; }
+
+/* The shader's backdrop: the same palette as a still gradient. Shows before WebGL loads, without WebGL, and in print. */
+.shader-fallback {
+  background:
+    radial-gradient(60% 50% at 80% 85%, rgb(255 138 61 / 0.38), transparent 70%),
+    radial-gradient(55% 60% at 25% 30%, rgb(43 138 138 / 0.32), transparent 70%),
+    var(--color-night-950);
+}
+.shader-canvas { opacity: 0; transition: opacity 1.2s var(--ease-out-expo); }
+.shader-canvas[data-ready] { opacity: 1; }
+
+/*
+ * Reveal: [data-reveal] content is hidden only once JS has marked <html class="js"> (inline script in the layout),
+ * so without JS, or before hydration fails, everything is visible. MotionRoot sets [data-revealed] on entry.
+ * Never put data-reveal on the calculator or the payout: the price is readable from the first frame.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal="fade"] {
+    transition: opacity var(--duration-slow) var(--ease-out-expo), transform var(--duration-slow) var(--ease-out-expo);
+    transition-delay: calc(var(--i, 0) * 70ms);
+  }
+  .js [data-reveal="fade"]:not([data-revealed]) { opacity: 0; transform: translateY(2.5rem); }
+
+  .js [data-reveal="split"] .split-inner {
+    transition: transform 1s var(--ease-out-expo);
+    transition-delay: calc(var(--i, 0) * 55ms);
+  }
+  .js [data-reveal="split"]:not([data-revealed]) .split-inner { transform: translateY(105%); }
+}
+/* Each word clips its own rise. The padding keeps descenders and CJK glyphs from being cut. */
+.split-word { display: inline-block; overflow: clip; padding-block: 0.08em; margin-block: -0.08em; vertical-align: top; }
+.split-inner { display: inline-block; }

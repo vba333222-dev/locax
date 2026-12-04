@@ -3,6 +3,7 @@ import { getRateMode } from "@/lib/rate-server";
 import type { Metadata, Viewport } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { MotionRoot } from "@/components/motion/MotionRoot";
 import { locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { SITE_URL, resolveLocale, type LocaleParams } from "@/lib/page";
@@ -35,7 +36,11 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
   const locale = await resolveLocale(params);
   const dict = getDictionary(locale);
   return (
-    <html lang={locale} className={fontClass}>
+    <html lang={locale} className={fontClass} suppressHydrationWarning>
+      <head>
+        {/* Runs before paint: reveal styles may only hide content once JS is known to be running (see globals.css). */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
@@ -44,9 +49,11 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
           {dict.nav.skip}
         </a>
         <OrderingStatusProvider live={getRateMode() === "live"}>
-        <Navbar locale={locale} dict={dict.nav} />
-        <main id="main" className="grow">{children}</main>
-        <Footer locale={locale} dict={dict} />
+          <MotionRoot>
+            <Navbar locale={locale} dict={dict.nav} />
+            <main id="main" className="grow">{children}</main>
+            <Footer locale={locale} dict={dict} />
+          </MotionRoot>
         </OrderingStatusProvider>
       </body>
     </html>
