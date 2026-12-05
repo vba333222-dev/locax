@@ -14,6 +14,11 @@ const head = (ws: ExcelJS.Worksheet) => {
   ws.views = [{ state: "frozen", ySplit: 1 }];
 };
 
+type P = StoredReport["payload"];
+/** One Orders row exactly as written; verification rebuilds rows with these same functions. */
+export const orderRow = (x: P["orders"][number]) => [x.reference, x.completedAt ? witaTime(x.completedAt) : null, METHOD_LABEL[x.payoutMethod] ?? x.payoutMethod, num(x.usdt), num(x.rateIdr), num(x.depositRateIdr), num(x.completeRateIdr), num(x.payoutIdr), num(x.costIdr), num(x.profitIdr), num(x.rateRiskIdr), x.estimate ? "Yes" : "No"];
+export const cashRow = (e: P["cash"][number]) => [e.id, e.occurredOn, e.direction === "in" ? "Income" : "Expense", CATEGORY_LABEL[e.category] ?? e.category, Number(e.amountIdr), e.note, e.reversesId, e.reversed ? "Yes" : "No", e.createdBy];
+
 /** The archived report as a workbook staff can work in. Figures are numbers; totals are formulas. */
 export async function reportXlsx(r: StoredReport): Promise<Buffer> {
   const p = r.payload;
@@ -48,8 +53,7 @@ export async function reportXlsx(r: StoredReport): Promise<Buffer> {
 
   const o = wb.addWorksheet("Orders");
   o.columns = ORDER_COLUMNS.map((h, i) => ({ header: h, width: [18, 22, 16, 14, 13, 13, 15, 16, 16, 14, 15, 10][i] }));
-  for (const x of p.orders)
-    o.addRow([x.reference, x.completedAt ? witaTime(x.completedAt) : null, METHOD_LABEL[x.payoutMethod] ?? x.payoutMethod, num(x.usdt), num(x.rateIdr), num(x.depositRateIdr), num(x.completeRateIdr), num(x.payoutIdr), num(x.costIdr), num(x.profitIdr), num(x.rateRiskIdr), x.estimate ? "Yes" : "No"]);
+  for (const x of p.orders) o.addRow(orderRow(x));
   const last = p.orders.length + 1;
   const total = o.addRow(["Total"]);
   total.font = bold;
@@ -62,8 +66,7 @@ export async function reportXlsx(r: StoredReport): Promise<Buffer> {
 
   const c = wb.addWorksheet("Cash Book");
   c.columns = CASH_COLUMNS.map((h, i) => ({ header: h, width: [38, 12, 9, 22, 16, 44, 38, 9, 26][i] }));
-  for (const e of p.cash)
-    c.addRow([e.id, e.occurredOn, e.direction === "in" ? "Income" : "Expense", CATEGORY_LABEL[e.category] ?? e.category, Number(e.amountIdr), e.note, e.reversesId, e.reversed ? "Yes" : "No", e.createdBy]);
+  for (const e of p.cash) c.addRow(cashRow(e));
   c.getColumn(5).numFmt = IDR;
   head(c);
   c.autoFilter = { from: "A1", to: `I${p.cash.length + 1}` };
