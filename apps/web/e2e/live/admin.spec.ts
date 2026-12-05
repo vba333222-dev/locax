@@ -542,3 +542,33 @@ test("finance reports: finance staff create a frozen report, download Excel and 
   for (const a of ["report.create", "report.download", "report.verify"]) await expect(o.getByTestId("audit-table")).toContainText(a);
   await o.close();
 });
+
+test("dashboard insights: the owner sees growth, busy times, outcomes and the service mix; periods switch; operators do not see them", async () => {
+  const page = await owner.newPage();
+  await page.goto("/admin");
+  const insights = page.getByRole("region", { name: "Business insights" });
+  await expect(insights.getByRole("heading", { name: "Business growth" })).toBeVisible();
+  await expect(insights.getByRole("heading", { name: "Busy and quiet times" })).toBeVisible();
+  await expect(insights.getByRole("heading", { name: "Order outcomes" })).toBeVisible();
+  await expect(insights.getByRole("heading", { name: "Service mix" })).toBeVisible();
+  await insights.getByRole("tab", { name: "Orders" }).click();
+  await expect(insights.getByRole("tab", { name: "Orders" })).toHaveAttribute("aria-selected", "true");
+  const chart = insights.getByRole("group", { name: /Orders by day/ });
+  await chart.focus();
+  await page.keyboard.press("End");
+  await expect(insights.locator("[aria-live=polite]").first()).not.toHaveText("");
+  if (process.env.SHOT_DIR) {
+    await page.setViewportSize({ width: 1280, height: 2200 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${process.env.SHOT_DIR}/insights.png`, fullPage: true });
+  }
+  await insights.getByRole("link", { name: "12 months" }).click();
+  await expect(page).toHaveURL(/range=12m/);
+  await expect(insights.getByText("(last 90 days)")).toBeVisible();
+  await page.close();
+
+  const op = await ops.newPage();
+  await op.goto("/admin");
+  await expect(op.getByRole("region", { name: "Business insights" })).toHaveCount(0);
+  await op.close();
+});

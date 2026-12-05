@@ -11,6 +11,7 @@ web
 International visitors in Bali (and Indonesia more widely) who hold USDT and need Rupiah, mobile first. Design for the short-stay first-timer on a phone, who may need cash soon and may not know crypto terms, without slowing down long-stay repeat users who want rate, fees and speed of use. The first-timer is served by the beginner guide (`/guide`) before ordering.
 
 Secondary: operator staff using `/admin` to verify deposits, pay out and manage pricing.
+- Dashboard insights (owner and finance): business growth with the change against the previous period, a busy-hours heatmap (WITA), order outcomes, service mix and order size, as hand-built animated SVG charts with tooltips, keyboard reading and table views.
 - Owner bookkeeping in `/admin/finance` (owner only), for every payout method: profit per completed order from the USDT received at the market rate locked automatically when the deposit is recorded, the rate risk until payout shown apart, an append-only cash book for other expenses and income, and CSV export. Reports are frozen on the server with a number and a SHA-256 fingerprint, downloadable as Excel (for finance staff) and PDF (for the owner), and any exported Excel file can be checked against the server record, value by value. A `finance` admin role keeps the books without order or settings access.
 
 ## Product Purpose

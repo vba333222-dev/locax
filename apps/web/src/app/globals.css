@@ -460,3 +460,11 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .choice-fill, [aria-checked="true"] > .choice-fill { transform: none; transition-property: opacity; }
 }
+
+/* Admin insights: heatmap cells light up in a short wave, bars grow from the left. Off with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .heat-cell { animation: heat-in 0.5s var(--ease-out-expo) both; }
+  .grow-in { animation: grow-in 0.8s var(--ease-out-expo) both; }
+}
+@keyframes heat-in { from { opacity: 0; transform: scale(0.6); } }
+@keyframes grow-in { from { transform: scaleX(0); } }
