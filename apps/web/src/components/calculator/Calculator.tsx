@@ -216,6 +216,11 @@ export function Calculator() {
             </span>
             <span className="text-sm font-semibold text-mist-200">IDR</span>
           </p>
+          {s.atm && (
+            <p data-testid="atm-split" className="mt-2 text-sm tabular-nums text-mist-200">
+              {s.atm.atmIdr === "0" ? fmt(c.atmTooSmall, { note: formatIdr(s.atm.noteIdr, locale) }) : fmt(c.atmSplit, { atm: formatIdr(s.atm.atmIdr, locale), rest: formatIdr(s.atm.remainderIdr, locale) })}
+            </p>
+          )}
           {q && (
             <FeeBar
               locale={locale}

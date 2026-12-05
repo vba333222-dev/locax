@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { SplitText } from "@/components/motion/SplitText";
 import { RateBadge } from "./Calculator";
 import { useQuote } from "./QuoteProvider";
-import { formatDecimal, formatIdr } from "@/i18n";
+import { fmt, formatDecimal, formatIdr } from "@/i18n";
 
 /**
  * The fee section: the current quote written out as a sum, gross minus each fee equals the payout.
@@ -13,7 +13,7 @@ import { formatDecimal, formatIdr } from "@/i18n";
  * re-rendering). Without JS or with reduced motion --p is absent, which CSS reads as 1: every line fully visible.
  */
 export function FeeBoard() {
-  const { c, dict, locale, q, rate, network, method, location, areaName, mode, isLive, market, amount, promo } = useQuote();
+  const { c, dict, locale, q, rate, network, method, location, areaName, mode, isLive, market, amount, promo, atm } = useQuote();
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.8", "end end"] });
@@ -82,6 +82,12 @@ export function FeeBoard() {
                 {q ? formatIdr(q.payoutIdr, locale) : dash}
               </dd>
             </div>
+            {atm && atm.atmIdr !== "0" && (
+              <div data-testid="fee-atm-split" className="fee-line" style={{ "--k": 6 } as React.CSSProperties}>
+                <dt className="text-mist-100">{c.methods.atm}</dt>
+                <dd className="text-right text-sm tabular-nums text-mist-200">{fmt(c.atmSplit, { atm: formatIdr(atm.atmIdr, locale), rest: formatIdr(atm.remainderIdr, locale) })}</dd>
+              </div>
+            )}
             {method === "cash" && (
               <div className="fee-line" style={{ "--k": 6 } as React.CSSProperties}>
                 <dt className="text-mist-100">

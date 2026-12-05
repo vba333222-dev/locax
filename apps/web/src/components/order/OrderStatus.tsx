@@ -12,7 +12,7 @@ import { localeHref, type Locale } from "@/i18n/config";
 import { rememberOrder } from "@/lib/device-orders";
 import { TelegramLink } from "@/components/contact/Telegram";
 import type { Dictionary } from "@/i18n/dictionaries/en";
-import { formatDecimal, formatIdr } from "@/i18n";
+import { fmt, formatDecimal, formatIdr } from "@/i18n";
 
 type T = Dictionary["orderStatus"];
 type Status = keyof T["statuses"];
@@ -26,6 +26,10 @@ interface PublicOrder {
   quoteVersion: number;
   depositAddress: string | null;
   promo?: { title: string; code: string } | null;
+  /** Orders made before accounts existed have none of these. */
+  balanceUsedIdr?: string;
+  totalPayoutIdr?: string;
+  atm?: { atmIdr: string; remainderIdr: string; credited: boolean } | null;
 }
 
 // where each status sits on the four-step line (deposit, verification, approval, payout); 4 = all done
@@ -311,7 +315,9 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
           <Line label={q.servicePercent ? `${dict.calc.serviceFee} (${q.servicePercent}%)` : dict.calc.serviceFee} value={`${q.serviceFeeMode === "ADD_PERCENT" ? "+" : "−"}${formatIdr(q.serviceFeeIdr, locale)}`} />
           <Line label={`${dict.calc.networkFee} (${formatDecimal(q.networkFee.amount, locale)} ${q.networkFee.denomination})`} value={`−${formatIdr(q.networkFeeIdr, locale)}`} />
           {order.promo && q.promoIdr && q.promoIdr !== "0" && <Line label={`${order.promo.title} (${order.promo.code})`} value={`+${formatIdr(q.promoIdr, locale)}`} />}
-          <Line label={dict.calc.estimatedPayout} value={formatIdr(q.payoutIdr, locale)} strong />
+          {order.balanceUsedIdr && order.balanceUsedIdr !== "0" && <Line label={t.fromBalance} value={`+${formatIdr(order.balanceUsedIdr, locale)}`} />}
+          <Line label={dict.calc.estimatedPayout} value={formatIdr(order.totalPayoutIdr ?? q.payoutIdr, locale)} strong />
+          {order.atm && <Line label={dict.calc.methods.atm} value={fmt(order.atm.credited ? t.atmCredited : t.atmSplit, { atm: formatIdr(order.atm.atmIdr, locale), rest: formatIdr(order.atm.remainderIdr, locale) })} />}
           {order.payoutMethod === "cash" && <Line label={dict.calc.courierFee} value={formatIdr(q.courierFeeIdr, locale)} />}
           {q.usdtToSend !== q.usdt && <Line label={dict.calc.youWillSend} value={`${formatDecimal(q.usdtToSend, locale)} USDT`} />}
         </dl>

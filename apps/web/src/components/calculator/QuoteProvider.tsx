@@ -9,6 +9,7 @@ import { useConfig } from "@/hooks/useConfig";
 import { useRate } from "@/hooks/useRate";
 import { fmt, formatDecimal, formatIdr } from "@/i18n";
 import { DEMO_RATE, demoLocations, demoNetworks, demoPricingConfig, payoutMethodIds, type PayoutMethodId } from "@/lib/demo-config";
+import { atmPreview } from "./atm";
 
 type Props = {
   locale: Locale;
@@ -101,6 +102,8 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
   }, [amount, pricing, result, c, locale]);
 
   const q = result?.ok ? result.quote : null;
+  const accounts = isLive && !!live.config?.accounts;
+  const atm = atmPreview({ payoutIdr: q?.payoutIdr ?? null, method, accounts, noteIdr: live.config?.atmNoteIdr });
   const paused = isLive && (rate === null || !conf);
   const orderingOpen = isLive && !!conf?.ordersOpen;
   const selection = network ? `?${new URLSearchParams({ usdt: amount ?? "", network: network.id, method, ...(method === "cash" && location ? { area: location.slug } : {}), ...(promo && promoApplies ? { promo: promo.code } : {}) }).toString()}` : "";
@@ -128,6 +131,7 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
     deliveryAreas, location, setArea: touch(setAreaRaw), areaName,
     pricing, mode: pricing?.feeMode ?? "DEDUCT_PERCENT", q, paused, orderingOpen, href,
     promo, promoApplies, setPromo, checkPromo, promosAvailable: isLive,
+    accounts, atm,
   };
 }
 

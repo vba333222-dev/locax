@@ -8,12 +8,19 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { LogoChoice } from "./LogoChoice";
+import type { AccountChoice } from "./OrderAccount";
+import dynamic from "next/dynamic";
+
+// customer accounts are decided at build time; without them Clerk is never loaded
+const ACCOUNTS = process.env.NEXT_PUBLIC_ACCOUNTS === "1";
+const OrderAccount = ACCOUNTS ? dynamic(() => import("./OrderAccount").then((x) => x.OrderAccount), { ssr: false }) : () => null;
+const NO_ACCOUNT: AccountChoice = { signedIn: false, balanceIdr: "0", use: false };
 import { useConfig } from "@/hooks/useConfig";
 import type { Locale } from "@/i18n/config";
 import { localeHref } from "@/i18n/config";
 import { rememberOrder } from "@/lib/device-orders";
 import type { Dictionary } from "@/i18n/dictionaries/en";
-import { fmt, formatDecimal } from "@/i18n";
+import { fmt, formatDecimal, formatIdr } from "@/i18n";
 import { BANKS, EWALLETS, type PayoutOption } from "@/lib/payout";
 
 type Method = "cash" | "bank" | "ewallet" | "atm";
@@ -96,6 +103,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
   const [server, setServer] = useState<string[]>([]);
   const [missing, setMissing] = useState<string[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
+  const [acct, setAcct] = useState<AccountChoice>(NO_ACCOUNT);
   const leaving = useRef(false);
   const set = (k: string) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
   const dirty = Object.values(v).some((x) => x.trim() !== "");
@@ -133,6 +141,12 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy || !isMethod(method)) return;
+    // ATM pays whole notes and keeps the remainder in an account: sign in first (the card says so and links back here)
+    if (ACCOUNTS && method === "atm" && !acct.signedIn) {
+      setError(f.errors.ACCOUNT_REQUIRED);
+      document.getElementById("atm-sign-in")?.focus();
+      return;
+    }
     // client check: only what is plainly missing; formats are the server's call
     const need = [
       ...(["name", "contact"] as const).filter((k) => !v[k]?.trim()),
@@ -162,7 +176,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", payoutDetails: details, ...(promoCode ? { promoCode } : {}) }),
+        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", payoutDetails: details, ...(promoCode ? { promoCode } : {}), ...(acct.use ? { useBalance: true } : {}) }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 201) {
@@ -212,6 +226,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
             {row(f.payout, dict.calc.methods[method])}
             {method === "cash" && row(f.area, areaName)}
             {promoCode && row(dict.calc.promo.label, promoCode)}
+            {acct.use && row(f.fromBalance, <span className="tabular-nums text-ember-300">+{formatIdr(acct.balanceIdr, locale)}</span>)}
           </dl>
           {promoRefused && (
             <div role="alert" className="err-in mt-5 rounded-2xl bg-mist-50 p-4 text-sm">
@@ -246,6 +261,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
         </Group>
 
         <Group n={2} title={dict.calc.methods[method]}>
+          <OrderAccount locale={locale} f={f} atm={method === "atm"} onChange={setAcct} />
           {method === "atm" && (
             <div className="rounded-2xl bg-ember-500/[0.07] p-4 ring-1 ring-inset ring-ember-500/30 sm:p-5">
               <p className="font-semibold text-mist-50">{f.atmTitle}</p>

@@ -10,6 +10,10 @@ export interface PublicConfig {
   locations: { slug: string; name: string; delivery: boolean; courierFeeIdr: string }[];
   /** Public support contact set in Admin; null = none shown. */
   support?: { telegram: string | null };
+  /** Customer accounts are on: ATM pays whole notes and the remainder goes to the balance. */
+  accounts?: boolean;
+  /** Banknote multiple of a cardless ATM withdrawal. */
+  atmNoteIdr?: string;
 }
 
 // One request serves every component that mounts together (calculator, Telegram card, footer): a fetch younger
