@@ -456,6 +456,10 @@ export const ja: Dictionary = {
     resend: "新しいコードを送信",
     resendIn: "{s}秒後に再送できます",
     otherEmail: "別のメールアドレスを使う",
+    google: "Google で続ける",
+    apple: "Apple で続ける",
+    or: "またはメールで",
+    finishing: "ログインしています…",
     errors: { email: "有効なメールアドレスを入力してください。", code: "コードが正しくありません。最新のメールを確認して再度お試しください。", expired: "コードの有効期限が切れました。新しいコードを送信してください。", tooMany: "試行回数が多すぎます。1分ほどお待ちください。", generic: "問題が発生しました。少し待ってから再度お試しください。" },
   },
   account: {

@@ -393,6 +393,7 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
 .fade-in { animation: fade-in 0.45s var(--ease-out-expo) both; }
 .ref-strip { transition: box-shadow 200ms ease; }
 .ref-strip:focus-within { box-shadow: 0 0 0 2px var(--color-ember-500); }
+.ref-strip :focus-visible { outline: none; } /* the strip's own ember ring (focus-within) is the indicator */
 .ref-slot[data-filled] .ref-char { display: inline-block; animation: slot-land 180ms var(--ease-out-expo) both; animation-delay: calc(var(--i, 0) * 30ms); }
 .ref-slot[data-filled] { background: rgb(242 244 246 / 0.08); }
 .ref-strip:focus-within .ref-slot[data-next]::after { content: ""; position: absolute; inset: 22% auto 22% 50%; width: 2px; background: var(--color-ember-500); animation: caret 1s steps(1) infinite; }

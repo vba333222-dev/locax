@@ -458,6 +458,10 @@ export const en = {
     resend: "Send a New Code",
     resendIn: "New code in {s} s",
     otherEmail: "Use Another Email",
+    google: "Continue with Google",
+    apple: "Continue with Apple",
+    or: "or with email",
+    finishing: "Signing you in…",
     errors: { email: "Enter a valid email address.", code: "That code is not right. Check the latest email and try again.", expired: "That code has expired. Send a new one.", tooMany: "Too many tries. Wait a minute, then try again.", generic: "Something went wrong. Try again in a moment." },
   },
   account: {

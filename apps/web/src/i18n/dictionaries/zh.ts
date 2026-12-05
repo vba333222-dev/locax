@@ -456,6 +456,10 @@ export const zh: Dictionary = {
     resend: "重新发送验证码",
     resendIn: "{s} 秒后可重新发送",
     otherEmail: "使用其他邮箱",
+    google: "使用 Google 继续",
+    apple: "使用 Apple 继续",
+    or: "或使用邮箱",
+    finishing: "正在登录…",
     errors: { email: "请输入有效的邮箱地址。", code: "验证码不正确，请查看最新邮件后重试。", expired: "验证码已过期，请重新发送。", tooMany: "尝试次数过多，请稍等一分钟。", generic: "出了点问题，请稍后再试。" },
   },
   account: {

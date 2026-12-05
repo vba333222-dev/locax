@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { fmt } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { localeHref, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { clerkCode } from "./clerk-error";
+import { CodeStrip } from "./CodeStrip";
+import { AppleMark, GoogleMark } from "./ProviderIcons";
 import { safeRedirect } from "./ledger";
 
 type T = Dictionary["signIn"];
@@ -58,6 +60,17 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
   const go = (url: string) => (url.startsWith("http") ? window.location.assign(url) : router.replace(url));
   const finalize = (flow: typeof signIn | typeof signUp) => flow.finalize({ navigate: ({ decorateUrl }) => go(decorateUrl(target)) });
 
+  // Google / Apple: Clerk sends the browser to the provider and back to our callback page, which finishes sign-in or sign-up
+  async function withProvider(strategy: "oauth_google" | "oauth_apple") {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await signIn.sso({ strategy, redirectUrl: target, redirectCallbackUrl: `${localeHref(locale, "/sso-callback")}?redirect=${encodeURIComponent(target)}` });
+    if (err) {
+      setBusy(false);
+      setError(message(err, t));
+    }
+  }
+
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t.errors.email);
@@ -96,6 +109,18 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
   return (
     <Card className="mx-auto w-full max-w-md p-6 sm:p-8">
       {step === "email" ? (
+        <div className="grid gap-5">
+          <div className="grid gap-2.5">
+            <button type="button" onClick={() => void withProvider("oauth_google")} disabled={busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-mist-50 px-6 font-semibold text-night-950 transition-[background-color,transform] duration-200 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
+              <GoogleMark /> {t.google}
+            </button>
+            <button type="button" onClick={() => void withProvider("oauth_apple")} disabled={busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-black px-6 font-semibold text-white ring-1 ring-inset ring-mist-50/20 transition-[background-color,transform] duration-200 hover:bg-night-800 disabled:cursor-not-allowed disabled:opacity-60">
+              <AppleMark /> {t.apple}
+            </button>
+          </div>
+          <p className="flex items-center gap-3 text-sm text-mist-300" aria-hidden>
+            <span className="h-px flex-1 bg-mist-50/10" /> {t.or} <span className="h-px flex-1 bg-mist-50/10" />
+          </p>
         <form onSubmit={sendCode} noValidate className="grid gap-5">
           <Input label={t.email} name="email" type="email" autoComplete="email" inputMode="email" spellCheck={false} autoCapitalize="off" required value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} />
           <Button type="submit" variant="primary" size="lg" disabled={busy} aria-busy={busy}>
@@ -103,28 +128,23 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
             {busy ? t.sending : t.send}
           </Button>
         </form>
+        </div>
       ) : (
         <form onSubmit={(e) => (e.preventDefault(), void verify(code))} noValidate className="grid gap-5">
           <div>
             <h2 className="font-dusk-display text-2xl font-semibold tracking-tight text-mist-50">{t.codeTitle}</h2>
             <p className="mt-2 text-pretty text-mist-200">{fmt(t.codeIntro, { email: email.trim() })}</p>
           </div>
-          <Input
-            ref={codeRef}
+          <CodeStrip
+            id="code"
             label={t.code}
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
-            spellCheck={false}
+            inputRef={codeRef}
             value={code}
-            onChange={(e) => {
-              const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+            onChange={(v) => {
               setCode(v);
+              setError(null);
               if (v.length === 6) void verify(v);
             }}
-            inputClassName="font-mono text-2xl tracking-[0.4em] tabular-nums"
             error={error ?? undefined}
           />
           <Button type="submit" variant="primary" size="lg" disabled={busy} aria-busy={busy}>

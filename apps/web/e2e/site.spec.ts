@@ -514,5 +514,5 @@ test("accounts off (no Clerk keys): no sign-in, account pages 404, ATM shows no 
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(0);
   await page.getByRole("region", { name: "Exchange calculator" }).getByRole("radio", { name: "ATM cardless" }).click();
   await expect(page.getByTestId("atm-split")).toHaveCount(0);
-  for (const p of ["/en/account", "/en/sign-in"]) expect((await page.goto(p))?.status()).toBe(404);
+  for (const p of ["/en/account", "/en/sign-in", "/en/sso-callback"]) expect((await page.goto(p))?.status()).toBe(404);
 });
