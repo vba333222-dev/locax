@@ -1,4 +1,4 @@
-import { createDb, parseKey, type Db, type OrderDeps, type RateInput } from "@locax/db";
+import { createDb, parseKey, snapshotRate, type Db, type OrderDeps, type RateInput } from "@locax/db";
 import { WORKER_URL } from "@/lib/rate-server";
 
 type Holder = { db: Db; close: () => Promise<void> };
@@ -18,6 +18,11 @@ async function getRate(): Promise<RateInput> {
   const res = await fetch(`${WORKER_URL}/v1/rate`, { signal: AbortSignal.timeout(2000), cache: "no-store" });
   if (!res.ok) throw new Error(`worker ${res.status}`);
   return (await res.json()) as RateInput;
+}
+
+/** The live market rate to lock for the books, or null when the feed is down or stale (never throws). */
+export async function liveRate(): Promise<string | null> {
+  return snapshotRate(await getRate().catch(() => null));
 }
 
 export function orderDeps(): OrderDeps {

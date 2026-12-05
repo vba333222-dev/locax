@@ -289,8 +289,14 @@ export async function getPublicOrder(db: Db, reference: string): Promise<PublicO
   return toPublic(db, row);
 }
 
+/** A market rate fit to lock for the books: present, not unavailable, not stale. Anything else is null (never blocks). */
+export function snapshotRate(r: RateInput | null): string | null {
+  if (!r || r.status === "unavailable" || !r.rate || !r.source || r.ageMs === null || r.ageMs > r.staleMs) return null;
+  return r.rate;
+}
+
 /** Atomic status change with history. Row-locked, so two operators cannot both win a race. */
-export async function transitionOrder(db: Db, reference: string, to: OrderStatus, actor: string, note?: string, now: Date = new Date()): Promise<OrderStatus> {
+export async function transitionOrder(db: Db, reference: string, to: OrderStatus, actor: string, note?: string, now: Date = new Date(), opts: { rateIdr?: string | null } = {}): Promise<OrderStatus> {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(orders).where(eq(orders.reference, reference)).for("update");
     if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
@@ -305,7 +311,14 @@ export async function transitionOrder(db: Db, reference: string, to: OrderStatus
     }
     await tx
       .update(orders)
-      .set({ status: to, updatedAt: now, completedAt: to === "COMPLETED" ? now : row.completedAt })
+      .set({
+        status: to,
+        updatedAt: now,
+        completedAt: to === "COMPLETED" ? now : row.completedAt,
+        // finance: the completion rate, and the deposit rate too if the feed was down when the deposit came in
+        ...(to === "COMPLETED" && opts.rateIdr && !row.completeRateIdr ? { completeRateIdr: opts.rateIdr, completeRateAt: now } : {}),
+        ...(to === "COMPLETED" && opts.rateIdr && !row.depositRateIdr ? { depositRateIdr: opts.rateIdr, depositRateAt: now } : {}),
+      })
       .where(eq(orders.id, row.id));
     await tx.insert(orderEvents).values({ orderId: row.id, fromStatus: row.status, toStatus: to, actor, note: note ?? null, createdAt: now });
     await ledgerOnStatus(tx, row, to);
@@ -332,7 +345,7 @@ export async function expireDueOrders(db: Db, now: Date = new Date()): Promise<n
  * On time and exact -> DEPOSIT_RECEIVED. Late (expired) -> REQUOTE_REQUIRED, never silently repriced.
  * Amount differs from the quote -> goes to review with a note instead of being auto-accepted.
  */
-export async function recordDeposit(db: Db, reference: string, p: { txHash: string; amountUsdt: string; actor: string }, now: Date = new Date()): Promise<OrderStatus> {
+export async function recordDeposit(db: Db, reference: string, p: { txHash: string; amountUsdt: string; actor: string; rateIdr?: string | null }, now: Date = new Date()): Promise<OrderStatus> {
   if (!/^[A-Za-z0-9]{16,128}$/.test(p.txHash)) throw new OrderError("INVALID_INPUT", "Transaction hash looks invalid.");
   if (!/^\d+(\.\d{1,8})?$/.test(p.amountUsdt)) throw new OrderError("INVALID_INPUT", "Amount must be a plain decimal.");
   return db.transaction(async (tx) => {
@@ -345,7 +358,7 @@ export async function recordDeposit(db: Db, reference: string, p: { txHash: stri
     if (row.status !== "PENDING_DEPOSIT" && row.status !== "EXPIRED") throw new OrderError("INVALID_TRANSITION", `Cannot record a deposit in ${row.status}.`);
     const mismatch = !sameDecimal(row.usdtToSend, p.amountUsdt);
     try {
-      await tx.transaction(async (sp) => sp.update(orders).set({ status: to, depositTxHash: p.txHash, depositReceivedUsdt: p.amountUsdt, updatedAt: now }).where(eq(orders.id, row.id)));
+      await tx.transaction(async (sp) => sp.update(orders).set({ status: to, depositTxHash: p.txHash, depositReceivedUsdt: p.amountUsdt, updatedAt: now, ...(p.rateIdr && !row.depositRateIdr ? { depositRateIdr: p.rateIdr, depositRateAt: now } : {}) }).where(eq(orders.id, row.id)));
     } catch (e) {
       if (/orders_deposit_tx_unique|duplicate key/i.test(String((e as Error).message) + String((e as { cause?: Error }).cause?.message))) throw new OrderError("CONFLICT", "This transaction hash is already linked to an order.");
       throw e;

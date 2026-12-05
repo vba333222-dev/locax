@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
 import { decryptJson } from "./crypto";
-import { createOrder, expireDueOrders, getPublicOrder, newReference, orderHistory, OrderError, readPayoutDetails, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
+import { snapshotRate, createOrder, expireDueOrders, getPublicOrder, newReference, orderHistory, OrderError, readPayoutDetails, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
 import { auditLog, networks, orders, settings } from "./schema";
 import { seed } from "./seed";
 import { getSetting, setSetting, SettingError } from "./settings";
@@ -277,5 +277,49 @@ describe("rate spread is locked with the order", () => {
     await db.update(settings).set({ value: old }).where(eq(settings.key, "pricing"));
     expect((await getSetting(db, "pricing")).spreadPercent).toBe("0.7");
     expect((await getSetting(db, "pricing")).maxUsdt).toBe(old.maxUsdt);
+  });
+});
+
+describe("finance rate snapshots", () => {
+  const snap = async (ref: string) => {
+    const [r] = await db.select().from(orders).where(eq(orders.reference, ref));
+    return { dep: r!.depositRateIdr, depAt: r!.depositRateAt, done: r!.completeRateIdr, doneAt: r!.completeRateAt };
+  };
+  const toPaying = async (ref: string) => {
+    for (const s of ["UNDER_REVIEW", "APPROVED", "PAYING_OUT"] as const) await transitionOrder(db, ref, s, "op1");
+  };
+
+  it("snapshotRate takes only a fresh, present rate", () => {
+    expect(snapshotRate({ ...good, rate: "16250.5" })).toBe("16250.5");
+    expect(snapshotRate(null)).toBeNull();
+    expect(snapshotRate({ ...good, status: "unavailable" })).toBeNull();
+    expect(snapshotRate({ ...good, rate: null })).toBeNull();
+    expect(snapshotRate({ ...good, ageMs: 40_000 })).toBeNull();
+    expect(snapshotRate({ ...good, ageMs: null })).toBeNull();
+  });
+
+  it("locks the deposit rate with the deposit and the completion rate at COMPLETED, never overwriting", async () => {
+    const o = await createOrder(db, deps(), input);
+    const at = new Date("2026-12-01T10:02:00Z");
+    await recordDeposit(db, o.reference, { txHash: "f".repeat(64), amountUsdt: "1000", actor: "op1", rateIdr: "16300" }, at);
+    expect(await snap(o.reference)).toMatchObject({ dep: "16300.0000", depAt: at, done: null });
+    await toPaying(o.reference);
+    const done = new Date("2026-12-01T11:00:00Z");
+    await transitionOrder(db, o.reference, "COMPLETED", "op1", undefined, done, { rateIdr: "16400" });
+    expect(await snap(o.reference)).toMatchObject({ dep: "16300.0000", depAt: at, done: "16400.0000", doneAt: done });
+  });
+
+  it("fills a missing deposit rate at completion; a dead feed leaves both empty and blocks nothing", async () => {
+    const a = await createOrder(db, deps(), input);
+    await recordDeposit(db, a.reference, { txHash: "e".repeat(64), amountUsdt: "1000", actor: "op1", rateIdr: null }, new Date("2026-12-01T10:02:00Z"));
+    await toPaying(a.reference);
+    await transitionOrder(db, a.reference, "COMPLETED", "op1", undefined, new Date(), { rateIdr: "16400" });
+    expect(await snap(a.reference)).toMatchObject({ dep: "16400.0000", done: "16400.0000" });
+
+    const b = await createOrder(db, deps(), input);
+    await recordDeposit(db, b.reference, { txHash: "d".repeat(64), amountUsdt: "1000", actor: "op1" }, new Date("2026-12-01T10:02:00Z"));
+    await toPaying(b.reference);
+    await transitionOrder(db, b.reference, "COMPLETED", "op1");
+    expect(await snap(b.reference)).toMatchObject({ dep: null, done: null });
   });
 });

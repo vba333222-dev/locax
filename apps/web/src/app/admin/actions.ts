@@ -14,7 +14,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { allow } from "@/lib/rate-server";
 import { parseIdrInput } from "./idr-input";
-import { getDb, orderDeps } from "@/lib/server/app";
+import { getDb, liveRate, orderDeps } from "@/lib/server/app";
 import { ADMIN_COOKIE, adminKey, cookieOptions, flash, requireAdmin, requireTotpForStaff } from "@/lib/server/admin";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -59,7 +59,7 @@ export async function transitionAction(f: FormData): Promise<void> {
   // Deposit and requote have their own forms (they carry data); a bare transition cannot fake them.
   if (to === "DEPOSIT_RECEIVED") redirect(flash(path, "err", "Record the deposit with its transaction hash instead."));
   try {
-    await transitionOrder(db, reference, to, user.email, str(f, "note").slice(0, 500) || undefined);
+    await transitionOrder(db, reference, to, user.email, str(f, "note").slice(0, 500) || undefined, new Date(), { rateIdr: to === "COMPLETED" ? await liveRate() : undefined });
   } catch (e) {
     orderErr(path, e);
   }
@@ -72,7 +72,7 @@ export async function depositAction(f: FormData): Promise<void> {
   const reference = ref.parse(str(f, "reference"));
   const path = `/admin/orders/${reference}`;
   try {
-    const to = await recordDeposit(db, reference, { txHash: str(f, "txHash"), amountUsdt: str(f, "amount"), actor: user.email });
+    const to = await recordDeposit(db, reference, { txHash: str(f, "txHash"), amountUsdt: str(f, "amount"), actor: user.email, rateIdr: await liveRate() });
     redirect(flash(path, "msg", `Deposit recorded: ${to}.`));
   } catch (e) {
     if ((e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw e;
