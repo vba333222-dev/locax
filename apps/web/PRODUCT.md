@@ -31,6 +31,13 @@ Cash delivered where you are staying, with the full price visible before you com
 
 - Real-money ordering is off by default (two independent switches). See `docs/GO_LIVE_CHECKLIST.md`.
 - Cash delivery covers Kuta and Denpasar only (decided 2026-12-04) and depends on couriers.
+- **Customer accounts (2026-12-05):**
+  - Sign-in is by email code (Clerk, codes sent through Resend), with no passwords.
+  - A cardless ATM pays whole banknotes (Admin setting, default Rp100,000). The remainder is credited to the customer's **LocaX balance** when the order completes.
+  - The balance belongs to the customer. They can add it to a later order (whole balance, no fees on it) or withdraw it to a bank or e-wallet; an admin pays withdrawals by hand.
+  - Every movement is an unchangeable ledger row.
+  - ATM needs an account; other methods do not.
+  - Accounts stay off until the Clerk and Resend keys are set (`deploy/server/README.md`). The client's legal team owns the stored-value question.
 - No claims of licensing, approval, official status, guaranteed speed or "instant" anything. USDT is not presented as a way to pay for goods and services in Indonesia.
 - Plain English; explain any crypto term.
 - Existing codebase: Next.js, React, Tailwind (`apps/web`), admin in the same app.
