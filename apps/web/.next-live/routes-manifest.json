@@ -82,6 +82,14 @@
   },
   "dynamicRoutes": [
     {
+      "page": "/admin/customers/[id]",
+      "regex": "^/admin/customers/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/customers/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/admin/orders/[reference]",
       "regex": "^/admin/orders/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -128,6 +136,14 @@
         "nxtPlocale": "nxtPlocale"
       },
       "namedRegex": "^/(?<nxtPlocale>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/[locale]/account",
+      "regex": "^/([^/]+?)/account(?:/)?$",
+      "routeKeys": {
+        "nxtPlocale": "nxtPlocale"
+      },
+      "namedRegex": "^/(?<nxtPlocale>[^/]+?)/account(?:/)?$"
     },
     {
       "page": "/[locale]/exchange/order",
@@ -179,6 +195,14 @@
       "namedRegex": "^/(?<nxtPlocale>[^/]+?)/risk\\-disclosure(?:/)?$"
     },
     {
+      "page": "/[locale]/sign-in",
+      "regex": "^/([^/]+?)/sign\\-in(?:/)?$",
+      "routeKeys": {
+        "nxtPlocale": "nxtPlocale"
+      },
+      "namedRegex": "^/(?<nxtPlocale>[^/]+?)/sign\\-in(?:/)?$"
+    },
+    {
       "page": "/[locale]/terms",
       "regex": "^/([^/]+?)/terms(?:/)?$",
       "routeKeys": {
@@ -221,6 +245,12 @@
       "namedRegex": "^/admin/audit(?:/)?$"
     },
     {
+      "page": "/admin/customers",
+      "regex": "^/admin/customers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/customers(?:/)?$"
+    },
+    {
       "page": "/admin/locations",
       "regex": "^/admin/locations(?:/)?$",
       "routeKeys": {},
@@ -255,6 +285,12 @@
       "regex": "^/admin/settings(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/admin/settings(?:/)?$"
+    },
+    {
+      "page": "/admin/withdrawals",
+      "regex": "^/admin/withdrawals(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/withdrawals(?:/)?$"
     },
     {
       "page": "/api/account",

@@ -3,7 +3,8 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { can, expireDueOrders, orderHistory, orders, TRANSITIONS, type OrderStatus } from "@locax/db";
+import { and, eq as eqOp } from "drizzle-orm";
+import { balanceEntries, can, customers, expireDueOrders, orderHistory, orders, TRANSITIONS, type OrderStatus } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
 import { depositAction, requoteAction, transitionAction } from "../../actions";
 import { ago, btnCls, btnDangerCls, btnGhostCls, Field, Flash, inputCls, METHOD_LABEL, money, Panel, STATUS_LABEL, StatusBadge, when } from "../../_ui";
@@ -41,7 +42,11 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   await expireDueOrders(db);
   const [o] = await db.select().from(orders).where(eq(orders.reference, reference));
   if (!o) notFound();
-  const history = await orderHistory(db, reference);
+  const [history, [cust], credited] = await Promise.all([
+    orderHistory(db, reference),
+    o.customerId ? db.select({ id: customers.id, email: customers.email }).from(customers).where(eqOp(customers.id, o.customerId)) : Promise.resolve([]),
+    db.select({ id: balanceEntries.id }).from(balanceEntries).where(and(eqOp(balanceEntries.orderId, o.id), eqOp(balanceEntries.kind, "atm_remainder"))).then((r) => r.length > 0),
+  ]);
   const status = o.status as OrderStatus;
   const canWrite = can(user.role, "orders.write");
   const next = TRANSITIONS[status].filter((s) => s !== "DEPOSIT_RECEIVED");
@@ -113,8 +118,17 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
           <dl className="divide-y divide-mist-50/[0.07]">
             <Row k="Name" v={o.customerName} />
             <Row k="Contact" v={o.customerContact} />
+            {cust && (
+              <div className="flex items-baseline justify-between gap-4 py-3">
+                <dt className="text-sm text-mist-300">Account</dt>
+                <dd className="min-w-0 break-all text-right"><Link href={`/admin/customers/${cust.id}`} className="text-ember-300 hover:underline">{cust.email}</Link></dd>
+              </div>
+            )}
             <Row k="Payout method" v={`${METHOD_LABEL[o.payoutMethod] ?? o.payoutMethod}${o.locationSlug ? ` · ${o.locationSlug}` : ""}`} />
             <Row k="Payout" v={`Rp${money(o.payoutIdr)}`} strong />
+            {o.atmIdr !== null && o.remainderIdr !== null && (
+              <Row k="ATM split" v={`ATM Rp${money(o.atmIdr)} · remainder Rp${money(o.remainderIdr)} → balance (${credited ? "credited" : "on completion"})`} />
+            )}
             {o.courierFeeIdr !== "0" && <Row k="Courier fee (separate)" v={`Rp${money(o.courierFeeIdr)}`} />}
           </dl>
           {can(user.role, "payout.read") && <div className="mt-5"><RevealPayout reference={o.reference} /></div>}
@@ -143,6 +157,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
             <Row k={`Service fee (${o.feeMode}${o.servicePercent ? ` ${trim(o.servicePercent)}%` : ""})`} v={`Rp${money(o.serviceFeeIdr)}`} />
             <Row k="Network fee" v={`Rp${money(o.networkFeeIdr)}`} />
             {o.promoCode && <Row k={`Promo · ${o.promoTitle} (${o.promoCode})`} v={`+Rp${money(o.promoIdr)}`} />}
+            {o.balanceUsedIdr !== "0" && <Row k="Customer balance used" v={`+Rp${money(o.balanceUsedIdr)}`} />}
             <Row k="Payout" v={`Rp${money(o.payoutIdr)}`} strong />
           </dl>
         </Panel>

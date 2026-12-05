@@ -357,3 +357,55 @@ test("promos: owner creates one, a visitor applies it in the calculator and orde
   expect(csv).toMatch(/^code,single_use,used,created_at\n[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4},true,false,/);
   await page.close();
 });
+
+test("customers: owner adjusts a balance with a reason (audited); a viewer only reads", async () => {
+  const email = `adj-${Date.now()}@example.com`;
+  const { id } = (await (await post("/seed-customer", { email })).json()) as { id: string };
+  const page = await owner.newPage();
+  await page.goto(`/admin/customers?q=${encodeURIComponent(email)}`);
+  await page.getByRole("link", { name: email }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/customers/${id}`));
+  await page.getByLabel("Amount (IDR, use - to take away)").fill("12050");
+  await page.getByLabel("Reason").fill("goodwill for a slow payout");
+  await page.getByRole("button", { name: "Save adjustment" }).click();
+  await expect(page.getByTestId("customer-balance")).toHaveText("Rp12,050");
+  await expect(page.getByTestId("customer-ledger")).toContainText("goodwill for a slow payout");
+  await page.goto("/admin/audit");
+  await expect(page.getByText("balance.adjust").first()).toBeVisible();
+  await page.close();
+
+  const v = await viewer.newPage();
+  await v.goto(`/admin/customers/${id}`);
+  await expect(v.getByTestId("customer-balance")).toHaveText("Rp12,050");
+  await expect(v.getByRole("button", { name: "Save adjustment" })).toHaveCount(0);
+  await v.close();
+});
+
+test("withdrawals: the queue shows requests with a badge; reject returns the money, paid needs a reference", async () => {
+  const email = `wd-${Date.now()}@example.com`;
+  const a = (await (await post("/seed-customer", { email, balanceIdr: "50000", withdrawIdr: "20000" })).json()) as { id: string; withdrawalId: string };
+  const page = await ops.newPage();
+  await page.goto("/admin/withdrawals");
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /Withdrawals/ })).toContainText(/\d/);
+  const row = page.getByTestId(`withdrawal-${a.withdrawalId}`);
+  await expect(row).toContainText(email);
+  await expect(row).toContainText("Rp20,000");
+  await row.getByRole("button", { name: "Reveal details" }).click();
+  await expect(row).toContainText("08123456789");
+  await row.getByLabel("Reason (the customer sees it)").fill("wrong phone number");
+  await row.getByRole("button", { name: "Reject" }).click();
+  await row.getByRole("button", { name: /Click again/ }).click();
+  await expect(page.getByText("Withdrawal rejected")).toBeVisible();
+  await page.goto(`/admin/customers/${a.id}`);
+  await expect(page.getByTestId("customer-balance")).toHaveText("Rp50,000");
+
+  const b = (await (await post("/seed-customer", { email: `wd2-${Date.now()}@example.com`, balanceIdr: "30000", withdrawIdr: "30000" })).json()) as { withdrawalId: string };
+  await page.goto("/admin/withdrawals");
+  const row2 = page.getByTestId(`withdrawal-${b.withdrawalId}`);
+  await row2.getByLabel("Transfer reference").fill("GOPAY-7781");
+  await row2.getByRole("button", { name: "Mark paid" }).click();
+  await expect(page.getByText("Withdrawal marked paid")).toBeVisible();
+  await page.goto("/admin/withdrawals?status=PAID");
+  await expect(page.getByTestId(`withdrawal-${b.withdrawalId}`)).toContainText("GOPAY-7781");
+  await page.close();
+});

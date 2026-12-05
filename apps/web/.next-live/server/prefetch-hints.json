@@ -22,6 +22,25 @@
       }
     }
   },
+  "/[locale]/account": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 32,
+        "slots": {
+          "children": {
+            "hints": 64,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "/[locale]/exchange/order": {
     "hints": 64,
     "slots": {
@@ -99,6 +118,25 @@
     }
   },
   "/[locale]/risk-disclosure": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 32,
+        "slots": {
+          "children": {
+            "hints": 64,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/[locale]/sign-in": {
     "hints": 64,
     "slots": {
       "children": {

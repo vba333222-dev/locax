@@ -2,6 +2,7 @@
 
 import {
   addPromoCodes, createPromo, PromoError, setPromoActive,
+  adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle,
   audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES,
@@ -272,4 +273,70 @@ export async function setPromoActiveAction(f: FormData): Promise<void> {
   await setPromoActive(db, id, active, user.email);
   revalidatePath("/admin/promos");
   redirect(flash(`/admin/promos/${id}`, "msg", active ? "Promo switched on." : "Promo switched off. Its codes no longer work."));
+}
+
+// ---- customers and withdrawals ----
+const uuid = z.string().uuid();
+
+export async function adjustBalanceAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const id = uuid.parse(str(f, "id"));
+  const path = `/admin/customers/${id}`;
+  try {
+    await adjustBalance(db, id, str(f, "amount").replace(/[.,\s]/g, ""), str(f, "reason"), user.email);
+  } catch (e) {
+    if (e instanceof BalanceError) redirect(flash(path, "err", e.message));
+    throw e;
+  }
+  redirect(flash(path, "msg", "Balance adjusted."));
+}
+
+const wdBack = (f: FormData) => (str(f, "back").startsWith("/admin/") ? str(f, "back") : "/admin/withdrawals");
+
+export async function markWithdrawalPaidAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  try {
+    await markWithdrawalPaid(db, uuid.parse(str(f, "id")), { paidRef: str(f, "paidRef"), note: str(f, "note") }, user.email);
+  } catch (e) {
+    if (e instanceof BalanceError) redirect(flash(wdBack(f), "err", e.message));
+    throw e;
+  }
+  revalidatePath("/admin", "layout");
+  redirect(flash(wdBack(f), "msg", "Withdrawal marked paid."));
+}
+
+export async function rejectWithdrawalAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  try {
+    await rejectWithdrawal(db, uuid.parse(str(f, "id")), { reason: str(f, "reason") }, user.email);
+  } catch (e) {
+    if (e instanceof BalanceError) redirect(flash(wdBack(f), "err", e.message));
+    throw e;
+  }
+  revalidatePath("/admin", "layout");
+  redirect(flash(wdBack(f), "msg", "Withdrawal rejected. The amount is back in the customer's balance."));
+}
+
+export async function revealWithdrawalAction(_prev: unknown, f: FormData): Promise<{ details: Record<string, string> | null } | { error: string }> {
+  const { user, db } = await requireAdmin("payout.read");
+  const id = uuid.parse(str(f, "id"));
+  try {
+    const details = await readWithdrawalDetails(db, id, adminKey());
+    await audit(db, user.email, "withdrawal.reveal", id);
+    return { details };
+  } catch {
+    return { error: "Could not read the withdrawal details." };
+  }
+}
+
+export async function saveBalanceSettingsAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  try {
+    await setSetting(db, "atm_note_idr", str(f, "atmNote").replace(/[.,\s]/g, ""), user.email);
+    await setSetting(db, "withdraw_min_idr", str(f, "withdrawMin").replace(/[.,\s]/g, ""), user.email);
+  } catch (e) {
+    if (e instanceof SettingError) redirect(flash("/admin/settings", "err", e.message));
+    throw e;
+  }
+  redirect(flash("/admin/settings", "msg", "ATM and withdrawal settings saved."));
 }

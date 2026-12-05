@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
 import { auditLog, balanceEntries, customers, settings } from "./schema";
-import { addEntry, adjustBalance, ensureCustomer, getBalance, listEntries } from "./balance";
+import { addEntry, adjustBalance, ensureCustomer, getBalance, getCustomer, listCustomers, listEntries } from "./balance";
 import { getSetting, setSetting } from "./settings";
 
 let db: Db;
@@ -67,5 +67,18 @@ describe("ledger", () => {
     const ok = await db.transaction((tx) => addEntry(tx, { customerId: c.id, amountIdr: "300", kind: "adjustment", note: "third", actor: "o" }));
     expect(ok).toBe(true);
     expect((await listEntries(db, c.id)).map((e) => e.amountIdr)).toEqual(["300", "200", "100"]);
+  });
+});
+
+describe("admin customer lists", () => {
+  it("lists customers with their balance, searchable by email", async () => {
+    const a = await ensureCustomer(db, "user_a", "anna@x.com");
+    await ensureCustomer(db, "user_b", "budi@x.com");
+    await adjustBalance(db, a.id, "7000", "seed", "o");
+    const all = await listCustomers(db);
+    expect(all.map((c) => [c.email, c.balanceIdr]).sort()).toEqual([["anna@x.com", "7000"], ["budi@x.com", "0"]]);
+    expect((await listCustomers(db, "ANNA")).map((c) => c.email)).toEqual(["anna@x.com"]);
+    expect(await getCustomer(db, a.id)).toMatchObject({ email: "anna@x.com", balanceIdr: "7000" });
+    expect(await getCustomer(db, "00000000-0000-0000-0000-000000000000")).toBeNull();
   });
 });

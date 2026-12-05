@@ -1,5 +1,9 @@
 {
   "app": {
+    "[project]/apps/web/src/app/[locale]/account/page": [
+      "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
+      "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
+    ],
     "[project]/apps/web/src/app/[locale]/exchange/order/page": [
       "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
       "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
@@ -24,6 +28,10 @@
       "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
       "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
     ],
+    "[project]/apps/web/src/app/[locale]/sign-in/page": [
+      "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
+      "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
+    ],
     "[project]/apps/web/src/app/[locale]/terms/page": [
       "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
       "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
@@ -37,6 +45,14 @@
       "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
     ],
     "[project]/apps/web/src/app/admin/audit/page": [
+      "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
+      "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
+    ],
+    "[project]/apps/web/src/app/admin/customers/[id]/page": [
+      "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
+      "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
+    ],
+    "[project]/apps/web/src/app/admin/customers/page": [
       "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
       "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
     ],
@@ -73,6 +89,10 @@
       "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
     ],
     "[project]/apps/web/src/app/admin/settings/page": [
+      "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
+      "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
+    ],
+    "[project]/apps/web/src/app/admin/withdrawals/page": [
       "static/media/geologica_latin-s.p.0snvg700yo0cb.woff2",
       "static/media/onest_latin-s.p.0zctgtcp9xj58.woff2"
     ]

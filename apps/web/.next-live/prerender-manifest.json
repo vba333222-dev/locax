@@ -62,7 +62,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 99857,
+      "htmlSize": 100068,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -86,11 +86,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/en/account": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 19686,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/account",
+      "dataRoute": "/en/account.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/en/exchange/order": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 45647,
+      "htmlSize": 46393,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -118,7 +146,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 86830,
+      "htmlSize": 86882,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -146,7 +174,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 48865,
+      "htmlSize": 48917,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -174,7 +202,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 50250,
+      "htmlSize": 50302,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -198,11 +226,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/en/sign-in": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 19849,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/sign-in",
+      "dataRoute": "/en/sign-in.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/en/terms": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 50731,
+      "htmlSize": 50783,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -230,7 +286,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 47977,
+      "htmlSize": 49848,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -290,7 +346,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 105437,
+      "htmlSize": 105588,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -314,11 +370,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/ja/account": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 20090,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/account",
+      "dataRoute": "/ja/account.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/ja/exchange/order": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 47953,
+      "htmlSize": 48855,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -346,7 +430,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 90650,
+      "htmlSize": 90671,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -374,7 +458,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 50889,
+      "htmlSize": 50910,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -402,7 +486,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 53076,
+      "htmlSize": 53097,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -426,11 +510,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/ja/sign-in": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 20259,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/sign-in",
+      "dataRoute": "/ja/sign-in.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/ja/terms": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 53177,
+      "htmlSize": 53198,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -458,7 +570,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 50206,
+      "htmlSize": 52356,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -518,7 +630,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 110607,
+      "htmlSize": 110913,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -542,11 +654,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/ru/account": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 20649,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/account",
+      "dataRoute": "/ru/account.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/ru/exchange/order": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 51330,
+      "htmlSize": 52499,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -574,7 +714,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 90736,
+      "htmlSize": 90800,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -602,7 +742,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 53486,
+      "htmlSize": 53550,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -630,7 +770,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 55090,
+      "htmlSize": 55154,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -654,11 +794,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/ru/sign-in": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 20788,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/sign-in",
+      "dataRoute": "/ru/sign-in.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/ru/terms": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 55329,
+      "htmlSize": 55393,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -686,7 +854,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 50698,
+      "htmlSize": 53207,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -746,7 +914,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 98832,
+      "htmlSize": 99070,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -770,11 +938,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/zh/account": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 19750,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/account",
+      "dataRoute": "/zh/account.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/zh/exchange/order": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 44915,
+      "htmlSize": 45677,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -802,7 +998,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 85592,
+      "htmlSize": 85643,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -830,7 +1026,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 48843,
+      "htmlSize": 48894,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -858,7 +1054,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 50093,
+      "htmlSize": 50144,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -882,11 +1078,39 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/zh/sign-in": {
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 19910,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/[locale]/sign-in",
+      "dataRoute": "/zh/sign-in.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/zh/terms": {
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 50167,
+      "htmlSize": 50218,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -914,7 +1138,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 47874,
+      "htmlSize": 49690,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -958,6 +1182,34 @@
       "fallbackRootParams": [],
       "fallbackRouteParams": [],
       "dataRouteRegex": "^/([^/]+?)\\.rsc$",
+      "prefetchDataRoute": null,
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/[locale]/account": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "routeRegex": "^/([^/]+?)/account(?:/)?$",
+      "dataRoute": "/[locale]/account.rsc",
+      "fallback": false,
+      "fallbackRootParams": [],
+      "fallbackRouteParams": [],
+      "dataRouteRegex": "^/([^/]+?)/account\\.rsc$",
       "prefetchDataRoute": null,
       "allowHeader": [
         "host",
@@ -1070,6 +1322,34 @@
       "fallbackRootParams": [],
       "fallbackRouteParams": [],
       "dataRouteRegex": "^/([^/]+?)/risk\\-disclosure\\.rsc$",
+      "prefetchDataRoute": null,
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/[locale]/sign-in": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "routeRegex": "^/([^/]+?)/sign\\-in(?:/)?$",
+      "dataRoute": "/[locale]/sign-in.rsc",
+      "fallback": false,
+      "fallbackRootParams": [],
+      "fallbackRouteParams": [],
+      "dataRouteRegex": "^/([^/]+?)/sign\\-in\\.rsc$",
       "prefetchDataRoute": null,
       "allowHeader": [
         "host",

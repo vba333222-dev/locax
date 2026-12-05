@@ -1,6 +1,6 @@
 import { getSetting } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
-import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, saveSupportTelegramAction, setOrdersEnabledAction } from "../actions";
+import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, saveSupportTelegramAction, setOrdersEnabledAction, saveBalanceSettingsAction } from "../actions";
 import { btnCls, btnGhostCls, Field, Flash, inputCls, PageTitle, Panel, selectCls } from "../_ui";
 
 export const metadata = { title: "Settings" };
@@ -9,6 +9,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { db } = await requireAdmin("settings.write");
   const sp = await searchParams;
   const [p, validity, enabled, rc, tg] = await Promise.all([getSetting(db, "pricing"), getSetting(db, "quote_validity_seconds"), getSetting(db, "orders_enabled"), getSetting(db, "rate_config"), getSetting(db, "support_telegram")]);
+  const [atmNote, withdrawMin] = await Promise.all([getSetting(db, "atm_note_idr"), getSetting(db, "withdraw_min_idr")]);
   const num = (name: string, label: string, v: string, hint?: string) => <Field label={label} hint={hint}><input name={name} defaultValue={v} required inputMode="decimal" className={inputCls} /></Field>;
   return (
     <div className="space-y-5">
@@ -58,6 +59,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Field label="If sources disagree beyond the band"><select name="discrepancy" defaultValue={rc?.discrepancyAction ?? "warn"} className={selectCls}><option value="warn">Warn only</option><option value="block">Pause quotes</option></select></Field>
           <div className="flex gap-3 sm:col-span-2"><button className={btnCls}>Save rate settings</button><button name="reset" value="1" formNoValidate className={btnGhostCls}>Reset to environment defaults</button></div>
           <p className="text-xs text-mist-300 sm:col-span-2">{rc ? "Using admin-saved settings." : "Using the worker's environment defaults."} The market worker applies changes within about 10 seconds.</p>
+        </form>
+      </Panel>
+
+      <Panel title="ATM and balance" description="A cardless ATM pays whole banknotes; the rest of an ATM payout goes to the customer's LocaX balance.">
+        <form action={saveBalanceSettingsAction} className="grid gap-4 sm:grid-cols-2" aria-label="ATM and balance">
+          <Field label="ATM banknote (IDR)" hint="100000 works at every ATM; 50000 leaves smaller remainders but some ATMs only hold Rp100k notes."><input name="atmNote" defaultValue={atmNote} required inputMode="numeric" className={inputCls} /></Field>
+          <Field label="Smallest withdrawal (IDR)"><input name="withdrawMin" defaultValue={withdrawMin} required inputMode="numeric" className={inputCls} /></Field>
+          <div className="sm:col-span-2"><button className={btnCls}>Save ATM and balance</button></div>
         </form>
       </Panel>
 

@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { INDODAX_TEST_TOKEN, startMockIndodax, startMockTokocrypto } from "@locax/market-data/mock";
-import { createAdmin, createDb, parseKey, seed, setSetting } from "@locax/db";
+import { adjustBalance, createAdmin, createDb, ensureCustomer, parseKey, requestWithdrawal, seed, setSetting } from "@locax/db";
 import { networks } from "@locax/db";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -73,6 +73,19 @@ const control = createServer((req, res) => {
     req.on("end", async () => {
       await setSetting(db, "orders_enabled", Boolean(JSON.parse(raw).enabled), "e2e");
       send(200, { ok: true });
+    });
+    return;
+  }
+  // a customer (as if signed in with Clerk), optionally with a balance and an open withdrawal
+  if (req.method === "POST" && req.url === "/seed-customer") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", async () => {
+      const b = JSON.parse(raw) as { email: string; balanceIdr?: string; withdrawIdr?: string };
+      const c = await ensureCustomer(db, `e2e_${b.email}`, b.email);
+      if (b.balanceIdr) await adjustBalance(db, c.id, b.balanceIdr, "e2e seed", "e2e");
+      const w = b.withdrawIdr ? await requestWithdrawal(db, c.id, { amountIdr: b.withdrawIdr, method: "ewallet", details: { provider: "GoPay", phoneNumber: "08123456789", accountHolder: "E2E Customer" } }, ENC_KEY) : null;
+      send(200, { id: c.id, withdrawalId: w?.id ?? null });
     });
     return;
   }

@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, ilike, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import type { Tx } from "./promos";
 import { auditLog, balanceEntries, customers, LEDGER_KINDS, orders } from "./schema";
@@ -70,4 +70,23 @@ export async function adjustBalance(db: Db, customerId: string, amountIdr: strin
     await addEntry(tx, { customerId, amountIdr, kind: "adjustment", note: why, actor });
     await tx.insert(auditLog).values({ actor, action: "balance.adjust", target: customerId, detail: { amountIdr, reason: why } });
   });
+}
+
+// drizzle renders unqualified column names inside a subquery, so this one is written out
+const balanceOf = sql<string>`coalesce((select sum(be.amount_idr) from balance_entries be where be.customer_id = "customers"."id"), 0)::text`.mapWith(String);
+
+/** Admin: customers with their balance, newest first; `q` searches the email. */
+export async function listCustomers(db: Db, q?: string, limit = 100) {
+  return db
+    .select({ id: customers.id, email: customers.email, createdAt: customers.createdAt, balanceIdr: balanceOf })
+    .from(customers)
+    .where(q?.trim() ? ilike(customers.email, `%${q.trim().replace(/[%_\\]/g, "\\$&")}%`) : undefined)
+    .orderBy(desc(customers.createdAt))
+    .limit(limit);
+}
+
+export async function getCustomer(db: Db, id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [c] = await db.select({ id: customers.id, email: customers.email, createdAt: customers.createdAt, balanceIdr: balanceOf }).from(customers).where(eq(customers.id, id));
+  return c ?? null;
 }
