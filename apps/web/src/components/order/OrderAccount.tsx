@@ -17,10 +17,15 @@ export type { AccountChoice } from "./account-choice";
  * The order form's account part (only when accounts are on): ATM asks to sign in first, keeping the quote in the return link;
  * a signed-in customer with a balance can add it to this payout.
  */
-export function OrderAccount({ locale, f, atm, onChange }: { locale: Locale; f: Dictionary["orderForm"]; atm: boolean; onChange: (c: AccountChoice) => void }) {
+export function OrderAccount({ locale, f, atm, onChange, refresh = 0 }: { locale: Locale; f: Dictionary["orderForm"]; atm: boolean; onChange: (c: AccountChoice) => void; refresh?: number }) {
   const { isLoaded, isSignedIn } = useAuth();
-  const { state } = useAccount(!!isSignedIn);
-  const [use, setUse] = useState(true);
+  const { state, reload } = useAccount(!!isSignedIn);
+  // off by default: spending a saved-up balance is the customer's choice, never a default
+  const [use, setUse] = useState(false);
+  // the server said the balance changed: fetch the new amount
+  useEffect(() => {
+    if (refresh) void reload();
+  }, [refresh, reload]);
   const choice = accountChoice(!!isSignedIn, state, use);
   const { signedIn, balanceIdr } = choice;
   const has = signedIn && balanceIdr !== "0";

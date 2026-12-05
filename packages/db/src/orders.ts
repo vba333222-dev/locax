@@ -37,7 +37,8 @@ export type OrderErrorCode =
   | "CONFLICT"
   | "PROMO_INVALID"
   | "ACCOUNT_REQUIRED"
-  | "ATM_TOO_SMALL";
+  | "ATM_TOO_SMALL"
+  | "BALANCE_CHANGED";
 
 export class OrderError extends Error {
   constructor(
@@ -87,6 +88,8 @@ export interface CreateOrderInput {
   customerId?: string | null;
   /** Take the customer's whole balance into this order's payout. */
   useBalance?: boolean;
+  /** The balance the customer saw; if it changed before submit (e.g. a withdrawal in another tab) the order is refused, not silently different. */
+  expectedBalanceIdr?: string;
 }
 
 const promoRefused = (r: Extract<PromoCheck, { ok: false }>) => new OrderError("PROMO_INVALID", "This promo code cannot be used.", { reason: r.reason, ...(r.minUsdt ? { minUsdt: r.minUsdt } : {}) });
@@ -224,6 +227,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
         }
         // the whole balance, under the customer lock so two orders cannot both take it
         const balanceUsed = customerId && input.useBalance ? await lockBalance(tx, customerId) : "0";
+        if (input.useBalance && input.expectedBalanceIdr !== undefined && input.expectedBalanceIdr !== balanceUsed) throw new OrderError("BALANCE_CHANGED", "Your balance changed. Check the new amount and submit again.", { balanceIdr: balanceUsed });
         const payoutIdr = new Decimal(q.payoutIdr).plus(balanceUsed).toFixed(0);
         const split = atmNote ? atmSplit(payoutIdr, atmNote) : null;
         if (split && split.atmIdr === "0") throw new OrderError("ATM_TOO_SMALL", "This payout is below one ATM banknote. Pick another payout method or a larger amount.", { noteIdr: atmNote });
@@ -380,7 +384,7 @@ export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "no
     let split: { atmIdr: string; remainderIdr: string } | null = null;
     if (row.atmIdr !== null) {
       split = atmSplit(payoutIdr, await getSetting(tx as unknown as Db, "atm_note_idr"));
-      if (split.atmIdr === "0") throw new OrderError("ATM_TOO_SMALL", "The new payout is below one ATM banknote.");
+      if (split.atmIdr === "0") throw new OrderError("ATM_TOO_SMALL", "The new payout is below one ATM banknote. Reject the order and refund the USDT.");
     }
     const [upd] = await tx
       .update(orders)

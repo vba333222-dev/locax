@@ -19,8 +19,20 @@ export function renderOtpEmail(code: string): Omit<OutgoingEmail, "to"> {
   return { subject: `Your LocaX code: ${code}`, html, text };
 }
 
-/** Clerk `email.created` -> our email, only for codes Clerk does not deliver itself. A send failure throws so Clerk retries. */
-export async function handleClerkEvent(evt: ClerkEvent, send: (m: OutgoingEmail) => Promise<void>): Promise<"sent" | "ignored"> {
+type Handlers = { send: (m: OutgoingEmail) => Promise<void>; updateEmail?: (clerkUserId: string, email: string) => Promise<void> };
+
+/**
+ * Clerk events: `email.created` -> our code email (only for codes Clerk does not deliver itself);
+ * `user.updated` -> the customer's stored email follows their primary address. Failures throw so Clerk retries.
+ */
+export async function handleClerkEvent(evt: ClerkEvent, { send, updateEmail }: Handlers): Promise<"sent" | "updated" | "ignored"> {
+  if (evt.type === "user.updated" && updateEmail) {
+    const u = evt.data as { id?: string; primary_email_address_id?: string; email_addresses?: { id: string; email_address: string }[] };
+    const email = u.email_addresses?.find((e) => e.id === u.primary_email_address_id)?.email_address;
+    if (!u.id || !email) return "ignored";
+    await updateEmail(u.id, email);
+    return "updated";
+  }
   if (evt.type !== "email.created") return "ignored";
   const d = evt.data as { to_email_address?: string; delivered_by_clerk?: boolean; data?: { otp_code?: unknown } | null };
   const code = d.data?.otp_code;

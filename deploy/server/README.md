@@ -78,7 +78,7 @@ EMAIL_FROM=LocaX <login@loca.exchange>
    - social connections off.
 3. **Emails:** open the **Verification code** templates (sign-in and sign-up) and switch **Delivered by Clerk** off. LocaX then sends them through Resend.
 4. **Webhooks:**
-   - endpoint `https://loca.exchange/api/webhooks/clerk`, event `email.created`;
+   - endpoint `https://loca.exchange/api/webhooks/clerk`, events `email.created` (sign-in codes) and `user.updated` (keeps a customer's email current in Admin);
    - copy the signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`.
 
 ### Resend

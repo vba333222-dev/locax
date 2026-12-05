@@ -81,6 +81,12 @@ describe("orders with accounts", () => {
     const [row] = await state.db!.select().from(orders).where(eq(orders.reference, o.reference));
     expect(row!.customerId).toBe(state.customer!.id);
   });
+  it("an order whose balance changed since the page opened is refused with the new amount", async () => {
+    await adjustBalance(state.db!, state.customer!.id, "5000", "seed", "o");
+    const r = await order(req("/api/orders", { ...atm, useBalance: true, expectedBalanceIdr: "9000" }));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ error: "BALANCE_CHANGED", detail: { balanceIdr: "5000" } });
+  });
   it("config tells the calculator about accounts and the ATM note", async () => {
     const c = await (await config(req("/api/config"))).json();
     expect(c).toMatchObject({ accounts: true, atmNoteIdr: "100000" });

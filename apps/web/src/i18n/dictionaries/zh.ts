@@ -221,6 +221,7 @@ export const zh: Dictionary = {
       INTERNAL: "我们这边出了问题，请重试。",
       ACCOUNT_REQUIRED: "请登录后使用无卡 ATM 取现。",
       ATM_TOO_SMALL: "此金额低于一张 ATM 钞票。请选择其他收款方式或更大金额。",
+      BALANCE_CHANGED: "打开此页面后你的 LocaX 余额已变化。请确认新金额后再次提交。",
     },
   },
   orderStatus: {

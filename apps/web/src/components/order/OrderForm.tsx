@@ -104,6 +104,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
   const [missing, setMissing] = useState<string[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const [acct, setAcct] = useState<AccountChoice>(NO_ACCOUNT);
+  const [acctRefresh, setAcctRefresh] = useState(0);
   const leaving = useRef(false);
   const set = (k: string) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
   const dirty = Object.values(v).some((x) => x.trim() !== "");
@@ -176,7 +177,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", payoutDetails: details, ...(promoCode ? { promoCode } : {}), ...(acct.use ? { useBalance: true } : {}) }),
+        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", payoutDetails: details, ...(promoCode ? { promoCode } : {}), ...(acct.use ? { useBalance: true, expectedBalanceIdr: acct.balanceIdr } : {}) }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 201) {
@@ -191,6 +192,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
         setBusy(false);
         return;
       }
+      if (body.error === "BALANCE_CHANGED") setAcctRefresh((n) => n + 1);
       const code = (body.error ?? "INTERNAL") as keyof typeof f.errors;
       setError(f.errors[code] ?? f.errors.INTERNAL);
       if (Array.isArray(body.detail?.fields)) {
@@ -261,7 +263,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
         </Group>
 
         <Group n={2} title={dict.calc.methods[method]}>
-          <OrderAccount locale={locale} f={f} atm={method === "atm"} onChange={setAcct} />
+          <OrderAccount locale={locale} f={f} atm={method === "atm"} onChange={setAcct} refresh={acctRefresh} />
           {method === "atm" && (
             <div className="rounded-2xl bg-ember-500/[0.07] p-4 ring-1 ring-inset ring-ember-500/30 sm:p-5">
               <p className="font-semibold text-mist-50">{f.atmTitle}</p>

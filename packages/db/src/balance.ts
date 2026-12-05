@@ -16,7 +16,7 @@ export class BalanceError extends Error {
   }
 }
 
-/** The customer row for a Clerk user, created on first use; follows a changed primary email. */
+/** The customer row for a Clerk user, created on first use (later email changes arrive through updateCustomerEmail). */
 export async function ensureCustomer(db: Db, clerkUserId: string, email: string): Promise<{ id: string; email: string }> {
   const [row] = await db
     .insert(customers)
@@ -89,4 +89,9 @@ export async function getCustomer(db: Db, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [c] = await db.select({ id: customers.id, email: customers.email, createdAt: customers.createdAt, balanceIdr: balanceOf }).from(customers).where(eq(customers.id, id));
   return c ?? null;
+}
+
+/** Clerk `user.updated`: the stored email follows the customer's primary address. */
+export async function updateCustomerEmail(db: Db, clerkUserId: string, email: string): Promise<void> {
+  await db.update(customers).set({ email }).where(eq(customers.clerkUserId, clerkUserId));
 }

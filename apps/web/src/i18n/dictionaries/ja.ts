@@ -221,6 +221,7 @@ export const ja: Dictionary = {
       INTERNAL: "当社側で問題が発生しました。もう一度お試しください。",
       ACCOUNT_REQUIRED: "カードレス ATM を使うにはログインしてください。",
       ATM_TOO_SMALL: "受取額が ATM 紙幣1枚未満です。別の受取方法か、より大きい金額を選んでください。",
+      BALANCE_CHANGED: "このページを開いた後に LocaX 残高が変わりました。新しい金額を確認して、もう一度送信してください。",
     },
   },
   orderStatus: {

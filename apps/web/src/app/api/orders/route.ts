@@ -17,6 +17,7 @@ const base = z.object({
   customerContact: text(200).min(3),
   promoCode: z.string().trim().max(20).optional(),
   useBalance: z.boolean().optional(),
+  expectedBalanceIdr: z.string().regex(/^\d{1,15}$/).optional(),
 });
 const body = z.discriminatedUnion("payoutMethod", [
   base.extend({ payoutMethod: z.literal("cash"), payoutDetails: z.object({ deliveryAddress: text(300), phone: text(40).optional() }).strict() }),

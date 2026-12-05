@@ -1,7 +1,9 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { NextRequest } from "next/server";
 import { Resend } from "resend";
-import { allow, clientKey } from "@/lib/rate-server";
+import { updateCustomerEmail } from "@locax/db";
+import { getDb } from "@/lib/server/app";
+import { allow } from "@/lib/rate-server";
 import { accountsEnabled } from "@/lib/server/customer";
 import { json } from "@/lib/server/http";
 import { handleClerkEvent, type OutgoingEmail } from "@/lib/server/otp-email";
@@ -18,7 +20,8 @@ async function send(m: OutgoingEmail) {
 /** Clerk -> LocaX: verification codes are sent by us through Resend. Signed by Clerk (Svix); anything unsigned is refused. */
 export async function POST(req: NextRequest) {
   if (!accountsEnabled() || !process.env.CLERK_WEBHOOK_SIGNING_SECRET || !process.env.RESEND_API_KEY) return json({ error: "not_found" }, 404);
-  if (!allow(`clerk-wh:${clientKey(req)}`, 60)) return json({ error: "rate_limited" }, 429, { "retry-after": "30" });
+  // one shared budget: Clerk sends from a few shared IPs, and unsigned requests are refused cheaply below anyway
+  if (!allow("clerk-wh", 600)) return json({ error: "rate_limited" }, 429, { "retry-after": "30" });
   let evt;
   try {
     evt = await verifyWebhook(req);
@@ -26,7 +29,7 @@ export async function POST(req: NextRequest) {
     return json({ error: "invalid_signature" }, 400);
   }
   try {
-    return json({ result: await handleClerkEvent(evt as unknown as { type: string; data: Record<string, unknown> }, send) });
+    return json({ result: await handleClerkEvent(evt as unknown as { type: string; data: Record<string, unknown> }, { send, updateEmail: (id, email) => updateCustomerEmail(getDb()!, id, email) }) });
   } catch (e) {
     console.error("otp email failed", e instanceof Error ? e.message : e);
     return json({ error: "send_failed" }, 500);

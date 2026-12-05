@@ -223,6 +223,7 @@ export const en = {
       INTERNAL: "Something went wrong on our side. Please try again.",
       ACCOUNT_REQUIRED: "Sign in to use cardless ATM.",
       ATM_TOO_SMALL: "This payout is below one ATM banknote. Pick another payout method or a larger amount.",
+      BALANCE_CHANGED: "Your LocaX balance changed since this page opened. Check the new amount and submit again.",
     },
   },
   orderStatus: {

@@ -108,3 +108,25 @@ describe("using the balance", () => {
     expect(await listCustomerOrders(db, c.id)).toHaveLength(1);
   });
 });
+
+describe("review follow-ups", () => {
+  it("an order refuses when the balance changed since the customer saw it, and takes nothing", async () => {
+    await adjustBalance(db, c.id, "12050", "seed", "o");
+    const e = await createOrder(db, deps(), { ...bank, customerId: c.id, useBalance: true, expectedBalanceIdr: "20000" }).catch((x) => x);
+    expect(e).toBeInstanceOf(OrderError);
+    expect(e.code).toBe("BALANCE_CHANGED");
+    expect(e.detail).toEqual({ balanceIdr: "12050" });
+    expect(await getBalance(db, c.id)).toBe("12050");
+    expect(await db.select().from(orders)).toHaveLength(0);
+    const o = await createOrder(db, deps(), { ...bank, customerId: c.id, useBalance: true, expectedBalanceIdr: "12050" });
+    expect(o.balanceUsedIdr).toBe("12050");
+  });
+  it("a requote below one banknote tells the operator to refund", async () => {
+    const o = await createOrder(db, deps(), { ...atm, usdt: "100", customerId: c.id });
+    clock = new Date("2026-12-05T11:00:00Z");
+    await expireDueOrders(db, clock);
+    await recordDeposit(db, o.reference, { txHash: randomBytes(20).toString("hex"), amountUsdt: o.quote.usdtToSend, actor: "op" }, clock);
+    await setSetting(db, "atm_note_idr", "10000000", "t");
+    await expect(requoteOrder(db, deps(), o.reference, "op")).rejects.toThrow(/reject the order and refund/i);
+  });
+});

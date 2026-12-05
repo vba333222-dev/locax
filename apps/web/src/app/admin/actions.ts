@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { allow } from "@/lib/rate-server";
+import { parseIdrInput } from "./idr-input";
 import { getDb, orderDeps } from "@/lib/server/app";
 import { ADMIN_COOKIE, adminKey, cookieOptions, flash, requireAdmin, requireTotpForStaff } from "@/lib/server/admin";
 
@@ -282,8 +283,10 @@ export async function adjustBalanceAction(f: FormData): Promise<void> {
   const { user, db } = await requireAdmin("settings.write");
   const id = uuid.parse(str(f, "id"));
   const path = `/admin/customers/${id}`;
+  const amount = parseIdrInput(str(f, "amount"), { signed: true });
+  if (!amount) redirect(flash(path, "err", "Enter whole rupiah, e.g. 12050, 12.050 or -5000."));
   try {
-    await adjustBalance(db, id, str(f, "amount").replace(/[.,\s]/g, ""), str(f, "reason"), user.email);
+    await adjustBalance(db, id, amount, str(f, "reason"), user.email);
   } catch (e) {
     if (e instanceof BalanceError) redirect(flash(path, "err", e.message));
     throw e;
@@ -331,9 +334,12 @@ export async function revealWithdrawalAction(_prev: unknown, f: FormData): Promi
 
 export async function saveBalanceSettingsAction(f: FormData): Promise<void> {
   const { user, db } = await requireAdmin("settings.write");
+  const atmNote = parseIdrInput(str(f, "atmNote"));
+  const withdrawMin = parseIdrInput(str(f, "withdrawMin"));
+  if (!atmNote || !withdrawMin) redirect(flash("/admin/settings", "err", "Enter whole rupiah, e.g. 100000 or 100.000."));
   try {
-    await setSetting(db, "atm_note_idr", str(f, "atmNote").replace(/[.,\s]/g, ""), user.email);
-    await setSetting(db, "withdraw_min_idr", str(f, "withdrawMin").replace(/[.,\s]/g, ""), user.email);
+    await setSetting(db, "atm_note_idr", atmNote, user.email);
+    await setSetting(db, "withdraw_min_idr", withdrawMin, user.email);
   } catch (e) {
     if (e instanceof SettingError) redirect(flash("/admin/settings", "err", e.message));
     throw e;

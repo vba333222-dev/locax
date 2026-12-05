@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
 import { auditLog, balanceEntries, customers, settings } from "./schema";
-import { addEntry, adjustBalance, ensureCustomer, getBalance, getCustomer, listCustomers, listEntries } from "./balance";
+import { addEntry, adjustBalance, ensureCustomer, getBalance, getCustomer, listCustomers, listEntries, updateCustomerEmail } from "./balance";
 import { getSetting, setSetting } from "./settings";
 
 let db: Db;
@@ -36,6 +36,16 @@ describe("customers", () => {
     const b = await ensureCustomer(db, "user_1", "new@x.com");
     expect(b.id).toBe(a.id);
     expect(b.email).toBe("new@x.com");
+  });
+});
+
+describe("email changes", () => {
+  it("updateCustomerEmail follows a Clerk email change; an unknown user is a no-op", async () => {
+    const a = await ensureCustomer(db, "user_1", "a@x.com");
+    await updateCustomerEmail(db, "user_1", "b@x.com");
+    await updateCustomerEmail(db, "user_unknown", "c@x.com");
+    expect((await getCustomer(db, a.id))?.email).toBe("b@x.com");
+    expect(await listCustomers(db)).toHaveLength(1);
   });
 });
 
