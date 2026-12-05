@@ -83,11 +83,10 @@ describe("order profit", () => {
     expect(r).toMatchObject({ costIdr: "800000", profitIdr: "20000" });
   });
 
-  it("counts the courier fee as a cost (the business pays the courier)", async () => {
-    await order({ method: "cash", usdt: "100", rate: "16000", dep: "16000", payout: "1570000", courier: "25000", service: "16000", spread: "11200" });
+  it("leaves the courier fee out: the customer pays the courier", async () => {
+    await order({ method: "cash", usdt: "100", rate: "16000", dep: "16000", payout: "1570000", courier: "25000" });
     const [r] = await financeOrders(db, day, { limit: 50, offset: 0 });
-    expect(r).toMatchObject({ costIdr: "1595000", profitIdr: "5000" });
-    expect(await financeSummary(db, day)).toMatchObject({ courierIdr: "25000", marginIdr: "5000", profitIdr: "5000" });
+    expect(r).toMatchObject({ costIdr: "1570000", profitIdr: "30000" });
   });
 
   it("rounds each order half-up to a whole rupiah", async () => {

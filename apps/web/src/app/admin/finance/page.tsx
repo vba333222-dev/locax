@@ -103,7 +103,6 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
             <dt className="text-mist-300">Service fee</dt><dd className="text-right text-mist-50">{rp(s.serviceIdr)}</dd>
             <dt className="text-mist-300">Network fee</dt><dd className="text-right text-mist-50">{rp(s.networkIdr)}</dd>
             <dt className="text-mist-300">Promo given</dt><dd className="text-right text-mist-50">{rp(s.promoIdr === "0" ? "0" : `-${s.promoIdr}`)}</dd>
-            <dt className="text-mist-300">Courier fees paid</dt><dd className="text-right text-mist-50">{rp(s.courierIdr === "0" ? "0" : `-${s.courierIdr}`)}</dd>
             <dt className="border-t border-mist-50/10 pt-2 text-mist-200">Margin at the quote rate</dt><dd className="border-t border-mist-50/10 pt-2 text-right text-mist-50">{rp(s.marginIdr)}</dd>
             <dt className="text-mist-300">Rate change, quote → deposit</dt><dd className={clsx("text-right", tone(s.rateDiffIdr))}>{rp(s.rateDiffIdr)}</dd>
             <dt className="border-t border-mist-50/10 pt-2 font-medium text-mist-50">Order profit</dt><dd className="border-t border-mist-50/10 pt-2 text-right font-medium text-mist-50">{rp(s.profitIdr)}</dd>
@@ -179,7 +178,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         )}
       </Panel>
 
-      <Panel title="Completed orders" description="Profit per order = USDT received × deposit rate − (payout − customer balance used + courier fee). Rate risk = change from deposit to payout, shown apart.">
+      <Panel title="Completed orders" description="Profit per order = USDT received × deposit rate − (payout − customer balance used). Rate risk = change from deposit to payout, shown apart.">
         {rows.length === 0 ? (
           <p className="py-6 text-center text-mist-300">No completed orders in this period.</p>
         ) : (
