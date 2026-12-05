@@ -199,3 +199,11 @@ export function groupDigits(intString: string, separator: "," | "."): string {
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
   return (neg ? "-" : "") + grouped;
 }
+
+/** A cardless ATM pays whole banknotes only: the largest multiple of `noteIdr` within the payout, and what is left over. */
+export function atmSplit(payoutIdr: string, noteIdr: string): { atmIdr: string; remainderIdr: string } {
+  if (!/^\d+$/.test(payoutIdr) || !/^\d+$/.test(noteIdr) || noteIdr.replace(/^0+/, "") === "") throw new Error("atmSplit: whole IDR amounts and a positive note");
+  const p = new Decimal(payoutIdr);
+  const atm = p.div(noteIdr).floor().mul(noteIdr);
+  return { atmIdr: atm.toFixed(0), remainderIdr: p.minus(atm).toFixed(0) };
+}

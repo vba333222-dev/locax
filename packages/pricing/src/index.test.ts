@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateQuote, groupDigits, type PricingConfig, type QuoteResult } from "./index";
+import { atmSplit, calculateQuote, groupDigits, type PricingConfig, type QuoteResult } from "./index";
 
 const config: PricingConfig = {
   feeMode: "DEDUCT_PERCENT",
@@ -192,5 +192,17 @@ describe("promo", () => {
       const r = calculateQuote({ ...input, promo });
       expect(r.ok ? "ok" : r.code).toBe("INVALID_CONFIG");
     }
+  });
+});
+
+describe("atmSplit", () => {
+  it("splits into whole notes and a remainder", () => {
+    expect(atmSplit("18012050", "100000")).toEqual({ atmIdr: "18000000", remainderIdr: "12050" });
+    expect(atmSplit("18050000", "50000")).toEqual({ atmIdr: "18050000", remainderIdr: "0" });
+  });
+  it("below one note the ATM part is 0", () => expect(atmSplit("99999", "100000")).toEqual({ atmIdr: "0", remainderIdr: "99999" }));
+  it("rejects a bad note or a non-integer amount", () => {
+    expect(() => atmSplit("100", "0")).toThrow();
+    expect(() => atmSplit("100.5", "50000")).toThrow();
   });
 });
