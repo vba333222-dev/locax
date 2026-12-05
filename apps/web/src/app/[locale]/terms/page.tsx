@@ -6,11 +6,11 @@ import { pageMetadata, resolveLocale, type LocaleParams } from "@/lib/page";
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const locale = await resolveLocale(params);
   const l = getDictionary(locale).legal;
-  return pageMetadata(locale, "/terms", l.terms.title, l.templateNote);
+  return pageMetadata(locale, "/terms", l.terms.title, l.terms.intro);
 }
 
 export default async function Page({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
   const l = getDictionary(locale).legal;
-  return <LegalPage locale={locale} title={l.terms.title} note={l.templateNote} sections={l.terms.sections} />;
+  return <LegalPage locale={locale} title={l.terms.title} intro={l.terms.intro} sections={l.terms.sections} />;
 }

@@ -6,18 +6,33 @@ import { Container } from "@/components/layout/Section";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { SplitText } from "@/components/motion/SplitText";
 
-/** Reading pages: a large title, the template status said plainly, and the text at a readable measure beside its contents. */
-export function LegalPage({ title, note, locale, sections }: { title: string; note: string; locale: string; sections: ReadonlyArray<{ h: string; p: ReadonlyArray<string> }> }) {
+type Block = { kind: "p"; text: string } | { kind: "ul"; items: string[] };
+/** Paragraphs as written; consecutive lines starting with "- " become one bullet list. */
+function blocks(lines: ReadonlyArray<string>): Block[] {
+  const out: Block[] = [];
+  for (const line of lines) {
+    if (line.startsWith("- ")) {
+      const last = out.at(-1);
+      if (last?.kind === "ul") last.items.push(line.slice(2));
+      else out.push({ kind: "ul", items: [line.slice(2)] });
+    } else out.push({ kind: "p", text: line });
+  }
+  return out;
+}
+
+/** Reading pages: a large title, a plain introduction and the last-updated date, then the text at a readable measure beside its contents. */
+export function LegalPage({ title, intro, locale, sections }: { title: string; intro: string; locale: string; sections: ReadonlyArray<{ h: string; p: ReadonlyArray<string> }> }) {
   const dict = getDictionary(locale as Locale);
+  const l = dict.legal;
   return (
     <PageTransition>
       <div data-surface="dark" className="bg-night-950 text-mist-50">
         <Container className="pb-24 pt-12 sm:pt-20 lg:pb-36">
           <header className="max-w-4xl">
             <SplitText as="h1" text={title} locale={locale} className="section-display" />
-            <p data-reveal="fade" className="mt-6 inline-flex items-start gap-2.5 rounded-2xl bg-ember-500/10 px-4 py-2 text-sm sm:items-center sm:rounded-full font-medium text-ember-300 ring-1 ring-inset ring-ember-500/30">
-              <span aria-hidden className="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-current sm:mt-0" />
-              {note}
+            <p data-reveal="fade" className="mt-6 max-w-2xl text-pretty text-xl leading-relaxed text-mist-200">{intro}</p>
+            <p data-reveal="fade" className="mt-6 text-sm text-mist-300">
+              {l.updatedLabel}: <time dateTime="2026-12-06">{l.updated}</time>
             </p>
           </header>
 
@@ -31,13 +46,25 @@ export function LegalPage({ title, note, locale, sections }: { title: string; no
                   <h2 id={`s${i}-h`} className="text-balance font-dusk-display text-2xl font-semibold tracking-[-0.02em] text-mist-50 sm:text-[1.75rem]">
                     {s.h}
                   </h2>
-                  {s.p.map((para) => (
-                    <p key={para} className="mt-4 text-pretty text-lg leading-relaxed text-mist-200">
-                      {para}
-                    </p>
-                  ))}
+                  {blocks(s.p).map((b, j) =>
+                    b.kind === "p" ? (
+                      <p key={j} className="mt-4 text-pretty text-lg leading-relaxed text-mist-200">
+                        {b.text}
+                      </p>
+                    ) : (
+                      <ul key={j} className="mt-4 space-y-2.5 text-lg leading-relaxed text-mist-200">
+                        {b.items.map((it) => (
+                          <li key={it} className="flex gap-3 text-pretty">
+                            <span aria-hidden className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-ember-500" />
+                            <span>{it}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ),
+                  )}
                 </section>
               ))}
+              <p className="border-t border-mist-50/10 pt-8 text-pretty text-base text-mist-300">{l.contactNote}</p>
             </div>
           </div>
         </Container>

@@ -133,7 +133,7 @@ export const en = {
   locations: {
     title: "Where we serve",
     intro: "We are starting in Bali. Coverage for cash delivery depends on courier availability and may change.",
-    disclaimer: "Illustrative values. Fees, times and availability are set by the operator and can change without notice. Delivery times are estimates, not guarantees.",
+    disclaimer: "Courier fees and delivery times depend on the area and can change. Delivery times are estimates, not guarantees.",
     deliveryLabel: "Cash delivery",
     feeLabel: "Estimated courier fee",
     timeLabel: "Estimated time",
@@ -286,43 +286,249 @@ export const en = {
     locations: "Supported locations",
     social: "Social media",
     soon: "coming soon",
-    disclaimer: "LocaX is in development and is not yet accepting orders. Crypto assets are volatile and carry risk. Nothing on this site is financial advice.",
+    disclaimer: "Ordering is paused right now. Crypto assets are volatile and carry risk. Nothing on this site is financial advice.",
     rights: "LocaX. All rights reserved.",
   },
   legal: {
-    templateNote: "Template text, pending review by qualified legal counsel. Not final.",
+    updatedLabel: "Last updated",
+    updated: "6 December 2026",
+    contactNote: "Questions about this page? Message our support team on Telegram, using the link on our website.",
     terms: {
       title: "Terms of Service",
+      intro: "These terms explain how LocaX works, what you can expect from us and what we need from you. Please read them before you place an order. By creating an order or an account, you agree to them.",
       sections: [
-        { h: "1. The service", p: ["LocaX offers conversion of USDT you own into IDR, paid out by the methods shown at checkout.", "The service is not available to everyone, and availability can change at any time."] },
-        { h: "2. Quotes and fees", p: ["Each order shows a rate, a service fee, a network fee and, where applicable, a courier fee as separate lines.", "A quote is valid for the period shown. If it expires, a new quote is needed."] },
-        { h: "3. Sending funds", p: ["You are responsible for sending the correct amount, on the correct network, to the address shown for your order.", "Funds sent to a wrong address or network may be lost."] },
-        { h: "4. Verification and review", p: ["We verify deposits before any payout. Orders may be held for review and identity checks may be required.", "We may refuse or cancel an order where required by law or for risk reasons."] },
-        { h: "5. Limitation", p: ["To the extent allowed by law, LocaX is not liable for losses caused by blockchain delays, market movement, or events outside its control."] },
-        { h: "6. Changes", p: ["These terms may be updated. The version shown on this page applies."] },
+        {
+          h: "1. About LocaX",
+          p: [
+            "LocaX is a service that converts USDT you own into Indonesian Rupiah (IDR). You send USDT to us, and we pay you IDR by the payout method you choose.",
+            "In these terms, \"LocaX\", \"we\" and \"us\" mean the operator of this website, and \"you\" means the person using it.",
+          ],
+        },
+        {
+          h: "2. Who can use LocaX",
+          p: [
+            "To use LocaX you must:",
+            "- be at least 18 years old and able to enter into a binding agreement;",
+            "- own the USDT you send, and send it for yourself, not on behalf of someone else;",
+            "- not use the service for anything unlawful, including money laundering, fraud or financing illegal activity.",
+            "Payout methods, delivery areas and order limits are shown in the calculator and can change.",
+          ],
+        },
+        {
+          h: "3. Your quote",
+          p: [
+            "Before you commit, the calculator shows every part of the price as a separate line: the exchange rate, the rate spread, the service fee, the network fee and, for cash delivery, the courier fee.",
+            "Our rate is based on live prices from Indonesian exchanges. If no fresh price is available, we pause new quotes rather than guess.",
+            "When you create an order, your quote is locked for the time shown on your order page. The payout we show is the amount we pay for a deposit that matches the order and arrives in time.",
+          ],
+        },
+        {
+          h: "4. Fees",
+          p: [
+            "- Rate spread: the margin between the market rate and our rate.",
+            "- Service fee: our fee for the conversion, shown as a percentage or a fixed amount.",
+            "- Network fee: the cost of moving USDT on the blockchain you choose.",
+            "- Courier fee: for cash delivery, set by area and paid separately from your payout.",
+            "There are no hidden charges. The fees that apply to your order are the ones shown when you create it.",
+          ],
+        },
+        {
+          h: "5. Sending USDT",
+          p: [
+            "Send the exact amount shown, on the network you selected, to the deposit address on your order page. Always copy the address from the page of the order you are paying.",
+            "Blockchain transfers cannot be reversed by us. USDT sent on a different network or to a different address may not be recoverable. If something goes wrong, contact us straight away with your order reference and we will do what we reasonably can to help.",
+          ],
+        },
+        {
+          h: "6. Checking your deposit and paying out",
+          p: [
+            "We pay out after your deposit has been received and confirmed on the blockchain and checked by our team.",
+            "If the amount you sent differs from the order, or your deposit arrives after the quote has expired, we review the order before paying. For a late deposit we offer a new quote at the current rate; if you do not accept it, we refund your USDT.",
+            "We may ask for information to confirm your identity or the source of funds, and we may hold, decline or cancel an order where the law requires it or where we see a risk of fraud. If we cannot complete an order after receiving your USDT, we refund it.",
+          ],
+        },
+        {
+          h: "7. Payout methods",
+          p: [
+            "- Cash delivery: a courier brings the Rupiah to you in the areas we serve. Please have your order reference ready and count the cash when it is handed to you.",
+            "- Bank transfer and e-wallet: we send IDR to the account you give us. Please check the details carefully; a payment sent to an account you gave us in error may not be recoverable.",
+            "- Cardless ATM, where offered: you withdraw whole banknotes at an ATM. Any amount below one banknote is added to your LocaX balance.",
+            "Delivery and transfer times are estimates and depend on blockchain confirmations, our checks and the payout provider.",
+          ],
+        },
+        {
+          h: "8. Cancelling and refunds",
+          p: [
+            "You can cancel an order from its page at any time before you send USDT.",
+            "Once USDT has been sent, an order cannot simply be cancelled, but if we cannot complete it, or you do not accept a new quote, we return the USDT we received to a wallet address you confirm with us. The blockchain network fee for sending it back may be deducted.",
+          ],
+        },
+        {
+          h: "9. Your account and balance",
+          p: [
+            "You can use LocaX without an account for most payout methods. With an account you sign in with a one-time code sent to your email, or with Google or Apple, and you can see your orders and your balance in one place.",
+            "Your LocaX balance holds amounts that belong to you, such as the remainder of a cardless ATM payout. You can add it to a later order or withdraw it to a bank account or e-wallet. Every change to your balance is recorded and shown in your account history. The balance is not a bank account and does not earn interest.",
+            "Please keep access to your email account secure. You are responsible for activity on your LocaX account.",
+          ],
+        },
+        {
+          h: "10. Tracking your order",
+          p: [
+            "Each order has a reference (LX-…) and a private link. Anyone with the private link can see the order's status, so please share it only with people you trust.",
+          ],
+        },
+        {
+          h: "11. Our responsibility",
+          p: [
+            "We take care to provide the service as described. We are not responsible for losses caused by information you gave us that was wrong, by blockchain networks or wallets we do not control, or by events beyond our reasonable control, such as network outages, natural events or actions of authorities.",
+            "Nothing in these terms limits any rights you have that cannot be limited by law.",
+          ],
+        },
+        {
+          h: "12. Changes and governing law",
+          p: [
+            "We may update these terms from time to time. The version on this page applies to orders created after it is published; the date at the top shows when it last changed.",
+            "These terms are governed by the laws of the Republic of Indonesia.",
+          ],
+        },
       ],
     },
     privacy: {
       title: "Privacy Policy",
+      intro: "We collect only what we need to convert your USDT and pay you, we protect it, and we never sell it. This page explains what we collect, why, who we share it with and the choices you have.",
       sections: [
-        { h: "1. What we collect", p: ["Contact details, order details, payout details and, where required, identity verification information."] },
-        { h: "2. Why we collect it", p: ["To process orders, deliver payouts, prevent fraud and meet legal obligations."] },
-        { h: "3. Sharing", p: ["We share data only with service providers needed to run the service, such as couriers, and with authorities where the law requires."] },
-        { h: "4. Retention", p: ["We keep records for the period required by applicable law and then delete or anonymise them."] },
-        { h: "5. Your rights", p: ["You can ask to access, correct or delete your data, subject to legal retention duties. Use the contact page."] },
-        { h: "6. Security", p: ["We use technical and organisational measures to protect your data. We never ask for wallet seed phrases or private keys."] },
+        {
+          h: "1. What we collect",
+          p: [
+            "- Order details: the amount, network, payout method, deposit transaction and order history.",
+            "- Contact details: your name and the contact you give us (email, phone or messenger).",
+            "- Payout details: bank or e-wallet account details, or, for cash delivery, your delivery address and phone number.",
+            "- Account details, if you create an account: your email address and, if you sign in with Google or Apple, the basic profile those services share (such as your email).",
+            "- Technical data: your IP address and basic request information, used for security and to prevent abuse.",
+            "- Identity information, only if we need to ask for it to complete or review an order.",
+            "We never ask for your wallet's seed phrase or private keys.",
+          ],
+        },
+        {
+          h: "2. Why we use it",
+          p: [
+            "- To create and process your order and pay you out.",
+            "- To contact you about your order when needed.",
+            "- To keep your account and balance working.",
+            "- To prevent fraud and misuse, and to keep the service secure.",
+            "- To meet our legal and accounting obligations.",
+            "We do not use your data for advertising, and we do not sell it.",
+          ],
+        },
+        {
+          h: "3. How we protect it",
+          p: [
+            "Your payout details are encrypted when stored. Only authorised staff can view them; they sign in with a password and two-step verification, and every view is recorded. The whole site is served over an encrypted connection.",
+          ],
+        },
+        {
+          h: "4. Who we share it with",
+          p: [
+            "We share data only when it is needed to run the service:",
+            "- couriers, who receive your name, address and phone number to deliver cash;",
+            "- banks and e-wallet providers, to send your payout;",
+            "- Clerk, which provides account sign-in, and Resend, which sends sign-in code emails;",
+            "- Google or Apple, only if you choose to sign in with them;",
+            "- our hosting provider, which stores the service's data;",
+            "- authorities, where the law requires us to.",
+            "Some of these providers may process data outside Indonesia. We choose providers that protect data with appropriate safeguards.",
+          ],
+        },
+        {
+          h: "5. Cookies and storage on your device",
+          p: [
+            "We use only what the service needs to work. If you sign in, our sign-in provider sets cookies that keep you signed in. Your browser also remembers the references of orders created on that device, so you can find them again on the Track page; this stays on your device. We do not use advertising or tracking cookies.",
+          ],
+        },
+        {
+          h: "6. How long we keep it",
+          p: [
+            "We keep order and transaction records for as long as accounting and legal obligations require. Data we no longer need is deleted or anonymised.",
+          ],
+        },
+        {
+          h: "7. Your choices and rights",
+          p: [
+            "You can ask us to show you the data we hold about you, to correct it, or to delete it. Some records must be kept for legal reasons even after a deletion request; we will tell you when that applies. To make a request, message our support team on Telegram with your order reference or account email.",
+          ],
+        },
+        {
+          h: "8. Children",
+          p: [
+            "LocaX is not intended for anyone under 18, and we do not knowingly collect their data.",
+          ],
+        },
+        {
+          h: "9. Changes to this policy",
+          p: [
+            "If we change how we handle data, we will update this page and the date at the top.",
+          ],
+        },
       ],
     },
     risk: {
       title: "Risk Disclosure",
+      intro: "Converting crypto is straightforward when you know the few things that matter. This page explains them in plain words, and what we do to help, so you can order with confidence.",
       sections: [
-        { h: "Market risk", p: ["Crypto asset prices and the USDT/IDR rate can change quickly. USDT may trade away from one US dollar."] },
-        { h: "Network risk", p: ["Blockchain transfers are generally irreversible. Sending on the wrong network or to the wrong address can mean permanent loss."] },
-        { h: "Quote risk", p: ["A quote is valid for a limited time. Late deposits may be re-quoted or reviewed."] },
-        { h: "Service risk", p: ["The service may be paused or limited, including when market data is unavailable. Delivery times are estimates."] },
-        { h: "Delivery risk", p: ["Cash delivery depends on couriers and local conditions. Delivery can be delayed or unavailable."] },
-        { h: "Regulatory risk", p: ["Rules for crypto assets in Indonesia can change and may affect this service."] },
-        { h: "Not advice", p: ["LocaX is a conversion service. USDT is not presented here as a way to pay for goods and services in Indonesia. Nothing here is financial, legal or tax advice."] },
+        {
+          h: "Prices move",
+          p: [
+            "The USDT/IDR rate changes during the day. USDT is designed to track the US dollar, but its price can move slightly away from one dollar.",
+            "How we help: you see the full price before you commit, and your quote is locked for the time shown on your order page. If a fresh market price is not available, we pause quotes instead of guessing.",
+          ],
+        },
+        {
+          h: "Blockchain transfers are final",
+          p: [
+            "Once sent, a USDT transfer cannot be reversed. Sending on a different network than the one you selected, or to a different address, can mean the funds cannot be recovered.",
+            "How we help: your order page shows the network, the exact amount and the deposit address, with a copy button. Check the network twice before sending, and contact us at once if something goes wrong.",
+          ],
+        },
+        {
+          h: "Quotes have a time limit",
+          p: [
+            "If your USDT arrives after your quote has expired, the original price no longer applies.",
+            "How we help: we never reprice silently. We offer you a new quote at the current rate, and if you do not accept it, we return your USDT.",
+          ],
+        },
+        {
+          h: "Times are estimates",
+          p: [
+            "How long an exchange takes depends on blockchain confirmations, our checks and your payout method. Busy networks, bank processing or courier availability can add time.",
+            "How we help: you can follow every step on your order page, and our support team can tell you where your order is.",
+          ],
+        },
+        {
+          h: "Payout details matter",
+          p: [
+            "A bank or e-wallet payment sent to the account details you gave may not be recoverable if they were wrong.",
+            "How we help: the order form asks for each detail separately, so take a moment to check them before you create the order. For cash delivery, count the cash when the courier hands it to you.",
+          ],
+        },
+        {
+          h: "Keep your accounts safe",
+          p: [
+            "Scammers may pretend to be a service like ours. Use only this website, and never share your wallet's seed phrase or private keys with anyone. We will never ask for them.",
+            "If you have a LocaX account, keep your email account secure, because sign-in codes are sent there.",
+          ],
+        },
+        {
+          h: "Service availability",
+          p: [
+            "Payout methods, delivery areas and limits can change, and the service may pause briefly, for example while market data is unavailable. Orders already created are handled as described in our Terms of Service.",
+          ],
+        },
+        {
+          h: "Not financial advice",
+          p: [
+            "LocaX is a conversion service. Nothing on this website is financial, legal or tax advice, and USDT is not offered here as a way to pay for goods or services in Indonesia.",
+          ],
+        },
       ],
     },
   },
