@@ -1,6 +1,6 @@
 # Admin finance: summary, profit and cash book
 
-Date: 2026-12-05. Status: draft for the user's approval.
+Date: 2026-12-05. Status: approved by the user on 2026-12-05.
 
 ## Intent
 
@@ -12,6 +12,8 @@ The client wants Admin to show what the business earned. That means:
 The user's rule is that **USDT value is recorded automatically at transaction time, with no manual entry**. Manual entry leaves room for mistakes.
 
 ## Goals
+
+- **Global bookkeeping** for the whole business across every payout method (cash, bank, e-wallet, ATM), not an ATM feature. ATM is one service among four and is currently switched off; nothing here depends on it.
 
 - Profit per completed order based on the market value of the USDT actually received, captured automatically.
 - Profit split into its parts:
@@ -56,7 +58,7 @@ profit    = margin + rate_diff = value − cost
 rate_risk = usdt × (complete_rate − deposit_rate)  // shown, NOT in profit; null if no complete_rate
 ```
 
-- For an ATM order, `payout_idr` already contains the remainder credited to the balance. So the remainder counts as a cost when the order completes, and a later withdrawal is not a cost: it only reduces the liability.
+- Balance only arises from ATM remainders (ATM is currently off), but the rule is general: for an ATM order, `payout_idr` already contains the remainder credited to the balance. So the remainder counts as a cost when the order completes, and a later withdrawal is not a cost: it only reduces the liability.
 - For display, the margin is also broken into its spread, service fee, network fee and promo totals (sums of the stored order columns).
 - Courier fee: excluded. Pricing says it is settled separately.
 - Only `COMPLETED` orders count. REFUNDED, REJECTED, EXPIRED and CANCELLED orders contribute nothing; their count is shown.
@@ -97,6 +99,7 @@ Rules:
   - rate risk (separate, labelled "not counted in profit");
   - outstanding customer balance (liability, current, not tied to the period).
 - **Breakdown:** spread, service fee, network fee, promo, rate difference.
+- **Per payout method:** a row per method (cash, bank, e-wallet, ATM) with orders, USDT, payout and profit, so the global total can be read by service. A method with no orders in the period shows zeros (a switched-off method still shows its history).
 - **Order table:** reference, completed time, USDT, quote rate, deposit rate, payout, profit, rate risk, plus an "estimate" badge. Paginated, newest first.
 - **Cash book:** an entry form (owner only) and a list for the period with a Void button.
 - **CSV export:** `/admin/finance/export?from=&to=` with orders and cash entries (two sections), owner only.
