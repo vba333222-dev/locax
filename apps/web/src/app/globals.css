@@ -265,7 +265,9 @@ html.lenis { scroll-behavior: auto; }
 .fee-total { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding-block: 1.5rem; border-bottom: 0; }
 .fee-total dd { text-align: left; }
 .fee-rule { height: 1px; background: var(--color-mist-50); transform-origin: left; }
-@media (prefers-reduced-motion: no-preference) {
+/* Only where the section is pinned (wide screens). On phones a sliding line pushed its figure past the screen edge,
+   and WebKit did not always recompute --t from an inherited --p, so lines stayed shifted: FeeBoard writes --t per line. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   /* never below 0.8: even before its turn a line stays readable (mist-300 keeps >= 4.5:1); the slide carries the motion */
   .fee-line { opacity: calc(0.8 + var(--t) * 0.2); transform: translateX(calc((1 - var(--t)) * 3rem)); }
   .fee-rule { transform: scaleX(var(--t)); }

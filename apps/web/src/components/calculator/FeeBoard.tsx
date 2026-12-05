@@ -18,7 +18,15 @@ export function FeeBoard() {
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.8", "end end"] });
   const write = (v: number) => {
-    if (!reduce) ref.current?.style.setProperty("--p", Math.min(1, v * 1.2).toFixed(3));
+    const el = ref.current;
+    if (reduce || !el) return;
+    const p = Math.min(1, v * 1.2);
+    el.style.setProperty("--p", p.toFixed(3));
+    // --t per line, set on the line itself: WebKit can keep a stale value derived from an inherited --p
+    el.querySelectorAll<HTMLElement>(".fee-sum > *").forEach((line) => {
+      const k = Number(line.style.getPropertyValue("--k")) || 0;
+      line.style.setProperty("--t", Math.max(0, Math.min(1, p * 7 - k)).toFixed(3));
+    });
   };
   useMotionValueEvent(scrollYProgress, "change", write);
   // first paint matches the current scroll position, not --p = 1
