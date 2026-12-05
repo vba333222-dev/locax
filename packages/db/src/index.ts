@@ -9,3 +9,4 @@ export * from "./admin";
 export { otpauthUri, newTotpSecret, verifyTotp, hotp, totpStep } from "./totp";
 export { isValidTronAddress, isValidEvmAddress, validateDepositAddress } from "./address";
 export * from "./balance";
+export * from "./withdrawals";
