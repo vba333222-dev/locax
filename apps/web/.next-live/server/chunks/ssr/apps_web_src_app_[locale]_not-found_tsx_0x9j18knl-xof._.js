@@ -1,3 +1,0 @@
-module.exports=[43344,a=>{"use strict";var b=a.i(7997),c=a.i(52188);a.s(["default",0,function(){return(0,b.jsxs)(c.g,{code:"404",title:"Page not found",text:"The page you are looking for does not exist or has moved.",children:[(0,b.jsx)(c.m,{}),(0,b.jsx)("a",{href:"/en/guide",className:"draw-link inline-flex min-h-12 items-center px-2 font-medium text-ember-300",children:"New to USDT? Read the guide"})]})}])},86328,function(a){a.n(a.i(43344))}];
-
-//# sourceMappingURL=apps_web_src_app_%5Blocale%5D_not-found_tsx_0x9j18knl-xof._.js.map
