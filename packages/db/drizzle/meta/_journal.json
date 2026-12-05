@@ -50,6 +50,13 @@
       "when": 1796458191085,
       "tag": "0006_supreme_stellaris",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796484005857,
+      "tag": "0007_cuddly_carmella_unuscione",
+      "breakpoints": true
     }
   ]
 }

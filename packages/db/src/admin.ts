@@ -27,11 +27,11 @@ export async function verifyPassword(pw: string, stored: string): Promise<boolea
 // Used to burn the same time for unknown emails, so response time does not reveal which accounts exist.
 let dummyHash: Promise<string> | null = null;
 
-export type Action = "orders.read" | "orders.write" | "payout.read" | "settings.write" | "users.write" | "audit.read";
+export type Action = "orders.read" | "orders.write" | "payout.read" | "settings.write" | "users.write" | "audit.read" | "finance.read" | "finance.write";
 const PERMS: Record<AdminRole, readonly Action[]> = {
   viewer: ["orders.read", "audit.read"],
   operator: ["orders.read", "orders.write", "payout.read", "audit.read"],
-  owner: ["orders.read", "orders.write", "payout.read", "settings.write", "users.write", "audit.read"],
+  owner: ["orders.read", "orders.write", "payout.read", "settings.write", "users.write", "audit.read", "finance.read", "finance.write"],
 };
 export const can = (role: string, action: Action) => (PERMS[role as AdminRole] ?? []).includes(action);
 

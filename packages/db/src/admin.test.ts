@@ -141,6 +141,10 @@ describe("permissions", () => {
     expect(can("operator", "settings.write")).toBe(false);
     expect(can("owner", "settings.write")).toBe(true);
     expect(can("hacker", "orders.read")).toBe(false);
+    expect(can("owner", "finance.write")).toBe(true);
+    expect(can("owner", "finance.read")).toBe(true);
+    expect(can("operator", "finance.read")).toBe(false);
+    expect(can("viewer", "finance.read")).toBe(false);
   });
 });
 

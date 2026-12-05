@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, boolean, check, date, index, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /**
  * Money columns are `numeric` and are read/written as strings. Nothing here ever becomes a JS float.
@@ -162,6 +162,11 @@ export const orders = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
     completedAt: ts("completed_at"),
+    /** Market rate captured automatically when the deposit was recorded and when the order completed (finance). */
+    depositRateIdr: numeric("deposit_rate_idr", { precision: 20, scale: 4 }),
+    depositRateAt: ts("deposit_rate_at"),
+    completeRateIdr: numeric("complete_rate_idr", { precision: 20, scale: 4 }),
+    completeRateAt: ts("complete_rate_at"),
   },
   (t) => [
     index("orders_status_idx").on(t.status),
@@ -285,4 +290,35 @@ export const auditLog = pgTable(
   (t) => [index("audit_created_idx").on(t.createdAt)],
 );
 
-export const schema = { settings, networks, locations, promos, promoCodes, customers, orders, withdrawals, balanceEntries, orderEvents, adminUsers, adminSessions, auditLog };
+export const CASH_CATEGORIES = {
+  out: ["operational", "courier", "bank_atm_fees", "salary", "marketing", "other"],
+  in: ["capital", "other_income"],
+} as const;
+export type CashDirection = keyof typeof CASH_CATEGORIES;
+const allCategories = [...CASH_CATEGORIES.out, ...CASH_CATEGORIES.in].map((c) => `'${c}'`).join(",");
+
+/** Append-only cash book. A mistake is voided by a reversing entry (reverses_id), never edited or deleted. */
+export const cashEntries = pgTable(
+  "cash_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    occurredOn: date("occurred_on").notNull(),
+    direction: text("direction").notNull(),
+    category: text("category").notNull(),
+    amountIdr: numeric("amount_idr", { precision: 24, scale: 0 }).notNull(),
+    note: text("note").notNull(),
+    reversesId: uuid("reverses_id").references((): AnyPgColumn => cashEntries.id),
+    createdBy: text("created_by").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("cash_entries_day_idx").on(t.occurredOn),
+    uniqueIndex("cash_entries_reverses_unique").on(t.reversesId),
+    check("cash_direction", sql`${t.direction} in ('in','out')`),
+    check("cash_category", sql.raw(`category in (${allCategories})`)),
+    check("cash_amount_pos", sql`${t.amountIdr} > 0`),
+    check("cash_note_len", sql`char_length(${t.note}) between 1 and 200`),
+  ],
+);
+
+export const schema = { settings, networks, locations, promos, promoCodes, customers, orders, withdrawals, balanceEntries, orderEvents, adminUsers, adminSessions, auditLog, cashEntries };
