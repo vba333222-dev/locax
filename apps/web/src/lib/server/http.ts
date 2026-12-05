@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { OrderError, type OrderErrorCode } from "@locax/db";
+import { BalanceError, OrderError, type BalanceErrorCode, type OrderErrorCode } from "@locax/db";
 
 const NO_STORE = { "cache-control": "no-store" } as const;
 
@@ -44,7 +44,10 @@ const STATUS: Record<OrderErrorCode, number> = {
   ATM_TOO_SMALL: 400,
 };
 
+const BALANCE_STATUS: Record<BalanceErrorCode, number> = { INSUFFICIENT_BALANCE: 409, OPEN_WITHDRAWAL: 409, BELOW_MINIMUM: 400, INVALID_INPUT: 400, NOT_FOUND: 404 };
+
 export function errorResponse(e: unknown) {
+  if (e instanceof BalanceError) return json({ error: e.code, message: e.message }, BALANCE_STATUS[e.code]);
   if (e instanceof OrderError) return json({ error: e.code, message: e.message, ...(e.detail ? { detail: e.detail } : {}) }, STATUS[e.code]);
   if (e instanceof BodyError) return json({ error: "INVALID_INPUT", message: e.message === "too_large" ? "Request too large." : "Invalid JSON." }, e.message === "too_large" ? 413 : 400);
   // Never leak internals (SQL, stack traces, hostnames) to the browser.
