@@ -1,7 +1,6 @@
 "use client";
 
 import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
-import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { LoaderCircle, Mail } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -11,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { fmt } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { clerkCode } from "./clerk-error";
 import { safeRedirect } from "./ledger";
 
 type T = Dictionary["signIn"];
@@ -18,11 +18,13 @@ const RESEND_S = 30;
 
 /** Clerk error -> one of our plain messages. */
 function message(err: unknown, t: T): string {
-  const code = isClerkAPIResponseError(err) ? err.errors[0]?.code : undefined;
+  const code = clerkCode(err);
   if (code === "form_code_incorrect" || code === "form_param_format_invalid") return t.errors.code;
   if (code === "verification_expired") return t.errors.expired;
-  if (code === "too_many_requests" || (isClerkAPIResponseError(err) && err.status === 429)) return t.errors.tooMany;
+  if (code === "too_many_requests" || (err as { status?: number } | null)?.status === 429) return t.errors.tooMany;
   if (code === "form_identifier_invalid" || code === "form_param_format_invalid_email_address") return t.errors.email;
+  // unexpected: keep the code in the console so support can tell what Clerk said (never the email or the code typed)
+  console.warn("sign-in:", code ?? "unknown error");
   return t.errors.generic;
 }
 
@@ -77,16 +79,18 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
     setBusy(true);
     setError(null);
     const { error: err } = await signIn.emailCode.verifyCode({ code: value });
-    if (err && isClerkAPIResponseError(err) && err.errors[0]?.code === "sign_up_if_missing_transfer") {
+    if (clerkCode(err) === "sign_up_if_missing_transfer") {
       // a new email: the verified address moves to a sign-up, which completes without further fields
       const up = await signUp.create({ transfer: true });
       if (!up.error && signUp.status === "complete") return void (await finalize(signUp));
       setBusy(false);
-      return setError(message(up.error, t));
+      if (!up.error) console.warn("sign-up:", signUp.status, signUp.missingFields);
+      return setError(message(up.error ?? { code: `sign_up_${signUp.status}` }, t));
     }
     if (!err && signIn.status === "complete") return void (await finalize(signIn));
     setBusy(false);
-    setError(message(err, t));
+    if (!err) console.warn("sign-in status:", signIn.status);
+    setError(message(err ?? { code: `sign_in_${signIn.status}` }, t));
   }
 
   return (

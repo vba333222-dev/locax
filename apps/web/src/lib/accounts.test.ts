@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountsConfigured, clerkOrigin } from "./accounts";
+import { accountsConfigured, clerkCsp, clerkOrigin } from "./accounts";
 
 const full = { DATABASE_URL: "postgres://x", RATE_MODE: "live", NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_Zm9vLmNsZXJrLmFjY291bnRzLmRldiQ", CLERK_SECRET_KEY: "sk_test_x" };
 
@@ -16,4 +16,15 @@ describe("accounts switch", () => {
     expect(clerkOrigin(undefined)).toBeNull();
     expect(clerkOrigin("pk_test_!!!")).toBeNull();
   });
+});
+
+describe("CSP sources for Clerk", () => {
+  it("allow the frontend API, bot protection and Clerk's fraud protection hosts (on any port for connections)", () => {
+    const c = clerkCsp("https://foo.clerk.accounts.dev");
+    expect(c.script).toEqual(["https://foo.clerk.accounts.dev", "https://challenges.cloudflare.com", "https://*.protect.clerk.com"]);
+    expect(c.connect).toEqual(["https://foo.clerk.accounts.dev", "https://*.protect.clerk.com:*"]);
+    expect(c.img).toEqual(["https://foo.clerk.accounts.dev", "https://img.clerk.com"]);
+    expect(c.frame).toEqual(["https://challenges.cloudflare.com", "https://*.protect.clerk.com"]);
+  });
+  it("adds nothing without Clerk", () => expect(clerkCsp(null)).toEqual({ script: [], connect: [], img: [], frame: [] }));
 });

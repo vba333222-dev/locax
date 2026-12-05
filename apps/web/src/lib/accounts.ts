@@ -12,3 +12,13 @@ export function clerkOrigin(publishableKey: string | undefined): string | null {
   const host = Buffer.from(m[1]!, "base64").toString("utf8").replace(/\$$/, "");
   return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host) ? `https://${host}` : null;
 }
+
+const PROTECT = "https://*.protect.clerk.com";
+const TURNSTILE = "https://challenges.cloudflare.com";
+
+/** CSP sources Clerk needs (docs: "Configure Clerk Content-Security-Policy headers"); nothing when accounts are off. */
+export function clerkCsp(origin: string | null): { script: string[]; connect: string[]; img: string[]; frame: string[] } {
+  if (!origin) return { script: [], connect: [], img: [], frame: [] };
+  // fraud protection runs on ports other than 443, hence ":*" for connections
+  return { script: [origin, TURNSTILE, PROTECT], connect: [origin, `${PROTECT}:*`], img: [origin, "https://img.clerk.com"], frame: [TURNSTILE, PROTECT] };
+}
