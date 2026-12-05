@@ -1,3 +1,4 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import { OrderingStatusProvider } from "@/components/layout/OrderingStatus";
 import { getRateMode } from "@/lib/rate-server";
 import type { Metadata, Viewport } from "next";
@@ -48,14 +49,21 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
         >
           {dict.nav.skip}
         </a>
-        <OrderingStatusProvider live={getRateMode() === "live"}>
-          <MotionRoot>
-            <Navbar locale={locale} dict={dict.nav} />
-            <main id="main" className="grow">{children}</main>
-            <Footer locale={locale} dict={dict} live={getRateMode() === "live"} />
-          </MotionRoot>
-        </OrderingStatusProvider>
+        <Accounts>
+          <OrderingStatusProvider live={getRateMode() === "live"}>
+            <MotionRoot>
+              <Navbar locale={locale} dict={dict.nav} />
+              <main id="main" className="grow">{children}</main>
+              <Footer locale={locale} dict={dict} live={getRateMode() === "live"} />
+            </MotionRoot>
+          </OrderingStatusProvider>
+        </Accounts>
       </body>
     </html>
   );
+}
+
+/** Clerk only when customer accounts are configured (decided at build time). */
+function Accounts({ children }: { children: React.ReactNode }) {
+  return process.env.NEXT_PUBLIC_ACCOUNTS === "1" ? <ClerkProvider>{children}</ClerkProvider> : children;
 }

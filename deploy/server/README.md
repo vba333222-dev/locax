@@ -55,3 +55,37 @@ ssh locax 'ALIASES="www.loca.exchange 147.79.18.155.sslip.io" bash /opt/locax/ap
 Rerun the last line when your IP changes (the `/admin` allowlist).
 
 Real-money ordering stays off (`ORDERS_ENABLED=false`, and the switch in Admin) until `docs/GO_LIVE_CHECKLIST.md` is complete.
+
+## Customer accounts (Clerk + Resend)
+
+Accounts stay **off** until all of the keys below are in `/etc/locax/web.env`. While they are off, the site runs as before: no sign-in, and ATM pays the full amount without a split. They are read **at build time**, so deploy again after adding them.
+
+```
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
+CLERK_SECRET_KEY=sk_live_...
+CLERK_WEBHOOK_SIGNING_SECRET=whsec_...
+RESEND_API_KEY=re_...
+EMAIL_FROM=LocaX <login@loca.exchange>
+```
+
+### Clerk Dashboard (production instance)
+
+1. **Domains:** add `loca.exchange` and create the DNS records Clerk lists, including the CNAME for `clerk.loca.exchange`. The site's CSP allows exactly that origin.
+2. **User & authentication:**
+   - email address on, used for sign-in;
+   - verification by **email code**;
+   - password off;
+   - social connections off.
+3. **Emails:** open the **Verification code** templates (sign-in and sign-up) and switch **Delivered by Clerk** off. LocaX then sends them through Resend.
+4. **Webhooks:**
+   - endpoint `https://loca.exchange/api/webhooks/clerk`, event `email.created`;
+   - copy the signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`.
+
+### Resend
+
+1. Add the domain `loca.exchange` and create the DNS records it lists (SPF, DKIM). Wait for "Verified".
+2. Create an API key with send access only, and put it in `RESEND_API_KEY`.
+
+### Check
+
+`curl -s https://loca.exchange/api/config | grep -o '"accounts":[a-z]*'` prints `"accounts":true` after the deploy.

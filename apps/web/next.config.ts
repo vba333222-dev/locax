@@ -1,10 +1,18 @@
 import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
+import { accountsConfigured, clerkOrigin } from "./src/lib/accounts";
 
 // Dev-only allowance so impeccable live mode can load.
 const __impeccableLiveDev = process.env.NODE_ENV === "development" ? " http://localhost:8400" : "";
 
+// Customer accounts (Clerk) are baked in at build time like RATE_MODE; off, the CSP stays first-party only.
+const accounts = accountsConfigured(process.env);
+const clerk = accounts ? clerkOrigin(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) : null;
+const clerkSrc = clerk ? ` ${clerk}` : "";
+const turnstile = clerk ? " https://challenges.cloudflare.com" : "";
+
 const config: NextConfig = {
+  env: { NEXT_PUBLIC_ACCOUNTS: accounts ? "1" : "" },
   // Lets the live-rate build (RATE_MODE=live) live next to the demo build for the full-stack e2e run.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
@@ -18,11 +26,12 @@ const config: NextConfig = {
     // to render dynamically). Everything else is locked down: no eval, no third-party origins, no framing, no plugins.
     const csp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${__impeccableLiveDev}`,
+      `script-src 'self' 'unsafe-inline'${clerkSrc}${turnstile}${__impeccableLiveDev}`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data:",
+      `img-src 'self' data:${clerkSrc}`,
       "font-src 'self'",
-      `connect-src 'self'${__impeccableLiveDev}`,
+      `connect-src 'self'${clerkSrc}${__impeccableLiveDev}`,
+      ...(clerk ? [`frame-src${turnstile}`, "worker-src 'self' blob:"] : []),
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
