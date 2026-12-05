@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { MARK } from "@/components/brand/Logo";
 import { getDictionary } from "@/i18n";
 import { resolveLocale, type LocaleParams } from "@/lib/page";
 
@@ -26,17 +27,16 @@ export default async function OgImage({ params }: LocaleParams) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          {/* the mark: X marks the spot */}
-          <svg width="72" height="72" viewBox="0 0 48 48">
-            <rect width="48" height="48" rx="13" fill="#0C1117" />
-            <path d="M13 13 35 35" stroke="#F4F1EA" strokeWidth="5" strokeLinecap="round" fill="none" />
-            <path d="M13 35C18 34 21 28 24 24S30 14 35 13" stroke="#0C1117" strokeWidth="10" strokeLinecap="round" fill="none" />
-            <path d="M13 35C18 34 21 28 24 24S30 14 35 13" stroke="#FF8A3D" strokeWidth="5" strokeLinecap="round" fill="none" />
-            <circle cx="24" cy="24" r="5.6" fill="#0C1117" />
-            <circle cx="24" cy="24" r="3.8" fill="#FFC58A" />
+          {/* the mark: two interlocking L shapes, ember over paper (solid fills: the OG renderer keeps it simple) */}
+          <svg width="72" height="72" viewBox="0 0 100 100">
+            <rect width="100" height="100" rx="24" fill="#0C1117" />
+            <g transform="translate(13,11) scale(.78)">
+              <path d={MARK.ember} fill="#FF8A3D" />
+              <path d={MARK.paper} fill="#F4F1EA" />
+            </g>
           </svg>
           <div style={{ display: "flex", fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>
-            LocaX
+            Loca<span style={{ color: "#FF8A3D" }}>X</span>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>

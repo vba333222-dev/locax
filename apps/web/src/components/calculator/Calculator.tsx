@@ -1,12 +1,10 @@
 "use client";
 
-import * as m from "motion/react-m";
 import clsx from "clsx";
 import { ArrowUpLeft, ArrowUpRight, ShieldCheck, Ticket, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { flow } from "@/components/motion/flow";
-import { spring } from "@/components/motion/tokens";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { FeeBar } from "./FeeBar";
@@ -132,8 +130,8 @@ function PromoBox() {
   );
 }
 
-/** One option of a radio row. The selected fill slides between options (shared layoutId per group). */
-function Choice({ group, active, onSelect, className, children }: { group: string; active: boolean; onSelect: () => void; className?: string; children: ReactNode }) {
+/** One option of a radio row. The selected fill settles in place (.choice-fill): no fill travelling across the grid. */
+function Choice({ active, onSelect, className, children }: { active: boolean; onSelect: () => void; className?: string; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -148,7 +146,7 @@ function Choice({ group, active, onSelect, className, children }: { group: strin
         className,
       )}
     >
-      {active && <m.span layoutId={group} transition={spring} aria-hidden className="absolute inset-0 -z-10 rounded-2xl bg-mist-50" />}
+      <span aria-hidden className="choice-fill absolute inset-0 -z-10 rounded-2xl bg-mist-50" />
       {children}
     </button>
   );
@@ -269,7 +267,7 @@ export function Calculator() {
             <p id="method-label" className="mb-2 text-sm font-medium text-mist-200">{c.payout}</p>
             <div role="radiogroup" aria-labelledby="method-label" className="grid grid-cols-2 gap-1.5">
               {payoutMethodIds.map((id) => (
-                <Choice key={id} group="method-fill" active={id === s.method} onSelect={() => s.setMethod(id)} className="method-chip min-h-12 flex-auto px-3 text-center text-sm font-semibold leading-tight">
+                <Choice key={id} active={id === s.method} onSelect={() => s.setMethod(id)} className="method-chip min-h-12 flex-auto px-3 text-center text-sm font-semibold leading-tight">
                   {c.methods[id]}
                 </Choice>
               ))}
@@ -285,7 +283,7 @@ export function Calculator() {
                 const active = l.slug === s.location?.slug;
                 const Arrow = exitArrow[l.slug] ?? ArrowUpRight;
                 return (
-                  <Choice key={l.slug} group="area-fill" active={active} onSelect={() => s.setArea(l.slug)} className="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-left">
+                  <Choice key={l.slug} active={active} onSelect={() => s.setArea(l.slug)} className="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-left">
                     <Arrow aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
                     <span className="min-w-0">
                       <span className="place block font-dusk-display text-lg font-semibold leading-tight">{s.areaName(l.slug, l.name)}</span>

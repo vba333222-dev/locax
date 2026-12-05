@@ -1,42 +1,60 @@
 import clsx from "clsx";
+import { useId } from "react";
 
 /**
- * The LocaX mark: X marks the spot. A straight stroke (the transfer) crossed by a curved one (the route the cash
- * travels), meeting at an ember point (where it arrives). Same drawing as /public/brand and the favicon.
- * On hover (.logo-link in globals.css) the transfer draws, then the route, then the point lands.
+ * The LocaX mark: two interlocking L shapes, ember over paper, the hand-over of an exchange. Drawn from /assets (the brand
+ * files); the same paths make /public/brand, the favicon and the OG image. On hover (.logo-link) the two pieces close in.
  */
 export const MARK = {
-  straight: "M13 13 35 35",
-  route: "M13 35C18 34 21 28 24 24S30 14 35 13",
+  ember: "M30.00,13.40 L38.40,5.00 L87.20,5.00 Q90.00,5.00 90.00,7.80 L90.00,72.20 Q90.00,75.00 87.20,75.00 L72.80,75.00 Q70.00,75.00 70.00,72.20 L70.00,56.00 Q70.00,55.00 69.00,55.00 L51.00,55.00 Q50.00,55.00 50.00,54.00 L50.00,26.00 Q50.00,25.00 49.00,25.00 L32.80,25.00 Q30.00,25.00 30.00,22.20 Z",
+  paper: "M10.00,27.80 Q10.00,25.00 12.80,25.00 L27.20,25.00 Q30.00,25.00 30.00,27.80 L30.00,74.00 Q30.00,75.00 31.00,75.00 L67.20,75.00 Q70.00,75.00 70.00,77.80 L70.00,86.60 L61.60,95.00 L12.80,95.00 Q10.00,95.00 10.00,92.20 Z",
 } as const;
+const LOCA = ["M127.184 76.0V25.384H136.976V76.0ZM134.384 76.0V67.288H160.16V76.0Z", "M181.83200000000002 76.72Q176.57600000000002 76.72 172.36400000000003 74.30799999999999Q168.15200000000002 71.896 165.668 67.756Q163.18400000000003 63.616 163.18400000000003 58.504000000000005Q163.18400000000003 53.392 165.632 49.324Q168.08 45.256 172.32800000000003 42.844Q176.57600000000002 40.432 181.76000000000002 40.432Q187.08800000000002 40.432 191.3 42.844Q195.512 45.256 197.96 49.324Q200.40800000000002 53.392 200.40800000000002 58.504000000000005Q200.40800000000002 63.616 197.96 67.756Q195.512 71.896 191.3 74.30799999999999Q187.08800000000002 76.72 181.83200000000002 76.72ZM181.76000000000002 67.936Q184.424 67.936 186.476 66.748Q188.52800000000002 65.56 189.644 63.436Q190.76000000000002 61.312 190.76000000000002 58.576Q190.76000000000002 55.84 189.608 53.752Q188.45600000000002 51.664 186.44 50.476Q184.424 49.288 181.76000000000002 49.288Q179.168 49.288 177.15200000000002 50.476Q175.13600000000002 51.664 173.98400000000004 53.752Q172.83200000000002 55.84 172.83200000000002 58.576Q172.83200000000002 61.312 173.98400000000004 63.436Q175.13600000000002 65.56 177.15200000000002 66.748Q179.168 67.936 181.76000000000002 67.936Z", "M222.152 76.72Q216.824 76.72 212.57600000000002 74.344Q208.328 71.968 205.88 67.864Q203.43200000000002 63.760000000000005 203.43200000000002 58.647999999999996Q203.43200000000002 53.464 205.88 49.36Q208.328 45.256 212.61200000000002 42.844Q216.89600000000002 40.432 222.152 40.432Q226.256 40.432 229.712 41.944Q233.168 43.456 235.688 46.264L229.64 52.384Q228.272 50.872 226.36399999999998 50.08Q224.456 49.288 222.152 49.288Q219.56 49.288 217.50799999999998 50.476Q215.456 51.664 214.268 53.716Q213.08 55.768 213.08 58.576Q213.08 61.312 214.268 63.436Q215.456 65.56 217.50799999999998 66.748Q219.56 67.936 222.152 67.936Q224.528 67.936 226.43599999999998 67.108Q228.344 66.28 229.712 64.696L235.832 70.816Q233.168 73.696 229.712 75.208Q226.256 76.72 222.152 76.72Z", "M254.984 76.72Q250.232 76.72 246.416 74.344Q242.60000000000002 71.968 240.44 67.864Q238.28 63.760000000000005 238.28 58.647999999999996Q238.28 53.464 240.44 49.36Q242.60000000000002 45.256 246.416 42.88Q250.232 40.504000000000005 254.984 40.504000000000005Q258.728 40.504000000000005 261.68 42.016000000000005Q264.632 43.528000000000006 266.396 46.228Q268.16 48.928 268.30400000000003 52.312V64.84Q268.16 68.296 266.396 70.96000000000001Q264.632 73.624 261.68 75.172Q258.728 76.72 254.984 76.72ZM256.712 68.008Q260.672 68.008 263.12 65.38Q265.568 62.752 265.568 58.576Q265.568 55.84 264.452 53.716Q263.336 51.592 261.356 50.403999999999996Q259.37600000000003 49.216 256.712 49.216Q254.12 49.216 252.14 50.403999999999996Q250.16 51.592 249.04399999999998 53.716Q247.928 55.84 247.928 58.576Q247.928 61.384 249.04399999999998 63.508Q250.16 65.632 252.14 66.82Q254.12 68.008 256.712 68.008ZM265.064 76.0V66.64L266.576 58.144000000000005L265.064 49.792V41.224000000000004H274.424V76.0Z"];
+const X = "M315.896 76.0 301.352 53.464H299.912L280.18399999999997 25.384H291.776L306.248 46.624H307.688L327.344 76.0ZM279.32 76.0 298.256 48.928 305.456 53.752 290.408 76.0ZM308.192 51.952 300.992 47.128 315.392 25.384H326.48Z";
 
-export function Mark({ className, framed }: { className?: string; framed?: boolean }) {
-  const halo = framed ? "var(--color-night-900)" : "var(--color-night-950)";
+function Pieces({ id, surface }: { id: string; surface: "light" | "dark" }) {
+  const [p0, p1] = surface === "dark" ? ["#FFFFFF", "#F4F1EA"] : ["#1F2935", "#07090C"];
   return (
-    <svg viewBox="0 0 48 48" aria-hidden className={clsx("logo-mark", className)}>
-      {framed && <rect width="48" height="48" rx="13" fill="var(--color-night-900)" />}
-      <path className="logo-straight" d={MARK.straight} stroke="var(--color-mist-50)" strokeWidth="5" strokeLinecap="round" fill="none" pathLength={1} />
-      {/* a night halo lifts the route over the straight stroke where they cross */}
-      <path d={MARK.route} stroke={halo} strokeWidth="10" strokeLinecap="round" fill="none" />
-      <path className="logo-route" d={MARK.route} stroke="var(--color-ember-500)" strokeWidth="5" strokeLinecap="round" fill="none" pathLength={1} />
-      <circle className="logo-point" cx="24" cy="24" r="5.6" fill={halo} />
-      <circle className="logo-point" cx="24" cy="24" r="3.8" fill="var(--color-ember-300)" />
+    <>
+      <defs>
+        <linearGradient id={`${id}e`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset="1" stopColor="#FF6B1A" /></linearGradient>
+        <linearGradient id={`${id}p`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={p0} /><stop offset="1" stopColor={p1} /></linearGradient>
+      </defs>
+      <path className="logo-ember" d={MARK.ember} fill={`url(#${id}e)`} />
+      <path className="logo-paper" d={MARK.paper} fill={`url(#${id}p)`} />
+    </>
+  );
+}
+
+export function Mark({ className, framed, surface = "dark" }: { className?: string; framed?: boolean; surface?: "light" | "dark" }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden className={clsx("logo-mark", className)}>
+      {framed && <rect width="100" height="100" rx="24" fill="var(--color-night-950)" />}
+      <g transform={framed ? "translate(13,11) scale(.78)" : undefined}>
+        <Pieces id={id} surface={framed ? "dark" : surface} />
+      </g>
     </svg>
   );
 }
 
-/** Mark plus the wordmark. The name is never machine-translated. */
+/** Mark plus the wordmark ("Loca" in the text colour, the X in ember). The name is never machine-translated. */
 export function Logo({ surface = "dark", variant = "full", className }: { surface?: "light" | "dark"; variant?: "full" | "icon"; className?: string }) {
+  const id = useId().replace(/:/g, "");
   if (variant === "icon")
     return (
       <span role="img" aria-label="LocaX" translate="no" className={className}>
-        <Mark framed className="size-10" />
+        <Mark framed className="size-full" />
       </span>
     );
+  const ink = surface === "dark" ? "#F4F1EA" : "#07090C";
   return (
-    <span translate="no" className={clsx("logo inline-flex items-center gap-2", className)}>
-      <Mark className="size-9 shrink-0" />
-      <span className={clsx("font-dusk-display text-[1.375rem] font-semibold tracking-[-0.035em]", surface === "dark" ? "text-mist-50" : "text-night-950")}>LocaX</span>
-    </span>
+    <svg viewBox="0 0 334 100" role="img" aria-label="LocaX" className={clsx("logo-mark h-9 w-auto", className)}>
+      <Pieces id={id} surface={surface} />
+      {LOCA.map((d) => (
+        <path key={d.slice(0, 12)} d={d} fill={ink} />
+      ))}
+      <path d={X} fill="#FF8A3D" />
+    </svg>
   );
 }
