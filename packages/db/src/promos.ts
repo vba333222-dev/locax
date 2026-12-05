@@ -5,7 +5,7 @@ import type { Db } from "./client";
 import { auditLog, orders, promoCodes, promos, type ORDER_STATUSES } from "./schema";
 
 type Status = (typeof ORDER_STATUSES)[number];
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /** Orders in these states did not go ahead: their promo use (quota, single-use code, per contact) is given back. */
 export const PROMO_RELEASED: Status[] = ["EXPIRED", "CANCELLED", "REJECTED", "REFUNDED"];

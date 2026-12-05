@@ -5,6 +5,7 @@ import { createDb } from "./client";
 import { createOrder, orderHistory, OrderError, recordDeposit, transitionOrder } from "./orders";
 import { networks } from "./schema";
 import { setSetting } from "./settings";
+import { adjustBalance, ensureCustomer, getBalance } from "./balance";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -31,6 +32,19 @@ describe.skipIf(!url)("real Postgres: true concurrency", () => {
       const dep = await Promise.allSettled([recordDeposit(db, a.reference, { txHash: hash, amountUsdt: "100", actor: "x" }), recordDeposit(db, b.reference, { txHash: hash, amountUsdt: "100", actor: "y" })]);
       // Without a unique index this would be a race; the check-then-write must be serialized or constrained.
       expect(dep.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    } finally {
+      await close();
+    }
+  });
+
+  it("parallel debits of the whole balance on separate connections: exactly one wins", async () => {
+    const { db, close } = createDb(url!);
+    try {
+      const c = await ensureCustomer(db, `it_${randomBytes(6).toString("hex")}`, "it@example.com");
+      await adjustBalance(db, c.id, "5000", "seed", "it");
+      const r = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => adjustBalance(db, c.id, "-5000", `take ${i}`, "it")));
+      expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      expect(await getBalance(db, c.id)).toBe("0");
     } finally {
       await close();
     }
