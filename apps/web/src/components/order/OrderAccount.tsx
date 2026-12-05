@@ -8,9 +8,10 @@ import { useAccount } from "@/components/account/useAccount";
 import { ButtonLink } from "@/components/ui/Button";
 import { fmt, formatIdr } from "@/i18n";
 import { localeHref, type Locale } from "@/i18n/config";
+import { accountChoice, type AccountChoice } from "./account-choice";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
-export type AccountChoice = { signedIn: boolean; balanceIdr: string; use: boolean };
+export type { AccountChoice } from "./account-choice";
 
 /**
  * The order form's account part (only when accounts are on): ATM asks to sign in first, keeping the quote in the return link;
@@ -20,11 +21,11 @@ export function OrderAccount({ locale, f, atm, onChange }: { locale: Locale; f: 
   const { isLoaded, isSignedIn } = useAuth();
   const { state } = useAccount(!!isSignedIn);
   const [use, setUse] = useState(true);
-  const balanceIdr = state.status === "ready" ? state.data.balanceIdr : "0";
-  const signedIn = !!isSignedIn && state.status === "ready";
+  const choice = accountChoice(!!isSignedIn, state, use);
+  const { signedIn, balanceIdr } = choice;
   const has = signedIn && balanceIdr !== "0";
 
-  useEffect(() => onChange({ signedIn, balanceIdr, use: has && use }), [signedIn, balanceIdr, has, use, onChange]);
+  useEffect(() => onChange({ signedIn, balanceIdr, use: choice.use }), [signedIn, balanceIdr, choice.use, onChange]);
 
   if (!isLoaded) return null;
   if (atm && !isSignedIn) {

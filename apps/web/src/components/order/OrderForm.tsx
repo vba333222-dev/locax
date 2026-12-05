@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { LogoChoice } from "./LogoChoice";
-import type { AccountChoice } from "./OrderAccount";
+import type { AccountChoice } from "./account-choice";
 import dynamic from "next/dynamic";
 
 // customer accounts are decided at build time; without them Clerk is never loaded

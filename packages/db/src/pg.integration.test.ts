@@ -6,6 +6,7 @@ import { createOrder, orderHistory, OrderError, recordDeposit, transitionOrder }
 import { networks } from "./schema";
 import { setSetting } from "./settings";
 import { adjustBalance, ensureCustomer, getBalance } from "./balance";
+import { requestWithdrawal } from "./withdrawals";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -45,6 +46,30 @@ describe.skipIf(!url)("real Postgres: true concurrency", () => {
       const r = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => adjustBalance(db, c.id, "-5000", `take ${i}`, "it")));
       expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
       expect(await getBalance(db, c.id)).toBe("0");
+    } finally {
+      await close();
+    }
+  });
+
+  it("parallel orders using the balance and parallel withdrawals on separate connections: the balance is spent once", async () => {
+    const { db, close } = createDb(url!);
+    try {
+      await db.update(networks).set({ enabled: true, depositAddress: "TIntegrationTestAddress0000000000000" }).where(eq(networks.id, "trc20"));
+      await setSetting(db, "orders_enabled", true, "it");
+      const key = randomBytes(32);
+      const deps = { getRate: async () => ({ status: "ok" as const, rate: "16500", source: "indodax", transport: "ws", basis: "bid", ageMs: 10, staleMs: 30000 }), ordersHardEnabled: true, accountsEnabled: true, encryptionKey: key };
+      const c = await ensureCustomer(db, `it_${randomBytes(6).toString("hex")}`, "it@example.com");
+      await adjustBalance(db, c.id, "12050", "seed", "it");
+      const input = { usdt: "100", networkId: "trc20", payoutMethod: "bank" as const, customerName: "Int Test", customerContact: "it@example.com", customerId: c.id, useBalance: true };
+      const os = await Promise.all(Array.from({ length: 20 }, () => createOrder(db, deps, input)));
+      expect(os.reduce((n, o) => n + Number(o.balanceUsedIdr), 0)).toBe(12050);
+      expect(await getBalance(db, c.id)).toBe("0");
+
+      const d = await ensureCustomer(db, `it_${randomBytes(6).toString("hex")}`, "it2@example.com");
+      await adjustBalance(db, d.id, "50000", "seed", "it");
+      const ws = await Promise.allSettled(Array.from({ length: 6 }, () => requestWithdrawal(db, d.id, { amountIdr: "50000", method: "ewallet", details: { provider: "GoPay", phoneNumber: "08123456789", accountHolder: "It" } }, key)));
+      expect(ws.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      expect(await getBalance(db, d.id)).toBe("0");
     } finally {
       await close();
     }
