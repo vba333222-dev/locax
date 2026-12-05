@@ -427,44 +427,31 @@ export const en = {
           ],
         },
         {
-          h: "4. Who we share it with",
-          p: [
-            "We share data only when it is needed to run the service:",
-            "- couriers, who receive your name, address and phone number to deliver cash;",
-            "- banks and e-wallet providers, to send your payout;",
-            "- Clerk, which provides account sign-in, and Resend, which sends sign-in code emails;",
-            "- Google or Apple, only if you choose to sign in with them;",
-            "- our hosting provider, which stores the service's data;",
-            "- authorities, where the law requires us to.",
-            "Some of these providers may process data outside Indonesia. We choose providers that protect data with appropriate safeguards.",
-          ],
-        },
-        {
-          h: "5. Cookies and storage on your device",
+          h: "4. Cookies and storage on your device",
           p: [
             "We use only what the service needs to work. If you sign in, our sign-in provider sets cookies that keep you signed in. Your browser also remembers the references of orders created on that device, so you can find them again on the Track page; this stays on your device. We do not use advertising or tracking cookies.",
           ],
         },
         {
-          h: "6. How long we keep it",
+          h: "5. How long we keep it",
           p: [
             "We keep order and transaction records for as long as accounting and legal obligations require. Data we no longer need is deleted or anonymised.",
           ],
         },
         {
-          h: "7. Your choices and rights",
+          h: "6. Your choices and rights",
           p: [
             "You can ask us to show you the data we hold about you, to correct it, or to delete it. Some records must be kept for legal reasons even after a deletion request; we will tell you when that applies. To make a request, message our support team on Telegram with your order reference or account email.",
           ],
         },
         {
-          h: "8. Children",
+          h: "7. Children",
           p: [
             "LocaX is not intended for anyone under 18, and we do not knowingly collect their data.",
           ],
         },
         {
-          h: "9. Changes to this policy",
+          h: "8. Changes to this policy",
           p: [
             "If we change how we handle data, we will update this page and the date at the top.",
           ],
