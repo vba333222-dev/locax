@@ -33,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/withdrawals", label: "Withdrawals", icon: "withdrawals", badge: wdWaiting },
         { href: "/admin/customers", label: "Customers", icon: "customers" },
         { href: "/admin/promos", label: "Promos", icon: "promos" },
+        ...(can(a.user.role, "finance.read") ? [{ href: "/admin/finance", label: "Finance", icon: "finance" } as NavItem] : []),
         ...(can(a.user.role, "settings.write")
           ? ([
               { href: "/admin/settings", label: "Settings", icon: "settings" },

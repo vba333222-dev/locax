@@ -4,7 +4,7 @@ import {
   addPromoCodes, createPromo, PromoError, setPromoActive,
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle,
-  audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
+  addCashEntry, FinanceError, voidCashEntry, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES,
 } from "@locax/db";
 import { eq } from "drizzle-orm";
@@ -358,4 +358,39 @@ export async function saveBalanceSettingsAction(f: FormData): Promise<void> {
     throw e;
   }
   redirect(flash("/admin/settings", "msg", "ATM and withdrawal settings saved."));
+}
+
+const FIN = "/admin/finance";
+const finBack = (f: FormData) => {
+  const b = str(f, "back");
+  return b.startsWith(`${FIN}?`) || b === FIN ? b : FIN;
+};
+
+export async function addCashEntryAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("finance.write");
+  const back = finBack(f);
+  const amount = parseIdrInput(str(f, "amount"));
+  const direction = str(f, "direction");
+  if (!amount || (direction !== "in" && direction !== "out")) redirect(flash(back, "err", "Enter whole rupiah, e.g. 250000 or 250.000."));
+  try {
+    await addCashEntry(db, { occurredOn: str(f, "occurredOn"), direction, category: str(f, "category"), amountIdr: amount, note: str(f, "note") }, user.email);
+  } catch (e) {
+    if (e instanceof FinanceError) redirect(flash(back, "err", e.message));
+    throw e;
+  }
+  revalidatePath(FIN);
+  redirect(flash(back, "msg", "Entry added to the cash book."));
+}
+
+export async function voidCashEntryAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("finance.write");
+  const back = finBack(f);
+  try {
+    await voidCashEntry(db, str(f, "id"), user.email);
+  } catch (e) {
+    if (e instanceof FinanceError) redirect(flash(back, "err", e.message));
+    throw e;
+  }
+  revalidatePath(FIN);
+  redirect(flash(back, "msg", "Entry voided by a correcting entry."));
 }

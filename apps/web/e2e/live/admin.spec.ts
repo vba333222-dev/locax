@@ -440,3 +440,53 @@ test("payout methods: owner switches ATM off, the calculator stops offering it a
     await page.close();
   }
 });
+
+test("finance: a completed order shows with its locked deposit rate; the owner keeps an append-only cash book and exports it; staff cannot see it", async () => {
+  const op = await ops.newPage();
+  const ord = await createOrder(op);
+  await op.goto(`/admin/orders/${ord.reference}`);
+  await op.getByLabel("Deposit transaction hash").fill("cd".repeat(32));
+  await op.getByLabel("USDT received").fill("1000");
+  await op.getByRole("button", { name: "Record deposit" }).click();
+  await expect(op.getByTestId("admin-order-status")).toHaveText("DEPOSIT_RECEIVED");
+  for (const [btn, status] of [["Mark Under review", "UNDER_REVIEW"], ["Mark Approved", "APPROVED"], ["Mark Paying out", "PAYING_OUT"], ["Mark Completed", "COMPLETED"]] as const) {
+    await op.getByRole("button", { name: btn }).click();
+    await expect(op.getByTestId("admin-order-status")).toHaveText(status);
+  }
+  await expect(op.getByRole("link", { name: "Finance" })).toHaveCount(0);
+  await op.goto("/admin/finance");
+  await expect(op).toHaveURL(/denied=1/);
+  expect((await op.request.get("/admin/finance/export")).status()).toBe(403);
+  await op.close();
+
+  const page = await owner.newPage();
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Finance" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Finance" })).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: ord.reference });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText("estimate");
+  await expect(page.getByRole("table").first()).toContainText("Bank transfer");
+
+  const form = page.getByRole("form", { name: "Add cash entry" });
+  await form.getByLabel("Category").selectOption("operational");
+  await form.getByLabel("Amount (Rp)").fill("250.000");
+  await form.getByLabel("Note").fill("Sewa kantor e2e");
+  await form.getByRole("button", { name: "Add entry" }).click();
+  await expect(page.getByTestId("flash-msg")).toContainText("Entry added");
+  const entry = page.getByTestId("cash-entry").filter({ hasText: "Sewa kantor e2e" }).first();
+  await expect(entry).toContainText("−Rp250,000");
+  await entry.getByRole("button", { name: "Void" }).click();
+  await entry.getByRole("button", { name: "Click again to void" }).click();
+  await expect(page.getByTestId("flash-msg")).toContainText("voided");
+  await expect(page.getByTestId("cash-entry").filter({ hasText: "Koreksi: Sewa kantor e2e" })).toContainText("+Rp250,000");
+  await expect(page.getByTestId("cash-entry").filter({ hasText: "Sewa kantor e2e" }).getByRole("button", { name: "Void" })).toHaveCount(0);
+
+  const csv = await page.request.get("/admin/finance/export?p=month");
+  expect(csv.status()).toBe(200);
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  const body = await csv.text();
+  expect(body).toContain("Koreksi: Sewa kantor e2e");
+  expect(body).toContain(ord.reference);
+  await page.close();
+});
