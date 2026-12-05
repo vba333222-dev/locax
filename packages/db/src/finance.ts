@@ -210,7 +210,7 @@ export async function voidCashEntry(db: Db, id: string, actor: string): Promise<
         direction: row.direction === "in" ? "out" : "in",
         category: row.category,
         amountIdr: row.amountIdr,
-        note: `Koreksi: ${row.note}`.slice(0, 200),
+        note: `Correction: ${row.note}`.slice(0, 200),
         reversesId: id,
         createdBy: actor,
       })

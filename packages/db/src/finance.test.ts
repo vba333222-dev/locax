@@ -128,7 +128,7 @@ describe("cash book", () => {
     const v = await voidCashEntry(db, id, "owner@x");
     const list = await listCashEntries(db, { fromDay: "2026-12-05", toDay: "2026-12-05" });
     expect(list.find((e) => e.id === id)).toMatchObject({ reversed: true });
-    expect(list.find((e) => e.id === v.id)).toMatchObject({ direction: "in", amountIdr: "250000", reversesId: id, note: "Koreksi: Iklan" });
+    expect(list.find((e) => e.id === v.id)).toMatchObject({ direction: "in", amountIdr: "250000", reversesId: id, note: "Correction: Iklan" });
     expect((await financeSummary(db, day)).cashOutIdr).toBe("0");
     expect(await err(voidCashEntry(db, id, "owner@x"))).toBe("ALREADY_VOIDED");
     expect(await err(voidCashEntry(db, v.id, "owner@x"))).toBe("IS_REVERSAL");

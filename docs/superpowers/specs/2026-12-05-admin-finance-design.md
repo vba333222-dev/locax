@@ -78,7 +78,7 @@ New append-only table `cash_entries`:
 - `created_at`.
 
 Rules:
-- No update or delete. "Void" creates a reversing entry: same amount, opposite direction, `reverses_id` set, note "Koreksi: …".
+- No update or delete. "Void" creates a reversing entry: same amount, opposite direction, `reverses_id` set, note "Correction: …" (English, 2026-12-06; earlier entries keep "Koreksi:").
 - An entry can be reversed once, and a reversal cannot itself be reversed.
 - Every create or void is written to `audit_log`.
 - Categories (my call, easy to change): Out: `operational`, `courier`, `bank_atm_fees`, `salary`, `marketing`, `other`. In: `capital`, `other_income`.

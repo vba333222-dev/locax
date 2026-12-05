@@ -479,14 +479,14 @@ test("finance: a completed order shows with its locked deposit rate; the owner k
   await entry.getByRole("button", { name: "Void" }).click();
   await entry.getByRole("button", { name: "Click again to void" }).click();
   await expect(page.getByTestId("flash-msg")).toContainText("voided");
-  await expect(page.getByTestId("cash-entry").filter({ hasText: "Koreksi: Sewa kantor e2e" })).toContainText("+Rp250,000");
+  await expect(page.getByTestId("cash-entry").filter({ hasText: "Correction: Sewa kantor e2e" })).toContainText("+Rp250,000");
   await expect(page.getByTestId("cash-entry").filter({ hasText: "Sewa kantor e2e" }).getByRole("button", { name: "Void" })).toHaveCount(0);
 
   const csv = await page.request.get("/admin/finance/export?p=month");
   expect(csv.status()).toBe(200);
   expect(csv.headers()["content-type"]).toContain("text/csv");
   const body = await csv.text();
-  expect(body).toContain("Koreksi: Sewa kantor e2e");
+  expect(body).toContain("Correction: Sewa kantor e2e");
   expect(body).toContain(ord.reference);
   await page.close();
 });
