@@ -22,10 +22,12 @@ export class FinanceError extends Error {
   }
 }
 
-const usdt = sql`coalesce(${orders.depositReceivedUsdt}, ${orders.usdtToSend})`;
+export const usdtSql = sql`coalesce(${orders.depositReceivedUsdt}, ${orders.usdtToSend})`;
 const dep = sql`coalesce(${orders.depositRateIdr}, ${orders.rateIdr})`;
 const cost = sql`(${orders.payoutIdr} - ${orders.balanceUsedIdr})`;
-const profit = sql`round(${usdt} * ${dep} - ${cost})`;
+export const profitSql = sql`round(${usdtSql} * ${dep} - ${cost})`;
+const profit = profitSql;
+const usdt = usdtSql;
 const margin = sql`round(${usdt} * ${orders.rateIdr} - ${cost})`;
 const risk = sql`case when ${orders.completeRateIdr} is null then null else round(${usdt} * (${orders.completeRateIdr} - ${dep})) end`;
 const txt = (e: SQL) => sql<string>`trim_scale(coalesce(sum(${e}), 0))::text`.mapWith(String);
