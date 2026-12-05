@@ -21,7 +21,7 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const orderStatus = pgEnum("order_status", ORDER_STATUSES);
 
-export const ADMIN_ROLES = ["owner", "operator", "viewer"] as const;
+export const ADMIN_ROLES = ["owner", "operator", "viewer", "finance"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -262,7 +262,7 @@ export const adminUsers = pgTable(
     totpLastStep: integer("totp_last_step"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
-  (t) => [check("admin_role", sql`${t.role} in ('owner','operator','viewer')`)],
+  (t) => [check("admin_role", sql`${t.role} in ('owner','operator','viewer','finance')`)],
 );
 
 export const adminSessions = pgTable(
@@ -321,4 +321,23 @@ export const cashEntries = pgTable(
   ],
 );
 
-export const schema = { settings, networks, locations, promos, promoCodes, customers, orders, withdrawals, balanceEntries, orderEvents, adminUsers, adminSessions, auditLog, cashEntries };
+/**
+ * Archived finance reports: the frozen figures of one export, never changed after insert. Stored as the exact
+ * canonical JSON text that was hashed (not jsonb), so the fingerprint can always be recomputed byte for byte.
+ */
+export const financeReports = pgTable(
+  "finance_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    number: text("number").notNull().unique(),
+    fromDay: date("from_day").notNull(),
+    toDay: date("to_day").notNull(),
+    payload: text("payload").notNull(),
+    sha256: text("sha256").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("finance_reports_created_idx").on(t.createdAt)],
+);
+
+export const schema = { settings, networks, locations, promos, promoCodes, customers, orders, withdrawals, balanceEntries, orderEvents, adminUsers, adminSessions, auditLog, cashEntries, financeReports };

@@ -11,3 +11,4 @@ export { isValidTronAddress, isValidEvmAddress, validateDepositAddress } from ".
 export * from "./balance";
 export * from "./withdrawals";
 export * from "./finance";
+export * from "./reports";

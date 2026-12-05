@@ -38,6 +38,7 @@ describe("passwords", () => {
     await expect(createAdmin(db, { email: "a@b.co", password: "short", role: "owner" })).rejects.toThrow(/12 characters/);
     await expect(createAdmin(db, { email: "nope", password: PW, role: "owner" })).rejects.toThrow(/email/);
     await expect(createAdmin(db, { email: "a@b.co", password: PW, role: "root" as never })).rejects.toThrow(/role/);
+    await expect(createAdmin(db, { email: "fin@b.co", password: PW, role: "finance" as never })).resolves.toMatchObject({ id: expect.any(String) });
   });
 });
 
@@ -145,6 +146,15 @@ describe("permissions", () => {
     expect(can("owner", "finance.read")).toBe(true);
     expect(can("operator", "finance.read")).toBe(false);
     expect(can("viewer", "finance.read")).toBe(false);
+    expect(can("finance", "finance.write")).toBe(true);
+    expect(can("finance", "reports.create")).toBe(true);
+    expect(can("finance", "reports.verify")).toBe(true);
+    expect(can("finance", "orders.read")).toBe(true);
+    expect(can("finance", "orders.write")).toBe(false);
+    expect(can("finance", "settings.write")).toBe(false);
+    expect(can("finance", "payout.read")).toBe(false);
+    expect(can("owner", "reports.verify")).toBe(true);
+    expect(can("operator", "reports.create")).toBe(false);
   });
 });
 
