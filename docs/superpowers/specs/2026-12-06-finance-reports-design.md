@@ -1,6 +1,6 @@
 # Finance reports: Excel + PDF, archived and verifiable
 
-Date: 2026-12-06. Status: draft for the user's approval. Builds on `2026-12-05-admin-finance-design.md`.
+Date: 2026-12-06. Status: approved by the user on 2026-12-06, with all reports and screens in English. Builds on `2026-12-05-admin-finance-design.md`.
 
 ## Intent
 
@@ -55,11 +55,11 @@ How it is filled:
 ## Excel (.xlsx)
 
 Sheets:
-1. **Ringkasan:**
-   - header block with report number, period, created by and at (WITA), the fingerprint, and "Data asli tersimpan di server LocaX; cocokkan di Admin → Finance → Verifikasi";
+1. **Summary:**
+   - header block with report number, period, created by and at (WITA), the fingerprint, and "The original data is kept on the LocaX server. Check this file in Admin → Finance → Verify.";
    - summary figures, profit breakdown, per-method table.
-2. **Order:** one row per completed order: reference (key), completed at, method, USDT, quote rate, deposit rate, complete rate, payout, cost, profit, rate risk, estimate.
-3. **Buku Kas:** one row per entry: entry id (key), date, type, category, amount, note, reverses, voided, created by.
+2. **Orders:** one row per completed order: reference (key), completed at, method, USDT, quote rate, deposit rate, complete rate, payout, cost, profit, rate risk, estimate.
+3. **Cash Book:** one row per entry: entry id (key), date, type, category, amount, note, reverses, voided, created by.
 4. **Meta** (protected sheet): number, fingerprint, period, generator. Verification reads it.
 
 Formatting:
@@ -70,16 +70,16 @@ Formatting:
 
 ## PDF
 
-- A4 portrait in Indonesian.
-- **Header:** LocaX logo and name, "Laporan Keuangan", report number, period, created by and at.
+- A4 portrait, in English.
+- **Header:** LocaX logo and name, "Finance Report", report number, period, created by and at.
 - **Sections:**
-  - Ringkasan (the same tiles as the Finance page);
-  - Asal profit;
-  - Per layanan;
-  - Buku kas (all entries, corrections marked);
-  - Daftar order (multi-page table);
-  - Catatan metode (the profit formula, "estimate" meaning, rate risk not in profit, courier fee paid by the customer).
-- **Signature boxes:** Disiapkan oleh / Diperiksa oleh / Disetujui oleh.
+  - Summary (the same tiles as the Finance page);
+  - Where profit comes from;
+  - By payout method;
+  - Cash book (all entries, corrections marked);
+  - Completed orders (multi-page table);
+  - Method notes (the profit formula, "estimate" meaning, rate risk not in profit, courier fee paid by the customer).
+- **Signature boxes:** Prepared by / Checked by / Approved by.
 - **Every page footer:** report number · first 16 characters of the fingerprint · page x of y.
 - Rendered on the server, with fonts embedded and bundled (the CSP allows only self-hosted assets).
 
@@ -89,10 +89,10 @@ Formatting:
 - **By number:** shows the archived header, summary and full fingerprint, and recomputes the fingerprint from the stored payload to prove the archive row itself is intact.
 - **By upload (.xlsx only, at most 5 MB):**
   - reads Meta to find the report (if Meta is missing or changed, asks for the number);
-  - compares Order rows by reference and Buku Kas rows by entry id, column by column, against the payload;
-  - also compares the Ringkasan figures;
+  - compares Orders rows by reference and Cash Book rows by entry id, column by column, against the payload;
+  - also compares the Summary figures;
   - shows a table of differences (sheet, key, column, value in the file, value on the server), plus rows added or missing in the file;
-  - a file with no differences shows "Cocok dengan data server".
+  - a file with no differences shows "Matches the server record".
 - Values are compared after normalising: numbers with numbers (a rupiah figure stored as text still compares), dates as WITA days.
 
 ## Permissions
@@ -111,7 +111,7 @@ Finance staff accounts are created with the existing admin CLI on the server (`n
 
 ## My calls (for the user to check)
 
-- Reports are in Indonesian. The admin UI stays English.
+- Everything is English (user, 2026-12-06): reports, sheet names, the PDF and the admin screens.
 - Numbers are monthly: `LXF-2026-12-0001`.
 - The Meta sheet is protected without a password. Its job is to avoid accidental edits, not to secure anything; the archive is the real guard.
 - Verification takes .xlsx only. A PDF is checked by entering its number.
