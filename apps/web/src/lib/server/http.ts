@@ -40,6 +40,8 @@ const STATUS: Record<OrderErrorCode, number> = {
   INVALID_TRANSITION: 409,
   CONFLICT: 409,
   PROMO_INVALID: 400,
+  ACCOUNT_REQUIRED: 401,
+  ATM_TOO_SMALL: 400,
 };
 
 export function errorResponse(e: unknown) {

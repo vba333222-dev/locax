@@ -1,11 +1,13 @@
-import { calculateQuote, type QuoteBreakdown } from "@locax/pricing";
+import { atmSplit, calculateQuote, type QuoteBreakdown } from "@locax/pricing";
+import Decimal from "decimal.js";
 import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import type { Db } from "./client";
 import { decryptJson, encryptJson } from "./crypto";
 import { getSetting } from "./settings";
-import { checkPromo, type PromoCheck } from "./promos";
-import { locations, networks, orderEvents, orders, type OrderStatus } from "./schema";
+import { checkPromo, PROMO_RELEASED, type PromoCheck, type Tx } from "./promos";
+import { addEntry, lockBalance } from "./balance";
+import { balanceEntries, locations, networks, orderEvents, orders, type OrderStatus } from "./schema";
 
 /** Allowed status transitions. Anything not listed is refused. */
 export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -33,7 +35,9 @@ export type OrderErrorCode =
   | "NOT_FOUND"
   | "INVALID_TRANSITION"
   | "CONFLICT"
-  | "PROMO_INVALID";
+  | "PROMO_INVALID"
+  | "ACCOUNT_REQUIRED"
+  | "ATM_TOO_SMALL";
 
 export class OrderError extends Error {
   constructor(
@@ -65,6 +69,8 @@ export interface OrderDeps {
    */
   ordersHardEnabled: boolean;
   encryptionKey: Buffer;
+  /** Customer accounts are configured: ATM then needs a signed-in customer and pays whole notes, the rest to the balance. */
+  accountsEnabled?: boolean;
 }
 
 export interface CreateOrderInput {
@@ -77,6 +83,10 @@ export interface CreateOrderInput {
   payoutDetails?: Record<string, unknown>;
   /** Optional promo code; an invalid one refuses the order (PROMO_INVALID with the reason), never dropped silently. */
   promoCode?: string;
+  /** The signed-in customer placing the order, if any. */
+  customerId?: string | null;
+  /** Take the customer's whole balance into this order's payout. */
+  useBalance?: boolean;
 }
 
 const promoRefused = (r: Extract<PromoCheck, { ok: false }>) => new OrderError("PROMO_INVALID", "This promo code cannot be used.", { reason: r.reason, ...(r.minUsdt ? { minUsdt: r.minUsdt } : {}) });
@@ -101,10 +111,29 @@ export interface PublicOrder {
   /** Only shown while the order can still receive a deposit. */
   depositAddress: string | null;
   promo: { title: string; code: string } | null;
+  /** Balance taken into this order; totalPayoutIdr = quote.payoutIdr + balanceUsedIdr. */
+  balanceUsedIdr: string;
+  totalPayoutIdr: string;
+  /** ATM orders of a signed-in customer: notes paid at the ATM, and the remainder for the balance (credited on completion). */
+  atm: { atmIdr: string; remainderIdr: string; credited: boolean } | null;
   createdAt: string;
 }
 
 type OrderRow = typeof orders.$inferSelect;
+
+async function hasEntry(db: Db | Tx, orderId: string, kind: "atm_remainder" | "order_use_return"): Promise<boolean> {
+  const r = await db.select({ id: balanceEntries.id }).from(balanceEntries).where(and(eq(balanceEntries.orderId, orderId), eq(balanceEntries.kind, kind)));
+  return r.length > 0;
+}
+
+/** Ledger side effects of a status change: credit the ATM remainder on completion, give back used balance when the order does not go ahead. */
+async function ledgerOnStatus(tx: Tx, row: Pick<OrderRow, "id" | "customerId" | "remainderIdr" | "balanceUsedIdr" | "reference">, to: OrderStatus) {
+  if (!row.customerId) return;
+  if (to === "COMPLETED" && row.remainderIdr && row.remainderIdr !== "0")
+    await addEntry(tx, { customerId: row.customerId, amountIdr: row.remainderIdr, kind: "atm_remainder", orderId: row.id, note: `ATM remainder of ${row.reference}`, actor: "system" });
+  if (PROMO_RELEASED.includes(to) && row.balanceUsedIdr !== "0")
+    await addEntry(tx, { customerId: row.customerId, amountIdr: row.balanceUsedIdr, kind: "order_use_return", orderId: row.id, note: `${row.reference} did not go ahead`, actor: "system" });
+}
 
 async function toPublic(db: Db, row: OrderRow): Promise<PublicOrder> {
   const [net] = await db.select().from(networks).where(eq(networks.id, row.networkId));
@@ -121,6 +150,9 @@ async function toPublic(db: Db, row: OrderRow): Promise<PublicOrder> {
     quoteVersion: row.quoteVersion,
     depositAddress: row.status === "PENDING_DEPOSIT" ? row.depositAddress : null,
     promo: row.promoTitle && row.promoCode ? { title: row.promoTitle, code: row.promoCode } : null,
+    balanceUsedIdr: row.balanceUsedIdr,
+    totalPayoutIdr: row.payoutIdr,
+    atm: row.atmIdr !== null && row.remainderIdr !== null ? { atmIdr: row.atmIdr, remainderIdr: row.remainderIdr, credited: await hasEntry(db, row.id, "atm_remainder") } : null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -136,6 +168,9 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
   const contact = input.customerContact.trim();
   if (name.length < 2 || name.length > 120 || contact.length < 3 || contact.length > 200) throw new OrderError("INVALID_INPUT", "Name or contact is invalid.");
   if (!["cash", "bank", "ewallet", "atm"].includes(input.payoutMethod)) throw new OrderError("INVALID_INPUT", "Unknown payout method.");
+  const customerId = input.customerId ?? null;
+  if (input.payoutMethod === "atm" && deps.accountsEnabled && !customerId) throw new OrderError("ACCOUNT_REQUIRED", "Sign in to use cardless ATM: the banknote remainder goes to your balance.");
+  const splitAtm = input.payoutMethod === "atm" && !!deps.accountsEnabled && !!customerId;
 
   const [net] = await db.select().from(networks).where(eq(networks.id, input.networkId));
   if (!net || !net.enabled || !net.depositAddress) throw new OrderError("NETWORK_UNAVAILABLE", "This network is not available.");
@@ -177,6 +212,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
   const validity = await getSetting(db, "quote_validity_seconds");
   const expiresAt = new Date(now.getTime() + validity * 1000);
   const payoutEnc = input.payoutDetails ? encryptJson(input.payoutDetails, deps.encryptionKey) : null;
+  const atmNote = splitAtm ? await getSetting(db, "atm_note_idr") : null;
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const reference = newReference();
@@ -186,6 +222,11 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
           const again = await checkPromo(tx, promo.code, input.usdt, contact, now, true);
           if (!again.ok) throw promoRefused(again);
         }
+        // the whole balance, under the customer lock so two orders cannot both take it
+        const balanceUsed = customerId && input.useBalance ? await lockBalance(tx, customerId) : "0";
+        const payoutIdr = new Decimal(q.payoutIdr).plus(balanceUsed).toFixed(0);
+        const split = atmNote ? atmSplit(payoutIdr, atmNote) : null;
+        if (split && split.atmIdr === "0") throw new OrderError("ATM_TOO_SMALL", "This payout is below one ATM banknote. Pick another payout method or a larger amount.", { noteIdr: atmNote });
         const [row] = await tx
           .insert(orders)
           .values({
@@ -208,7 +249,11 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
             serviceFeeIdr: q.serviceFeeIdr,
             networkFeeIdr: q.networkFeeIdr,
             courierFeeIdr: q.courierFeeIdr,
-            payoutIdr: q.payoutIdr,
+            payoutIdr,
+            balanceUsedIdr: balanceUsed,
+            customerId,
+            atmIdr: split?.atmIdr ?? null,
+            remainderIdr: split?.remainderIdr ?? null,
             feeMode: q.serviceFeeMode,
             servicePercent: q.servicePercent,
             quoteSnapshot: q,
@@ -221,6 +266,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
             updatedAt: now,
           })
           .returning();
+        if (balanceUsed !== "0") await addEntry(tx, { customerId: customerId!, amountIdr: `-${balanceUsed}`, kind: "order_use", orderId: row!.id, note: `used in ${reference}`, actor: "customer" });
         await tx.insert(orderEvents).values({ orderId: row!.id, fromStatus: null, toStatus: "PENDING_DEPOSIT", actor: "customer", note: `quote v1 locked, rate ${q.rate} (${r.source}, ${r.transport})`, createdAt: now });
         return toPublic(tx as unknown as Db, row!);
       });
@@ -256,6 +302,7 @@ export async function transitionOrder(db: Db, reference: string, to: OrderStatus
       .set({ status: to, updatedAt: now, completedAt: to === "COMPLETED" ? now : row.completedAt })
       .where(eq(orders.id, row.id));
     await tx.insert(orderEvents).values({ orderId: row.id, fromStatus: row.status, toStatus: to, actor, note: note ?? null, createdAt: now });
+    await ledgerOnStatus(tx, row, to);
     return row.status;
   });
 }
@@ -267,7 +314,8 @@ export async function expireDueOrders(db: Db, now: Date = new Date()): Promise<n
       .update(orders)
       .set({ status: "EXPIRED", updatedAt: now })
       .where(and(eq(orders.status, "PENDING_DEPOSIT"), lt(orders.quoteExpiresAt, now)))
-      .returning({ id: orders.id });
+      .returning({ id: orders.id, customerId: orders.customerId, remainderIdr: orders.remainderIdr, balanceUsedIdr: orders.balanceUsedIdr, reference: orders.reference });
+    for (const d of due) await ledgerOnStatus(tx, d, "EXPIRED");
     if (due.length) await tx.insert(orderEvents).values(due.map((d) => ({ orderId: d.id, fromStatus: "PENDING_DEPOSIT", toStatus: "EXPIRED", actor: "system", note: "quote validity elapsed", createdAt: now })));
     return due.length;
   });
@@ -326,11 +374,20 @@ export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "no
     const result = calculateQuote({ usdt: row.usdtAmount, rate: r.rate!, config: pricing, networkFee: { amount: net!.feeAmount, denomination: net!.feeDenomination as "USDT" | "IDR" }, courierFeeIdr: row.courierFeeIdr, ...(row.promoKind && row.promoValue ? { promo: { kind: row.promoKind as "percent" | "idr", value: row.promoValue } } : {}) });
     if (!result.ok) throw new OrderError("QUOTE_INVALID", result.message, { code: result.code });
     const q = result.quote;
+    // balance used here was already given back when the order expired: a revived order must not spend it twice
+    const balanceUsed = (await hasEntry(tx, row.id, "order_use_return")) ? "0" : row.balanceUsedIdr;
+    const payoutIdr = new Decimal(q.payoutIdr).plus(balanceUsed).toFixed(0);
+    let split: { atmIdr: string; remainderIdr: string } | null = null;
+    if (row.atmIdr !== null) {
+      split = atmSplit(payoutIdr, await getSetting(tx as unknown as Db, "atm_note_idr"));
+      if (split.atmIdr === "0") throw new OrderError("ATM_TOO_SMALL", "The new payout is below one ATM banknote.");
+    }
     const [upd] = await tx
       .update(orders)
       .set({
         rateIdr: q.rate, rateSource: r.source!, rateBasis: r.basis, rateTransport: r.transport!, rateAgeMs: Math.round(r.ageMs!),
-        grossIdr: q.grossIdr, spreadIdr: q.spreadIdr, spreadPercent: q.spreadPercent, promoIdr: q.promoIdr, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr: q.payoutIdr,
+        grossIdr: q.grossIdr, spreadIdr: q.spreadIdr, spreadPercent: q.spreadPercent, promoIdr: q.promoIdr, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr,
+        balanceUsedIdr: balanceUsed, ...(split ? { atmIdr: split.atmIdr, remainderIdr: split.remainderIdr } : {}),
         usdtToSend: q.usdtToSend, feeMode: q.serviceFeeMode, servicePercent: q.servicePercent, quoteSnapshot: q,
         quoteExpiresAt: new Date(now.getTime() + validity * 1000), quoteVersion: sql`${orders.quoteVersion} + 1`, updatedAt: now,
       })
@@ -357,4 +414,14 @@ export async function orderHistory(db: Db, reference: string) {
   const [row] = await db.select({ id: orders.id }).from(orders).where(eq(orders.reference, reference));
   if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
   return db.select().from(orderEvents).where(eq(orderEvents.orderId, row.id)).orderBy(orderEvents.id);
+}
+
+/** A signed-in customer's own orders, newest first. */
+export async function listCustomerOrders(db: Db, customerId: string, limit = 50) {
+  return db
+    .select({ reference: orders.reference, status: orders.status, totalPayoutIdr: orders.payoutIdr, payoutMethod: orders.payoutMethod, createdAt: orders.createdAt })
+    .from(orders)
+    .where(eq(orders.customerId, customerId))
+    .orderBy(desc(orders.createdAt))
+    .limit(limit);
 }
