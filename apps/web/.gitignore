@@ -39,3 +39,4 @@ src/plugins/impeccable-live.client.ts
 # impeccable-live-ignore-end
 .next-live
 test-results
+.next-clerk
