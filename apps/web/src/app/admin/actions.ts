@@ -4,7 +4,7 @@ import {
   addPromoCodes, createPromo, PromoError, setPromoActive,
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle,
-  addCashEntry, FinanceError, voidCashEntry, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
+  addCashEntry, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES,
 } from "@locax/db";
 import { eq } from "drizzle-orm";
@@ -14,6 +14,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { allow } from "@/lib/rate-server";
 import { parseIdrInput } from "./idr-input";
+import { witaRange } from "./finance/period";
 import { getDb, liveRate, orderDeps } from "@/lib/server/app";
 import { ADMIN_COOKIE, adminKey, cookieOptions, flash, requireAdmin, requireTotpForStaff } from "@/lib/server/admin";
 
@@ -393,4 +394,18 @@ export async function voidCashEntryAction(f: FormData): Promise<void> {
   }
   revalidatePath(FIN);
   redirect(flash(back, "msg", "Entry voided by a correcting entry."));
+}
+
+export async function createReportAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("reports.create");
+  const period = witaRange({ from: str(f, "from"), to: str(f, "to") });
+  let number: string;
+  try {
+    ({ number } = await createFinanceReport(db, period, user.email));
+  } catch (e) {
+    if (e instanceof ReportError) redirect(flash(finBack(f), "err", e.message));
+    throw e;
+  }
+  revalidatePath("/admin/finance/reports");
+  redirect(flash("/admin/finance/reports", "msg", `Report ${number} created.`));
 }

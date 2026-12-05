@@ -24,7 +24,7 @@ try {
     await disableAdmin(db, email, "cli");
     console.log(`disabled ${email}`);
   } else {
-    console.log("usage: create <email> <owner|operator|viewer> [--totp] | disable <email>");
+    console.log("usage: create <email> <owner|operator|viewer|finance> [--totp] | disable <email>");
     process.exitCode = 1;
   }
 } finally {

@@ -2,7 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { can, CASH_CATEGORIES, financeOrders, financeSummary, listCashEntries, witaDay } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
-import { addCashEntryAction, voidCashEntryAction } from "../actions";
+import { addCashEntryAction, createReportAction, voidCashEntryAction } from "../actions";
 import { ConfirmSubmit } from "../orders/[reference]/Client";
 import { btnCls, btnDangerCls, btnGhostCls, Field, Flash, inputCls, METHOD_LABEL, money, PageTitle, Panel, selectCls, when } from "../_ui";
 import { witaRange } from "./period";
@@ -62,9 +62,21 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         title="Finance"
         sub={`Books for every payout method, ${period.fromDay === period.toDay ? period.fromDay : `${period.fromDay} to ${period.toDay}`} (WITA). Profit uses the market rate locked automatically when each deposit was recorded.`}
       >
-        <a href={`/admin/finance/export?${qs}`} className={btnGhostCls} download>
-          Export CSV
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          {can(user.role, "reports.create") && (
+            <form action={createReportAction}>
+              <input type="hidden" name="from" value={period.fromDay} />
+              <input type="hidden" name="to" value={period.toDay} />
+              <input type="hidden" name="back" value={back} />
+              <button className={btnCls}>Create report</button>
+            </form>
+          )}
+          <Link href="/admin/finance/reports" className={btnGhostCls}>Reports</Link>
+          {can(user.role, "reports.verify") && <Link href="/admin/finance/verify" className={btnGhostCls}>Verify</Link>}
+          <a href={`/admin/finance/export?${qs}`} className={btnGhostCls} download>
+            Raw CSV
+          </a>
+        </div>
       </PageTitle>
 
       <div className="mb-6 flex flex-wrap items-end gap-3">

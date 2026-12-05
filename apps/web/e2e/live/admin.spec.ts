@@ -1,9 +1,10 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { hotp, totpStep } from "@locax/db";
+import ExcelJS from "exceljs";
 
 const CONTROL = "http://127.0.0.1:4300";
 const BASE = "http://localhost:3101";
-const secrets = async () => (await (await fetch(`${CONTROL}/admin-secrets`)).json()) as { password: string; totp: { owner: string; ops: string } };
+const secrets = async () => (await (await fetch(`${CONTROL}/admin-secrets`)).json()) as { password: string; totp: { owner: string; ops: string; finance: string } };
 const post = (path: string, body: unknown) => fetch(`${CONTROL}${path}`, { method: "POST", body: JSON.stringify(body) });
 
 async function signIn(browser: Browser, email: string, totpSecret?: string): Promise<BrowserContext> {
@@ -489,4 +490,55 @@ test("finance: a completed order shows with its locked deposit rate; the owner k
   expect(body).toContain("Correction: Sewa kantor e2e");
   expect(body).toContain(ord.reference);
   await page.close();
+});
+
+test("finance reports: finance staff create a frozen report, download Excel and PDF, and verify files against the server; operators cannot", async ({ browser }) => {
+  const fin = await signIn(browser, "finance@locax.test", (await secrets()).totp.finance);
+  const page = await fin.newPage();
+  await page.goto("/admin");
+  await expect(page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Finance" }).click();
+  await page.getByRole("button", { name: "Create report" }).click();
+  await expect(page.getByTestId("flash-msg")).toContainText(/Report LXF-\d{4}-\d{2}-\d{4} created/);
+  const number = (await page.getByTestId("report-row").first().locator(".font-mono").first().textContent())!.trim();
+
+  const xlsx = await page.request.get(`/admin/finance/reports/${number}/xlsx`);
+  expect(xlsx.status()).toBe(200);
+  expect(xlsx.headers()["content-type"]).toContain("spreadsheetml");
+  const pdf = await page.request.get(`/admin/finance/reports/${number}/pdf`);
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+
+  await page.goto(`/admin/finance/verify?number=${number}`);
+  await expect(page.getByTestId("report-record")).toContainText("Archive intact");
+
+  const original = await xlsx.body();
+  const upload = page.getByRole("form", { name: "Verify an Excel file" });
+  await upload.locator('input[type="file"]').setInputFiles({ name: `${number}.xlsx`, mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: original });
+  await upload.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("verify-result")).toContainText(`Matches the server record of ${number}`);
+
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(original as never);
+  wb.getWorksheet("Summary")!.eachRow((row) => {
+    if (row.getCell(1).value === "Net profit") row.getCell(2).value = 123456789;
+  });
+  const edited = Buffer.from(await wb.xlsx.writeBuffer());
+  await upload.locator('input[type="file"]').setInputFiles({ name: "edited.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: edited });
+  await upload.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("verify-result")).toContainText("1 difference");
+  await expect(page.getByTestId("verify-result")).toContainText("123456789");
+  await page.close();
+  await fin.close();
+
+  const op = await ops.newPage();
+  expect((await op.request.get(`/admin/finance/reports/${number}/pdf`)).status()).toBe(403);
+  await op.goto("/admin/finance/reports");
+  await expect(op).toHaveURL(/denied=1/);
+  await op.close();
+
+  const o = await owner.newPage();
+  await o.goto("/admin/audit");
+  for (const a of ["report.create", "report.download", "report.verify"]) await expect(o.getByTestId("audit-table")).toContainText(a);
+  await o.close();
 });

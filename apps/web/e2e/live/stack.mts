@@ -33,10 +33,11 @@ const ENC_KEY = parseKey(process.env.DATA_ENCRYPTION_KEY);
 const PASSWORD = "e2e-password-1234";
 const owner = await createAdmin(db, { email: "owner@locax.test", password: PASSWORD, role: "owner", withTotp: true, key: ENC_KEY });
 const ops = await createAdmin(db, { email: "ops@locax.test", password: PASSWORD, role: "operator", withTotp: true, key: ENC_KEY });
+const fin = await createAdmin(db, { email: "finance@locax.test", password: PASSWORD, role: "finance", withTotp: true, key: ENC_KEY });
 await createAdmin(db, { email: "viewer@locax.test", password: PASSWORD, role: "viewer" });
 await createAdmin(db, { email: "viewer2@locax.test", password: PASSWORD, role: "viewer" });
 await createAdmin(db, { email: "lock@locax.test", password: PASSWORD, role: "viewer" });
-const totpSecrets = { owner: owner.totpSecret, ops: ops.totpSecret };
+const totpSecrets = { owner: owner.totpSecret, ops: ops.totpSecret, finance: fin.totpSecret };
 
 const ix = await startMockIndodax({ bid: 16500 });
 const tk = await startMockTokocrypto({ bid: 16498 });

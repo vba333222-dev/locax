@@ -1,5 +1,5 @@
 import { count } from "drizzle-orm";
-import { getSetting, orders, expireDueOrders, type OrderStatus } from "@locax/db";
+import { can, getSetting, orders, expireDueOrders, type OrderStatus } from "@locax/db";
 import { ArrowRight } from "lucide-react";
 import { WORKER_URL } from "@/lib/rate-server";
 import { requireAdmin } from "@/lib/server/admin";
@@ -23,7 +23,7 @@ type Worker = Awaited<ReturnType<typeof workerStatus>>;
 const rateTone: Record<string, string> = { ok: "bg-dusk-300/15 text-dusk-300", degraded: "bg-ember-500/15 text-ember-300", unavailable: "bg-[#FF9A8F]/15 text-[#FF9A8F]" };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string; msg?: string; err?: string }> }) {
-  const { db } = await requireAdmin("orders.read");
+  const { user, db } = await requireAdmin("orders.read");
   const sp = await searchParams;
   await expireDueOrders(db);
   const [rows, ordersSetting, w] = await Promise.all([db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status), getSetting(db, "orders_enabled"), workerStatus()]);
@@ -47,9 +47,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <Switch label="Admin switch" on={ordersSetting} />
             <Switch label="Server flag" on={flag} />
           </dl>
-          <Link href="/admin/settings" className="draw-link mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ember-300">
-            Ordering settings <ArrowRight aria-hidden className="size-4" />
-          </Link>
+          {can(user.role, "settings.write") && (
+            <Link href="/admin/settings" className="draw-link mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ember-300">
+              Ordering settings <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          )}
         </Panel>
 
         <Panel title="Needs attention" description={pending ? `${pending} order${pending === 1 ? "" : "s"} waiting for a deposit.` : "Orders waiting for a step from you."}>
