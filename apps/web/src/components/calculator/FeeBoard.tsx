@@ -70,7 +70,7 @@ export function FeeBoard() {
                 {c.rate}
                 <span className="block text-sm text-mist-300">1 USDT</span>
               </dt>
-              <dd className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-100">{rate ? formatIdr(rate, locale) : dash}</dd>
+              <dd key={rate ?? dash} className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-100">{rate ? formatIdr(rate, locale) : dash}</dd>
             </div>
             {lines.map((l, i) => (
               <div key={l.name} className="fee-line" style={{ "--k": i + 1 } as React.CSSProperties}>
@@ -78,7 +78,8 @@ export function FeeBoard() {
                   {l.name}
                   {l.note && <span className="block text-sm tabular-nums text-mist-300">{l.note}</span>}
                 </dt>
-                <dd className="text-right font-dusk-display text-[clamp(1.5rem,3vw,2.25rem)] font-medium leading-none tracking-[-0.02em] tabular-nums text-mist-50">
+                {/* a new element per figure: iOS Safari did not re-measure a box whose text changed in place */}
+                <dd key={`${l.sign ?? ""}${l.value}`} className="text-right font-dusk-display text-[clamp(1.5rem,3vw,2.25rem)] font-medium leading-none tracking-[-0.02em] tabular-nums text-mist-50">
                   {l.sign && q ? `${l.sign}${l.value}` : l.value}
                 </dd>
               </div>
@@ -86,14 +87,14 @@ export function FeeBoard() {
             <div aria-hidden className="fee-rule" style={{ "--k": 4 } as React.CSSProperties} />
             <div className="fee-line fee-total" style={{ "--k": 5 } as React.CSSProperties}>
               <dt className="text-lg font-semibold text-mist-50">{c.estimatedPayout}</dt>
-              <dd className="text-right font-dusk-display text-[clamp(2.5rem,6vw,4.75rem)] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ember-500">
+              <dd key={q?.payoutIdr ?? dash} className="text-right font-dusk-display text-[clamp(2.5rem,6vw,4.75rem)] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ember-500">
                 {q ? formatIdr(q.payoutIdr, locale) : dash}
               </dd>
             </div>
             {atm && atm.atmIdr !== "0" && (
               <div data-testid="fee-atm-split" className="fee-line" style={{ "--k": 6 } as React.CSSProperties}>
                 <dt className="text-mist-100">{c.methods.atm}</dt>
-                <dd className="text-right text-sm tabular-nums text-mist-200">{fmt(c.atmSplit, { atm: formatIdr(atm.atmIdr, locale), rest: formatIdr(atm.remainderIdr, locale) })}</dd>
+                <dd key={atm.atmIdr} style={{ whiteSpace: "normal" }} className="text-right text-sm tabular-nums text-mist-200">{fmt(c.atmSplit, { atm: formatIdr(atm.atmIdr, locale), rest: formatIdr(atm.remainderIdr, locale) })}</dd>
               </div>
             )}
             {method === "cash" && (
@@ -103,13 +104,13 @@ export function FeeBoard() {
                   {location && ` (${areaName(location.slug, location.name)})`}
                   <span className="block text-sm text-mist-300">{c.courierNote}</span>
                 </dt>
-                <dd className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-50">{q ? formatIdr(q.courierFeeIdr, locale) : dash}</dd>
+                <dd key={q?.courierFeeIdr ?? dash} className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-50">{q ? formatIdr(q.courierFeeIdr, locale) : dash}</dd>
               </div>
             )}
             {q && q.usdtToSend !== q.usdt && (
               <div className="fee-line" style={{ "--k": 6 } as React.CSSProperties}>
                 <dt className="text-mist-100">{c.youWillSend}</dt>
-                <dd className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-50">{formatDecimal(q.usdtToSend, locale)} USDT</dd>
+                <dd key={q.usdtToSend} className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-50">{formatDecimal(q.usdtToSend, locale)} USDT</dd>
               </div>
             )}
           </dl>
