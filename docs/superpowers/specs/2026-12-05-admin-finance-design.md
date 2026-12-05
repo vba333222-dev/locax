@@ -50,7 +50,7 @@ How they are filled:
 
 ```
 usdt      = deposit_received_usdt (fallback usdt_to_send)
-cost      = payout_idr − balance_used_idr        // balance used was already counted as a cost when it was credited
+cost      = payout_idr − balance_used_idr + courier_fee_idr   // balance used was already a cost when credited; the business pays the courier
 value     = usdt × deposit_rate                  // deposit_rate falls back as above
 margin    = usdt × rate_idr − cost               // what the quote earned
 rate_diff = usdt × (deposit_rate − rate_idr)     // quote → deposit
@@ -60,7 +60,7 @@ rate_risk = usdt × (complete_rate − deposit_rate)  // shown, NOT in profit; n
 
 - Balance only arises from ATM remainders (ATM is currently off), but the rule is general: for an ATM order, `payout_idr` already contains the remainder credited to the balance. So the remainder counts as a cost when the order completes, and a later withdrawal is not a cost: it only reduces the liability.
 - For display, the margin is also broken into its spread, service fee, network fee and promo totals (sums of the stored order columns).
-- Courier fee: excluded. Pricing says it is settled separately.
+- Courier fee: a cost of the order (user, 2026-12-05: the business pays the courier). `cost = payout_idr − balance_used_idr + courier_fee_idr`, and the summary shows the courier total.
 - Only `COMPLETED` orders count. REFUNDED, REJECTED, EXPIRED and CANCELLED orders contribute nothing; their count is shown.
 - All arithmetic happens in SQL numeric or decimal.js. No floats. Rupiah values are rounded half-up once, per order.
 

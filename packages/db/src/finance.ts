@@ -5,7 +5,7 @@ import { balanceEntries, CASH_CATEGORIES, cashEntries, orders, type CashDirectio
 
 /**
  * Bookkeeping for the whole business (every payout method). Profit per COMPLETED order:
- *   usdt × deposit rate − (payout − balance used), each order rounded to a whole rupiah.
+ *   usdt × deposit rate − (payout − balance used + courier fee), each order rounded to a whole rupiah.
  * The deposit rate is captured automatically (fallback: the quote rate, flagged as an estimate).
  * Rate risk (deposit → completion) is reported apart and never added to profit.
  */
@@ -24,7 +24,8 @@ export class FinanceError extends Error {
 
 const usdt = sql`coalesce(${orders.depositReceivedUsdt}, ${orders.usdtToSend})`;
 const dep = sql`coalesce(${orders.depositRateIdr}, ${orders.rateIdr})`;
-const cost = sql`(${orders.payoutIdr} - ${orders.balanceUsedIdr})`;
+// the courier fee is paid by the business, so it is a cost of the order
+const cost = sql`(${orders.payoutIdr} - ${orders.balanceUsedIdr} + ${orders.courierFeeIdr})`;
 const profit = sql`round(${usdt} * ${dep} - ${cost})`;
 const margin = sql`round(${usdt} * ${orders.rateIdr} - ${cost})`;
 const risk = sql`case when ${orders.completeRateIdr} is null then null else round(${usdt} * (${orders.completeRateIdr} - ${dep})) end`;
@@ -84,6 +85,7 @@ export interface FinanceSummary {
   serviceIdr: string;
   networkIdr: string;
   promoIdr: string;
+  courierIdr: string;
   rateRiskIdr: string;
   rateRiskOrders: number;
   estimateOrders: number;
@@ -115,6 +117,7 @@ export async function financeSummary(db: Db, r: Range): Promise<FinanceSummary> 
         serviceIdr: txt(sql`${orders.serviceFeeIdr}`),
         networkIdr: txt(sql`${orders.networkFeeIdr}`),
         promoIdr: txt(sql`${orders.promoIdr}`),
+        courierIdr: txt(sql`${orders.courierFeeIdr}`),
         rateRiskIdr: txt(risk),
         rateRiskOrders: cnt(sql`${orders.completeRateIdr}`),
         estimateOrders: sql<number>`count(*) filter (where ${orders.depositRateIdr} is null)::int`.mapWith(Number),

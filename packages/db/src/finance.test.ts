@@ -14,7 +14,7 @@ const err = (p: Promise<unknown>) => p.then(() => "ok", (e) => (e as { code?: st
 const day = { from: new Date("2026-12-04T16:00:00Z"), to: new Date("2026-12-05T16:00:00Z") };
 let n = 0;
 
-type O = { method: string; usdt: string; rate: string; payout: string; dep?: string; done?: string; used?: string; at?: string; status?: "COMPLETED" | "REFUNDED"; spread?: string; service?: string; network?: string; promo?: string };
+type O = { method: string; usdt: string; rate: string; payout: string; dep?: string; done?: string; used?: string; at?: string; status?: "COMPLETED" | "REFUNDED"; spread?: string; service?: string; network?: string; promo?: string; courier?: string };
 async function order(o: O) {
   n++;
   await db.insert(orders).values({
@@ -34,7 +34,7 @@ async function order(o: O) {
     serviceFeeIdr: o.service ?? "0",
     networkFeeIdr: o.network ?? "0",
     promoIdr: o.promo ?? "0",
-    courierFeeIdr: "0",
+    courierFeeIdr: o.courier ?? "0",
     payoutIdr: o.payout,
     balanceUsedIdr: o.used ?? "0",
     feeMode: "DEDUCT_PERCENT",
@@ -81,6 +81,13 @@ describe("order profit", () => {
     await order({ method: "ewallet", usdt: "50", rate: "16000", dep: "16400", payout: "820000", used: "20000" });
     const [r] = await financeOrders(db, day, { limit: 50, offset: 0 });
     expect(r).toMatchObject({ costIdr: "800000", profitIdr: "20000" });
+  });
+
+  it("counts the courier fee as a cost (the business pays the courier)", async () => {
+    await order({ method: "cash", usdt: "100", rate: "16000", dep: "16000", payout: "1570000", courier: "25000", service: "16000", spread: "11200" });
+    const [r] = await financeOrders(db, day, { limit: 50, offset: 0 });
+    expect(r).toMatchObject({ costIdr: "1595000", profitIdr: "5000" });
+    expect(await financeSummary(db, day)).toMatchObject({ courierIdr: "25000", marginIdr: "5000", profitIdr: "5000" });
   });
 
   it("rounds each order half-up to a whole rupiah", async () => {
