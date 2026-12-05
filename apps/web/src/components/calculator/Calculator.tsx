@@ -12,7 +12,6 @@ import { RollingNumber } from "./RollingNumber";
 import { radioArrows, useQuote } from "./QuoteProvider";
 import { fmt, formatDecimal, formatIdr } from "@/i18n";
 import { localeHref } from "@/i18n/config";
-import { payoutMethodIds } from "@/lib/demo-config";
 
 const badgeClass = {
   demo: "bg-ember-500 text-night-950",
@@ -266,8 +265,8 @@ export function Calculator() {
           <div>
             <p id="method-label" className="mb-2 text-sm font-medium text-mist-200">{c.payout}</p>
             <div role="radiogroup" aria-labelledby="method-label" className="grid grid-cols-2 gap-1.5">
-              {payoutMethodIds.map((id) => (
-                <Choice key={id} active={id === s.method} onSelect={() => s.setMethod(id)} className="method-chip min-h-12 flex-auto px-3 text-center text-sm font-semibold leading-tight">
+              {s.methods.map((id) => (
+                <Choice key={id} active={id === s.method} onSelect={() => s.setMethod(id)} className="method-chip min-h-12 flex-auto px-3 text-center text-sm font-semibold leading-tight odd:last:col-span-2">
                   {c.methods[id]}
                 </Choice>
               ))}

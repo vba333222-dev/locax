@@ -14,6 +14,8 @@ export interface PublicConfig {
   accounts?: boolean;
   /** Banknote multiple of a cardless ATM withdrawal. */
   atmNoteIdr?: string;
+  /** Payout methods switched on in Admin (absent from older servers: all on). */
+  payoutMethods?: Record<"cash" | "bank" | "ewallet" | "atm", boolean>;
 }
 
 // One request serves every component that mounts together (calculator, Telegram card, footer): a fetch younger

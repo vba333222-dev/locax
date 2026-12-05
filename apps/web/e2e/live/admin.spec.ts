@@ -409,3 +409,34 @@ test("withdrawals: the queue shows requests with a badge; reject returns the mon
   await expect(page.getByTestId(`withdrawal-${b.withdrawalId}`)).toContainText("GOPAY-7781");
   await page.close();
 });
+
+test("payout methods: owner switches ATM off, the calculator stops offering it and orders are refused; viewers cannot change it", async ({ browser }) => {
+  const page = await owner.newPage();
+  await page.goto("/admin/settings");
+  const panel = page.getByRole("form", { name: "Payout methods" });
+  await panel.getByLabel("ATM cardless").uncheck();
+  await panel.getByRole("button", { name: "Save payout methods" }).click();
+  await expect(page.getByText("Payout methods saved")).toBeVisible();
+  try {
+    const visitor = await browser.newPage({ baseURL: BASE });
+    await visitor.goto("/en");
+    const calc = visitor.getByRole("region", { name: "Exchange calculator" });
+    await expect(calc.getByRole("radio", { name: "Bank transfer" })).toBeVisible();
+    await expect(calc.getByRole("radio", { name: "ATM cardless" })).toHaveCount(0);
+    const r = await visitor.request.post("/api/orders", { headers: { origin: BASE }, data: { usdt: "100", networkId: "trc20", customerName: "Jane Visitor", customerContact: "jane@example.com", payoutMethod: "atm", payoutDetails: { bank: "BCA", phoneNumber: "08123456789", acceptsTerms: true } } });
+    expect(r.status()).toBe(409);
+    expect((await r.json()).error).toBe("METHOD_UNAVAILABLE");
+    await visitor.close();
+
+    const v = await viewer.newPage();
+    await v.goto("/admin/settings");
+    await expect(v).not.toHaveURL(/\/admin\/settings$/);
+    await v.close();
+  } finally {
+    await page.goto("/admin/settings");
+    await page.getByRole("form", { name: "Payout methods" }).getByLabel("ATM cardless").check();
+    await page.getByRole("form", { name: "Payout methods" }).getByRole("button", { name: "Save payout methods" }).click();
+    await expect(page.getByText("Payout methods saved")).toBeVisible();
+    await page.close();
+  }
+});

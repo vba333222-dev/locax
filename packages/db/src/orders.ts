@@ -38,7 +38,8 @@ export type OrderErrorCode =
   | "PROMO_INVALID"
   | "ACCOUNT_REQUIRED"
   | "ATM_TOO_SMALL"
-  | "BALANCE_CHANGED";
+  | "BALANCE_CHANGED"
+  | "METHOD_UNAVAILABLE";
 
 export class OrderError extends Error {
   constructor(
@@ -171,6 +172,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
   const contact = input.customerContact.trim();
   if (name.length < 2 || name.length > 120 || contact.length < 3 || contact.length > 200) throw new OrderError("INVALID_INPUT", "Name or contact is invalid.");
   if (!["cash", "bank", "ewallet", "atm"].includes(input.payoutMethod)) throw new OrderError("INVALID_INPUT", "Unknown payout method.");
+  if (!(await getSetting(db, "payout_methods"))[input.payoutMethod]) throw new OrderError("METHOD_UNAVAILABLE", "This payout method is not available right now.", { method: input.payoutMethod });
   const customerId = input.customerId ?? null;
   if (input.payoutMethod === "atm" && deps.accountsEnabled && !customerId) throw new OrderError("ACCOUNT_REQUIRED", "Sign in to use cardless ATM: the banknote remainder goes to your balance.");
   const splitAtm = input.payoutMethod === "atm" && !!deps.accountsEnabled && !!customerId;

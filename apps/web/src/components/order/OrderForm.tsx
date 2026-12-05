@@ -132,6 +132,18 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
     );
   }
 
+  // an old link (or a tab left open) can carry a method switched off in Admin since: say so before anything is typed
+  if (cfg.config?.payoutMethods && !cfg.config.payoutMethods[method]) {
+    return (
+      <Card className="max-w-xl">
+        <p className="text-lg text-mist-100">{f.errors.METHOD_UNAVAILABLE}</p>
+        <ButtonLink href={`${localeHref(locale)}#calculator`} variant="secondary" className="mt-6 px-6">
+          {f.back}
+        </ButtonLink>
+      </Card>
+    );
+  }
+
   const network = cfg.config?.networks.find((n) => n.id === networkId);
   const loc = cfg.config?.locations.find((l) => l.slug === area);
   const areaName = (dict.locations.items as Record<string, { name: string } | undefined>)[area]?.name ?? loc?.name ?? area;

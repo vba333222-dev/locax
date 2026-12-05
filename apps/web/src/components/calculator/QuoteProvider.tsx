@@ -10,6 +10,7 @@ import { useRate } from "@/hooks/useRate";
 import { fmt, formatDecimal, formatIdr } from "@/i18n";
 import { DEMO_RATE, demoLocations, demoNetworks, demoPricingConfig, payoutMethodIds, type PayoutMethodId } from "@/lib/demo-config";
 import { atmPreview } from "./atm";
+import { offeredMethods, pickMethod } from "./methods";
 
 type Props = {
   locale: Locale;
@@ -34,7 +35,7 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
   const amount = parseAmount(typed, locale); // null means unreadable, never a guess
   const touched = useRef(false);
   const [networkId, setNetworkIdRaw] = useState(demoNetworks[0]!.id);
-  const [method, setMethodRaw] = useState<PayoutMethodId>("cash");
+  const [chosenMethod, setMethodRaw] = useState<PayoutMethodId>("cash");
   const [area, setAreaRaw] = useState<string>(demoLocations.filter((l) => l.delivery)[0]!.slug);
   // a promo the server said yes to; the order checks it again (quota, once per contact)
   const [promo, setPromo] = useState<AppliedPromo | null>(null);
@@ -70,6 +71,9 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
         locations: live.config.locations.map((l) => ({ slug: l.slug, name: l.name, delivery: l.delivery, courierFeeIdr: l.courierFeeIdr })),
       }
     : { pricing: demoPricingConfig, ordersOpen: false, networks: demoNetworks.map((n) => ({ ...n, orderable: false })), locations: demoLocations.map((l) => ({ slug: l.slug as string, name: "", delivery: l.delivery, courierFeeIdr: l.courierFeeIdr })) };
+  // methods switched off in Admin are not offered; a choice that was switched off falls back to the first offered one
+  const methods = offeredMethods(isLive ? live.config?.payoutMethods : undefined);
+  const method = pickMethod(chosenMethod, methods);
   const networks = conf?.networks ?? [];
   const deliveryAreas = (conf?.locations ?? []).filter((l) => l.delivery);
   const network = networks.find((n) => n.id === networkId) ?? networks[0];
@@ -127,7 +131,7 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
     locale, dict, c, isLive, market, rate, badge,
     typed, setTyped: touch(setTypedRaw), amount, error,
     networks, network, setNetworkId: touch(setNetworkIdRaw),
-    method, setMethod: touch(setMethodRaw),
+    method, methods, setMethod: touch(setMethodRaw),
     deliveryAreas, location, setArea: touch(setAreaRaw), areaName,
     pricing, mode: pricing?.feeMode ?? "DEDUCT_PERCENT", q, paused, orderingOpen, href,
     promo, promoApplies, setPromo, checkPromo, promosAvailable: isLive,

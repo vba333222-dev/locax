@@ -29,6 +29,7 @@ export const zh: Dictionary = {
     courierLine: "现金送达需另付配送费，金额因区域而异。",
     deliveryTitle: "巴厘岛现金配送区域",
     deliveryClosed: "计划覆盖区域。目前尚未开放下单。",
+    deliveryPaused: "现金配送暂停中。请在计算器中选择其他收款方式。",
   },
   hero: {
     title1: "USDT 换IDR。",
@@ -222,6 +223,7 @@ export const zh: Dictionary = {
       ACCOUNT_REQUIRED: "请登录后使用无卡 ATM 取现。",
       ATM_TOO_SMALL: "此金额低于一张 ATM 钞票。请选择其他收款方式或更大金额。",
       BALANCE_CHANGED: "打开此页面后你的 LocaX 余额已变化。请确认新金额后再次提交。",
+      METHOD_UNAVAILABLE: "此收款方式暂不可用。请返回计算器选择其他方式。",
     },
   },
   orderStatus: {

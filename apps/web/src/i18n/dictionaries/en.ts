@@ -31,6 +31,7 @@ export const en = {
     courierLine: "Cash delivery adds a courier fee that depends on the area.",
     deliveryTitle: "Cash delivery areas in Bali",
     deliveryClosed: "Planned areas. Orders are not open yet.",
+    deliveryPaused: "Cash delivery is paused for now. Choose another payout method in the calculator.",
   },
   hero: {
     title1: "Turn Your USDT Into IDR.",
@@ -224,6 +225,7 @@ export const en = {
       ACCOUNT_REQUIRED: "Sign in to use cardless ATM.",
       ATM_TOO_SMALL: "This payout is below one ATM banknote. Pick another payout method or a larger amount.",
       BALANCE_CHANGED: "Your LocaX balance changed since this page opened. Check the new amount and submit again.",
+      METHOD_UNAVAILABLE: "This payout method is not available right now. Go back to the calculator and pick another one.",
     },
   },
   orderStatus: {

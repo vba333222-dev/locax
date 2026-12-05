@@ -40,6 +40,12 @@ export function parseTelegramHandle(input: string): string | null {
 // a numeric string can come back from jsonb as a number (PGlite), so read either and keep the string
 const wholeIdr = z.preprocess((v) => (typeof v === "number" ? String(v) : v), z.string().regex(/^\d+$/, "whole IDR").refine((v) => Number(v) >= 1000 && Number(v) <= 10_000_000, "Rp1,000 to Rp10,000,000"));
 
+/** Which payout methods customers can choose. At least one stays on, or nobody could order. */
+const payoutMethodsSchema = z
+  .object({ cash: z.boolean(), bank: z.boolean(), ewallet: z.boolean(), atm: z.boolean() })
+  .refine((m) => m.cash || m.bank || m.ewallet || m.atm, "keep at least one payout method on");
+export type PayoutMethods = z.infer<typeof payoutMethodsSchema>;
+
 const schemas = {
   pricing: pricingSchema,
   quote_validity_seconds: z.number().int().min(60).max(3600),
@@ -48,6 +54,7 @@ const schemas = {
   support_telegram: telegramName.nullable(),
   atm_note_idr: wholeIdr,
   withdraw_min_idr: wholeIdr,
+  payout_methods: payoutMethodsSchema,
 } as const;
 export type SettingKey = keyof typeof schemas;
 
@@ -63,6 +70,8 @@ export interface SettingValues {
   atm_note_idr: string;
   /** Smallest balance withdrawal a customer can request. */
   withdraw_min_idr: string;
+  /** Payout methods offered to customers; a switched-off one is hidden and refused for new orders. */
+  payout_methods: PayoutMethods;
 }
 
 /** Defaults are conservative: orders closed, 5-minute quotes (owner decision still open in RISKS.md). */
@@ -74,6 +83,7 @@ export const settingDefaults: SettingValues = {
   support_telegram: null,
   atm_note_idr: "100000",
   withdraw_min_idr: "10000",
+  payout_methods: { cash: true, bank: true, ewallet: true, atm: true },
 };
 
 export async function getSetting<K extends SettingKey>(db: Db, key: K): Promise<SettingValues[K]> {

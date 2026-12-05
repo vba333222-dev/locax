@@ -89,6 +89,17 @@ describe("orders with accounts", () => {
   });
   it("config tells the calculator about accounts and the ATM note", async () => {
     const c = await (await config(req("/api/config"))).json();
-    expect(c).toMatchObject({ accounts: true, atmNoteIdr: "100000" });
+    expect(c).toMatchObject({ accounts: true, atmNoteIdr: "100000", payoutMethods: { cash: true, bank: true, ewallet: true, atm: true } });
+  });
+  it("a payout method switched off in Admin disappears from config and refuses orders", async () => {
+    await setSetting(state.db!, "payout_methods", { cash: true, bank: true, ewallet: true, atm: false }, "owner");
+    try {
+      expect((await (await config(req("/api/config"))).json()).payoutMethods.atm).toBe(false);
+      const r = await order(req("/api/orders", atm));
+      expect(r.status).toBe(409);
+      expect((await r.json()).error).toBe("METHOD_UNAVAILABLE");
+    } finally {
+      await setSetting(state.db!, "payout_methods", { cash: true, bank: true, ewallet: true, atm: true }, "owner");
+    }
   });
 });

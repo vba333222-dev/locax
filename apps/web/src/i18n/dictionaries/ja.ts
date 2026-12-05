@@ -29,6 +29,7 @@ export const ja: Dictionary = {
     courierLine: "現金配達には、エリアに応じた配達料がかかります。",
     deliveryTitle: "バリ島の現金配達エリア",
     deliveryClosed: "予定エリアです。注文はまだ受け付けていません。",
+    deliveryPaused: "現金配達は現在一時停止中です。計算機で別の受取方法を選んでください。",
   },
   hero: {
     title1: "USDTをIDRに。",
@@ -222,6 +223,7 @@ export const ja: Dictionary = {
       ACCOUNT_REQUIRED: "カードレス ATM を使うにはログインしてください。",
       ATM_TOO_SMALL: "受取額が ATM 紙幣1枚未満です。別の受取方法か、より大きい金額を選んでください。",
       BALANCE_CHANGED: "このページを開いた後に LocaX 残高が変わりました。新しい金額を確認して、もう一度送信してください。",
+      METHOD_UNAVAILABLE: "この受取方法は現在ご利用いただけません。計算機に戻って別の方法を選んでください。",
     },
   },
   orderStatus: {

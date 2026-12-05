@@ -38,6 +38,8 @@ export function ExitBoards() {
   const s = useQuote();
   const t = s.dict.locations;
   const chosen = s.method === "cash" ? s.location?.slug : undefined;
+  // cash delivery switched off in Admin: the areas stay as information, without a way to pick one
+  const cashOn = s.methods.includes("cash");
   const [active, setActive] = useState<string | null>(null);
 
   const choose = (slug: string) => {
@@ -92,6 +94,7 @@ export function ExitBoards() {
                   </div>
                 )}
               </dl>
+              {cashOn ? (
               <button
                 type="button"
                 aria-pressed={isChosen}
@@ -106,6 +109,9 @@ export function ExitBoards() {
                   <Arrow strokeWidth={2.25} className="size-5" />
                 </span>
               </button>
+              ) : (
+                <p className="self-start text-pretty text-mist-300 lg:self-end">{s.dict.home.deliveryPaused}</p>
+              )}
             </div>
           </article>
         );

@@ -1,7 +1,7 @@
 import { getSetting } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
-import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, saveSupportTelegramAction, setOrdersEnabledAction, saveBalanceSettingsAction } from "../actions";
-import { btnCls, btnGhostCls, Field, Flash, inputCls, PageTitle, Panel, selectCls } from "../_ui";
+import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, saveSupportTelegramAction, setOrdersEnabledAction, saveBalanceSettingsAction, savePayoutMethodsAction } from "../actions";
+import { btnCls, btnGhostCls, checkCls, Field, Flash, inputCls, METHOD_LABEL, PageTitle, Panel, selectCls } from "../_ui";
 
 export const metadata = { title: "Settings" };
 
@@ -9,7 +9,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { db } = await requireAdmin("settings.write");
   const sp = await searchParams;
   const [p, validity, enabled, rc, tg] = await Promise.all([getSetting(db, "pricing"), getSetting(db, "quote_validity_seconds"), getSetting(db, "orders_enabled"), getSetting(db, "rate_config"), getSetting(db, "support_telegram")]);
-  const [atmNote, withdrawMin] = await Promise.all([getSetting(db, "atm_note_idr"), getSetting(db, "withdraw_min_idr")]);
+  const [atmNote, withdrawMin, methods] = await Promise.all([getSetting(db, "atm_note_idr"), getSetting(db, "withdraw_min_idr"), getSetting(db, "payout_methods")]);
   const num = (name: string, label: string, v: string, hint?: string) => <Field label={label} hint={hint}><input name={name} defaultValue={v} required inputMode="decimal" className={inputCls} /></Field>;
   return (
     <div className="space-y-5">
@@ -59,6 +59,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Field label="If sources disagree beyond the band"><select name="discrepancy" defaultValue={rc?.discrepancyAction ?? "warn"} className={selectCls}><option value="warn">Warn only</option><option value="block">Pause quotes</option></select></Field>
           <div className="flex gap-3 sm:col-span-2"><button className={btnCls}>Save rate settings</button><button name="reset" value="1" formNoValidate className={btnGhostCls}>Reset to environment defaults</button></div>
           <p className="text-xs text-mist-300 sm:col-span-2">{rc ? "Using admin-saved settings." : "Using the worker's environment defaults."} The market worker applies changes within about 10 seconds.</p>
+        </form>
+      </Panel>
+
+      <Panel title="Payout methods" description="What customers can choose in the calculator. A method switched off disappears there and new orders with it are refused; orders already placed carry on.">
+        <form action={savePayoutMethodsAction} aria-label="Payout methods" className="grid gap-4">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(["cash", "bank", "ewallet", "atm"] as const).map((k) => (
+              <label key={k} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-4 ring-1 ring-inset ring-mist-50/10 transition-colors hover:ring-mist-50/25 has-[:checked]:bg-mist-50/[0.05]">
+                <input type="checkbox" name={k} defaultChecked={methods[k]} className={checkCls} />
+                <span className="font-medium text-mist-50">{METHOD_LABEL[k]}</span>
+              </label>
+            ))}
+          </div>
+          <div><button className={btnCls}>Save payout methods</button></div>
         </form>
       </Panel>
 

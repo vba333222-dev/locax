@@ -332,6 +332,19 @@ export async function revealWithdrawalAction(_prev: unknown, f: FormData): Promi
   }
 }
 
+export async function savePayoutMethodsAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const on = (k: string) => f.get(k) === "on";
+  try {
+    await setSetting(db, "payout_methods", { cash: on("cash"), bank: on("bank"), ewallet: on("ewallet"), atm: on("atm") }, user.email);
+  } catch (e) {
+    if (e instanceof SettingError) redirect(flash("/admin/settings", "err", "Keep at least one payout method on, or nobody can order."));
+    throw e;
+  }
+  revalidatePath("/admin/settings");
+  redirect(flash("/admin/settings", "msg", "Payout methods saved. The calculator and new orders follow at once; existing orders are not affected."));
+}
+
 export async function saveBalanceSettingsAction(f: FormData): Promise<void> {
   const { user, db } = await requireAdmin("settings.write");
   const atmNote = parseIdrInput(str(f, "atmNote"));

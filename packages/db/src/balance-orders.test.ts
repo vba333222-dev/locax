@@ -7,7 +7,7 @@ import { addEntry, adjustBalance, ensureCustomer, getBalance } from "./balance";
 import { createOrder, expireDueOrders, listCustomerOrders, OrderError, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
 import { auditLog, balanceEntries, customers, networks, orderEvents, orders, settings } from "./schema";
 import { seed } from "./seed";
-import { setSetting } from "./settings";
+import { getSetting, setSetting } from "./settings";
 
 let db: Db;
 let close: () => Promise<void>;
@@ -39,8 +39,9 @@ beforeEach(async () => {
 });
 
 async function complete(reference: string, usdt: string) {
-  await recordDeposit(db, reference, { txHash: randomBytes(20).toString("hex"), amountUsdt: usdt, actor: "op" });
-  for (const s of ["UNDER_REVIEW", "APPROVED", "PAYING_OUT", "COMPLETED"] as const) await transitionOrder(db, reference, s, "op");
+  // the test clock, not the wall clock: a real "now" past the quote's expiry would make the deposit late
+  await recordDeposit(db, reference, { txHash: randomBytes(20).toString("hex"), amountUsdt: usdt, actor: "op" }, clock);
+  for (const s of ["UNDER_REVIEW", "APPROVED", "PAYING_OUT", "COMPLETED"] as const) await transitionOrder(db, reference, s, "op", undefined, clock);
 }
 
 describe("ATM orders", () => {
@@ -128,5 +129,17 @@ describe("review follow-ups", () => {
     await recordDeposit(db, o.reference, { txHash: randomBytes(20).toString("hex"), amountUsdt: o.quote.usdtToSend, actor: "op" }, clock);
     await setSetting(db, "atm_note_idr", "10000000", "t");
     await expect(requoteOrder(db, deps(), o.reference, "op")).rejects.toThrow(/reject the order and refund/i);
+  });
+});
+
+describe("payout method switches", () => {
+  it("all methods are on by default, at least one must stay on", async () => {
+    expect(await getSetting(db, "payout_methods")).toEqual({ cash: true, bank: true, ewallet: true, atm: true });
+    await expect(setSetting(db, "payout_methods", { cash: false, bank: false, ewallet: false, atm: false }, "t")).rejects.toThrow();
+  });
+  it("a switched-off method refuses new orders; the others still work", async () => {
+    await setSetting(db, "payout_methods", { cash: true, bank: true, ewallet: true, atm: false }, "t");
+    expect(await code(createOrder(db, deps(), { ...atm, customerId: c.id }))).toBe("METHOD_UNAVAILABLE");
+    expect(await code(createOrder(db, deps(), bank))).toBe("ok");
   });
 });
