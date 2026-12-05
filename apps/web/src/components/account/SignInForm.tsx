@@ -1,0 +1,142 @@
+"use client";
+
+import { useAuth, useSignIn, useSignUp } from "@clerk/nextjs";
+import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
+import { LoaderCircle, Mail } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { fmt } from "@/i18n";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { safeRedirect } from "./ledger";
+
+type T = Dictionary["signIn"];
+const RESEND_S = 30;
+
+/** Clerk error -> one of our plain messages. */
+function message(err: unknown, t: T): string {
+  const code = isClerkAPIResponseError(err) ? err.errors[0]?.code : undefined;
+  if (code === "form_code_incorrect" || code === "form_param_format_invalid") return t.errors.code;
+  if (code === "verification_expired") return t.errors.expired;
+  if (code === "too_many_requests" || (isClerkAPIResponseError(err) && err.status === 429)) return t.errors.tooMany;
+  if (code === "form_identifier_invalid" || code === "form_param_format_invalid_email_address") return t.errors.email;
+  return t.errors.generic;
+}
+
+/**
+ * Email -> 6-digit code. One screen signs in or signs up (Clerk "signUpIfMissing"), so it never reveals whether an email has an account.
+ */
+export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
+  const { isSignedIn } = useAuth();
+  const router = useRouter();
+  const target = safeRedirect(useSearchParams().get("redirect"), locale);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [wait, setWait] = useState(0);
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isSignedIn) router.replace(target);
+  }, [isSignedIn, router, target]);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
+
+  const go = (url: string) => (url.startsWith("http") ? window.location.assign(url) : router.replace(url));
+  const finalize = (flow: typeof signIn | typeof signUp) => flow.finalize({ navigate: ({ decorateUrl }) => go(decorateUrl(target)) });
+
+  async function sendCode(e?: FormEvent) {
+    e?.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t.errors.email);
+    setBusy(true);
+    setError(null);
+    const created = await signIn.create({ identifier: email.trim(), signUpIfMissing: true });
+    const sent = created.error ? created : await signIn.emailCode.sendCode();
+    setBusy(false);
+    if (sent.error) return setError(message(sent.error, t));
+    setStep("code");
+    setCode("");
+    setWait(RESEND_S);
+    requestAnimationFrame(() => codeRef.current?.focus());
+  }
+
+  async function verify(value: string) {
+    if (busy) return;
+    if (!/^\d{6}$/.test(value)) return setError(t.errors.code);
+    setBusy(true);
+    setError(null);
+    const { error: err } = await signIn.emailCode.verifyCode({ code: value });
+    if (err && isClerkAPIResponseError(err) && err.errors[0]?.code === "sign_up_if_missing_transfer") {
+      // a new email: the verified address moves to a sign-up, which completes without further fields
+      const up = await signUp.create({ transfer: true });
+      if (!up.error && signUp.status === "complete") return void (await finalize(signUp));
+      setBusy(false);
+      return setError(message(up.error, t));
+    }
+    if (!err && signIn.status === "complete") return void (await finalize(signIn));
+    setBusy(false);
+    setError(message(err, t));
+  }
+
+  return (
+    <Card className="mx-auto w-full max-w-md p-6 sm:p-8">
+      {step === "email" ? (
+        <form onSubmit={sendCode} noValidate className="grid gap-5">
+          <Input label={t.email} name="email" type="email" autoComplete="email" inputMode="email" spellCheck={false} autoCapitalize="off" required value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} />
+          <Button type="submit" variant="primary" size="lg" disabled={busy} aria-busy={busy}>
+            {busy ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <Mail aria-hidden className="size-5" />}
+            {busy ? t.sending : t.send}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={(e) => (e.preventDefault(), void verify(code))} noValidate className="grid gap-5">
+          <div>
+            <h2 className="font-dusk-display text-2xl font-semibold tracking-tight text-mist-50">{t.codeTitle}</h2>
+            <p className="mt-2 text-pretty text-mist-200">{fmt(t.codeIntro, { email: email.trim() })}</p>
+          </div>
+          <Input
+            ref={codeRef}
+            label={t.code}
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="\d{6}"
+            maxLength={6}
+            spellCheck={false}
+            value={code}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+              setCode(v);
+              if (v.length === 6) void verify(v);
+            }}
+            inputClassName="font-mono text-2xl tracking-[0.4em] tabular-nums"
+            error={error ?? undefined}
+          />
+          <Button type="submit" variant="primary" size="lg" disabled={busy} aria-busy={busy}>
+            {busy && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+            {busy ? t.verifying : t.verify}
+          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <button type="button" onClick={() => (setStep("email"), setError(null))} className="min-h-11 font-medium text-mist-200 underline-offset-4 hover:text-mist-50 hover:underline">
+              {t.otherEmail}
+            </button>
+            <button type="button" onClick={() => void sendCode()} disabled={wait > 0 || busy} className="min-h-11 font-medium text-ember-300 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-mist-300 disabled:no-underline">
+              <span aria-live="polite">{wait > 0 ? fmt(t.resendIn, { s: String(wait) }) : t.resend}</span>
+            </button>
+          </div>
+        </form>
+      )}
+    </Card>
+  );
+}

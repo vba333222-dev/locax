@@ -6,6 +6,7 @@ import { PageTransition } from "@/components/motion/PageTransition";
 import { Shader } from "@/components/motion/Shader";
 import { SplitText } from "@/components/motion/SplitText";
 import { DeviceOrders } from "@/components/track/DeviceOrders";
+import { LazyTrackAccountOrders } from "@/components/account/LazyTrackAccountOrders";
 import { TrackForm } from "@/components/track/TrackForm";
 import { getDictionary } from "@/i18n";
 import { localeHref } from "@/i18n/config";
@@ -36,6 +37,7 @@ export default async function TrackPage({ params }: LocaleParams) {
             <TrackForm locale={locale} t={t} />
             <p className="mt-8 max-w-xl text-sm text-mist-300">{t.noLookup}</p>
             <DeviceOrders locale={locale} t={t} statuses={dict.orderStatus.statuses} links={{ guide: dict.calc.guideLink, calculator: dict.nav.tryCalculator }} />
+            <LazyTrackAccountOrders locale={locale} t={dict.account} statuses={dict.orderStatus.statuses} />
           </Container>
         </section>
         <CtaBand

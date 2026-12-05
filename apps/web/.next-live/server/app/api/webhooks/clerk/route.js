@@ -1,0 +1,13 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/webhooks/clerk/route.js")
+R.c("server/chunks/[root-of-the-server]__1emdz2xxgxkz6._.js")
+R.c("server/chunks/[root-of-the-server]__0hlxx302yaxip._.js")
+R.c("server/chunks/node_modules_next_1zdbrneapig6o._.js")
+R.c("server/chunks/node_modules_next_dist_11hka1g78n6g5._.js")
+R.c("server/chunks/_0cxs4dgt06ltx._.js")
+R.c("server/chunks/node_modules_next_dist_0uh83i21o9szg._.js")
+R.c("server/chunks/_03qhtq_qoj4q6._.js")
+R.c("server/chunks/_1ha9xiiejngv0._.js")
+R.c("server/chunks/[root-of-the-server]__02_2sm-ocfxhk._.js")
+R.c("server/chunks/044u_web__next-internal_server_app_api_webhooks_clerk_route_actions_1u1aq54zlh42g.js")
+R.m(60431)
+module.exports=R.m(60431).exports

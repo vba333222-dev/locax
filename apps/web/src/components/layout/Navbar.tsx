@@ -13,6 +13,11 @@ import { Magnetic } from "@/components/motion/Magnetic";
 import { spring } from "@/components/motion/tokens";
 import { localeHref, switchLocalePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import dynamic from "next/dynamic";
+
+// customer accounts are decided at build time; without them Clerk is never loaded or called
+const ACCOUNTS = process.env.NEXT_PUBLIC_ACCOUNTS === "1";
+const AccountChip = ACCOUNTS ? dynamic(() => import("@/components/account/AccountChip").then((x) => x.AccountChip), { ssr: false, loading: () => <span aria-hidden className="h-10 w-20" /> }) : () => null;
 
 // Home sections by hash (so they also work from other pages) and the two companion pages by route.
 const links = [
@@ -173,6 +178,7 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
             </ul>
 
             <div className="relative hidden items-center gap-3 lg:flex">
+              {ACCOUNTS && <AccountChip locale={locale} labels={dict} />}
               <LanguageSwitch locale={locale} pathname={pathname} group="bar" />
               <Magnetic>
                 <CtaLink href={`${home}#calculator`} className="text-[0.9375rem]">
@@ -225,6 +231,7 @@ export function Navbar({ locale, dict }: { locale: Locale; dict: Dictionary["nav
           <div className="self-start">
             <LanguageSwitch locale={locale} pathname={pathname} group="sheet" />
           </div>
+          {ACCOUNTS && <AccountChip locale={locale} labels={dict} onNavigate={closeMenu} large />}
           <CtaLink href={`${home}#calculator`} onClick={closeMenu} className="min-h-14 text-lg">
             <WhenOpen open={dict.getStarted} closed={dict.tryCalculator} />
           </CtaLink>

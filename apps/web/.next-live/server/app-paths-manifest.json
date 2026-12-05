@@ -21,6 +21,8 @@
   "/admin/promos/[id]/page": "app/admin/promos/[id]/page.js",
   "/admin/promos/page": "app/admin/promos/page.js",
   "/admin/settings/page": "app/admin/settings/page.js",
+  "/api/account/route": "app/api/account/route.js",
+  "/api/account/withdrawals/route": "app/api/account/withdrawals/route.js",
   "/api/config/route": "app/api/config/route.js",
   "/api/health/route": "app/api/health/route.js",
   "/api/orders/[reference]/cancel/route": "app/api/orders/[reference]/cancel/route.js",
@@ -29,6 +31,7 @@
   "/api/promo/check/route": "app/api/promo/check/route.js",
   "/api/rate/route": "app/api/rate/route.js",
   "/api/rate/stream/route": "app/api/rate/stream/route.js",
+  "/api/webhooks/clerk/route": "app/api/webhooks/clerk/route.js",
   "/icon.svg/route": "app/icon.svg/route.js",
   "/robots.txt/route": "app/robots.txt/route.js",
   "/sitemap.xml/route": "app/sitemap.xml/route.js"

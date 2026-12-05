@@ -257,6 +257,18 @@
       "namedRegex": "^/admin/settings(?:/)?$"
     },
     {
+      "page": "/api/account",
+      "regex": "^/api/account(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/account(?:/)?$"
+    },
+    {
+      "page": "/api/account/withdrawals",
+      "regex": "^/api/account/withdrawals(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/account/withdrawals(?:/)?$"
+    },
+    {
       "page": "/api/config",
       "regex": "^/api/config(?:/)?$",
       "routeKeys": {},
@@ -291,6 +303,12 @@
       "regex": "^/api/rate/stream(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/rate/stream(?:/)?$"
+    },
+    {
+      "page": "/api/webhooks/clerk",
+      "regex": "^/api/webhooks/clerk(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/webhooks/clerk(?:/)?$"
     },
     {
       "page": "/icon.svg",

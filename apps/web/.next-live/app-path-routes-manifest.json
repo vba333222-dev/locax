@@ -21,6 +21,8 @@
   "/admin/promos/[id]/page": "/admin/promos/[id]",
   "/admin/promos/page": "/admin/promos",
   "/admin/settings/page": "/admin/settings",
+  "/api/account/route": "/api/account",
+  "/api/account/withdrawals/route": "/api/account/withdrawals",
   "/api/config/route": "/api/config",
   "/api/health/route": "/api/health",
   "/api/orders/[reference]/cancel/route": "/api/orders/[reference]/cancel",
@@ -29,6 +31,7 @@
   "/api/promo/check/route": "/api/promo/check",
   "/api/rate/route": "/api/rate",
   "/api/rate/stream/route": "/api/rate/stream",
+  "/api/webhooks/clerk/route": "/api/webhooks/clerk",
   "/icon.svg/route": "/icon.svg",
   "/robots.txt/route": "/robots.txt",
   "/sitemap.xml/route": "/sitemap.xml"

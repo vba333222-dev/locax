@@ -508,3 +508,11 @@ test("demo mode: no promo field (there is no server to check a code), and the wo
   await expect(page.getByRole("button", { name: "Have a promo code?" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Into IDR");
 });
+
+test("accounts off (no Clerk keys): no sign-in, account pages 404, ATM shows no split", async ({ page }) => {
+  await page.goto("/en");
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await page.getByRole("region", { name: "Exchange calculator" }).getByRole("radio", { name: "ATM cardless" }).click();
+  await expect(page.getByTestId("atm-split")).toHaveCount(0);
+  for (const p of ["/en/account", "/en/sign-in"]) expect((await page.goto(p))?.status()).toBe(404);
+});

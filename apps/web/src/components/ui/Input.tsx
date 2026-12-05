@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useId, type ComponentPropsWithRef, type ReactNode, type SelectHTMLAttributes } from "react";
 
 /** Shared label / hint / error wrapper for fields on night surfaces. The error sits on a paper chip (tested contrast). */
 function Field({ id, label, hint, error, className, children }: { id: string; label: string; hint?: string; error?: string; className?: string; children: ReactNode }) {
@@ -30,7 +30,7 @@ const box = (error?: string) =>
   );
 const control = "w-full min-w-0 bg-transparent py-2.5 text-mist-50 outline-none placeholder:text-mist-300";
 
-type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+type InputProps = ComponentPropsWithRef<"input"> & {
   label: string;
   hint?: string;
   error?: string;

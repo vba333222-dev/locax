@@ -3,4 +3,4 @@
 :HL["/_next/static/media/onest_latin-s.p.0zctgtcp9xj58.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":128}]]
 1:[["children",{"s":{"n":"locale","t":"d","k":"en","s":["admin","api"]},"h":65584,"c":"$Q2"}]]
-0:{"b":"5W50FJylcA8kbr296Z8DB","t":{"t":{"s":"","h":131152,"c":"$Q1"}}}
+0:{"b":"9PqGtRphP0sqhmmj0ukLq","t":{"t":{"s":"","h":131152,"c":"$Q1"}}}
