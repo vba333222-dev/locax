@@ -43,6 +43,13 @@
       "when": 1796421642054,
       "tag": "0005_fancy_inertia",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796458191085,
+      "tag": "0006_supreme_stellaris",
+      "breakpoints": true
     }
   ]
 }

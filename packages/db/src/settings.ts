@@ -36,12 +36,18 @@ export function parseTelegramHandle(input: string): string | null {
   return m && telegramName.safeParse(m[1]).success ? m[1]! : null;
 }
 
+/** Whole rupiah from Rp1,000 to Rp10,000,000, as a string (money is never a float). */
+// a numeric string can come back from jsonb as a number (PGlite), so read either and keep the string
+const wholeIdr = z.preprocess((v) => (typeof v === "number" ? String(v) : v), z.string().regex(/^\d+$/, "whole IDR").refine((v) => Number(v) >= 1000 && Number(v) <= 10_000_000, "Rp1,000 to Rp10,000,000"));
+
 const schemas = {
   pricing: pricingSchema,
   quote_validity_seconds: z.number().int().min(60).max(3600),
   orders_enabled: z.boolean(),
   rate_config: rateConfigSchema.nullable(),
   support_telegram: telegramName.nullable(),
+  atm_note_idr: wholeIdr,
+  withdraw_min_idr: wholeIdr,
 } as const;
 export type SettingKey = keyof typeof schemas;
 
@@ -53,6 +59,10 @@ export interface SettingValues {
   rate_config: RateConfigSetting | null;
   /** Public support contact shown on the site; null = no contact shown. */
   support_telegram: string | null;
+  /** Banknote multiple a cardless ATM pays; the rest of an ATM payout goes to the customer's balance. */
+  atm_note_idr: string;
+  /** Smallest balance withdrawal a customer can request. */
+  withdraw_min_idr: string;
 }
 
 /** Defaults are conservative: orders closed, 5-minute quotes (owner decision still open in RISKS.md). */
@@ -62,6 +72,8 @@ export const settingDefaults: SettingValues = {
   orders_enabled: false,
   rate_config: null,
   support_telegram: null,
+  atm_note_idr: "100000",
+  withdraw_min_idr: "10000",
 };
 
 export async function getSetting<K extends SettingKey>(db: Db, key: K): Promise<SettingValues[K]> {

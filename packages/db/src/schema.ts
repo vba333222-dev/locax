@@ -93,6 +93,17 @@ export const promoCodes = pgTable(
   (t) => [index("promo_codes_promo_idx").on(t.promoId)],
 );
 
+/** A signed-in customer (Clerk). Created on first use; the balance lives in balance_entries, never here. */
+export const customers = pgTable("customers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clerkUserId: text("clerk_user_id").notNull().unique(),
+  email: text("email").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const LEDGER_KINDS = ["atm_remainder", "order_use", "order_use_return", "withdrawal", "withdrawal_return", "adjustment"] as const;
+export const WITHDRAWAL_STATUSES = ["REQUESTED", "PAID", "REJECTED"] as const;
+
 export const orders = pgTable(
   "orders",
   {
@@ -136,6 +147,13 @@ export const orders = pgTable(
     depositTxHash: text("deposit_tx_hash"),
     depositReceivedUsdt: numeric("deposit_received_usdt", { precision: 28, scale: 8 }),
 
+    /** Set when a signed-in customer placed the order (required for ATM while accounts are on). */
+    customerId: uuid("customer_id").references(() => customers.id),
+    /** ATM only: whole banknotes paid at the ATM, and the remainder credited to the balance on completion. */
+    atmIdr: numeric("atm_idr", { precision: 24, scale: 0 }),
+    remainderIdr: numeric("remainder_idr", { precision: 24, scale: 0 }),
+    /** Balance taken into this order; payout_idr already includes it. */
+    balanceUsedIdr: numeric("balance_used_idr", { precision: 24, scale: 0 }).notNull().default("0"),
     customerName: text("customer_name").notNull(),
     customerContact: text("customer_contact").notNull(),
     /** AES-256-GCM encrypted JSON (bank/e-wallet/delivery details). See crypto.ts. */
@@ -150,11 +168,62 @@ export const orders = pgTable(
     index("orders_expiry_idx").on(t.status, t.quoteExpiresAt),
     index("orders_created_idx").on(t.createdAt),
     index("orders_promo_idx").on(t.promoId),
+    index("orders_customer_idx").on(t.customerId),
     // One on-chain deposit can fund at most one order. The check in recordDeposit is only a friendly pre-check; this is the guarantee.
     uniqueIndex("orders_deposit_tx_unique").on(t.depositTxHash),
     check("orders_method", sql`${t.payoutMethod} in ('cash','bank','ewallet','atm')`),
     check("orders_amounts_pos", sql`${t.usdtAmount} > 0 and ${t.usdtToSend} >= ${t.usdtAmount} and ${t.rateIdr} > 0`),
     check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.spreadIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`),
+  ],
+);
+
+export const withdrawals = pgTable(
+  "withdrawals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: uuid("customer_id").notNull().references(() => customers.id),
+    amountIdr: numeric("amount_idr", { precision: 24, scale: 0 }).notNull(),
+    method: text("method").notNull(),
+    /** AES-256-GCM encrypted JSON (bank or e-wallet account). */
+    detailsEnc: text("details_enc").notNull(),
+    status: text("status").notNull().default("REQUESTED"),
+    adminNote: text("admin_note"),
+    paidRef: text("paid_ref"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    decidedAt: ts("decided_at"),
+    decidedBy: text("decided_by"),
+  },
+  (t) => [
+    index("withdrawals_status_idx").on(t.status, t.createdAt),
+    // one open request per customer
+    uniqueIndex("withdrawals_one_open").on(t.customerId).where(sql`${t.status} = 'REQUESTED'`),
+    check("withdrawals_amount_pos", sql`${t.amountIdr} > 0`),
+    check("withdrawals_method", sql`${t.method} in ('bank','ewallet')`),
+    check("withdrawals_status", sql`${t.status} in ('REQUESTED','PAID','REJECTED')`),
+  ],
+);
+
+/** The balance ledger: rows are only ever inserted. A customer's balance is the sum of their rows. */
+export const balanceEntries = pgTable(
+  "balance_entries",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    customerId: uuid("customer_id").notNull().references(() => customers.id),
+    amountIdr: numeric("amount_idr", { precision: 24, scale: 0 }).notNull(),
+    kind: text("kind").notNull(),
+    orderId: uuid("order_id").references(() => orders.id),
+    withdrawalId: uuid("withdrawal_id").references(() => withdrawals.id),
+    note: text("note"),
+    actor: text("actor").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("balance_customer_idx").on(t.customerId, t.createdAt),
+    // a retry can never credit or return twice
+    uniqueIndex("balance_order_kind").on(t.orderId, t.kind).where(sql`${t.orderId} is not null`),
+    uniqueIndex("balance_withdrawal_kind").on(t.withdrawalId, t.kind).where(sql`${t.withdrawalId} is not null`),
+    check("balance_amount_nonzero", sql`${t.amountIdr} <> 0`),
+    check("balance_kind", sql`${t.kind} in ('atm_remainder','order_use','order_use_return','withdrawal','withdrawal_return','adjustment')`),
   ],
 );
 
@@ -216,4 +285,4 @@ export const auditLog = pgTable(
   (t) => [index("audit_created_idx").on(t.createdAt)],
 );
 
-export const schema = { settings, networks, locations, promos, promoCodes, orders, orderEvents, adminUsers, adminSessions, auditLog };
+export const schema = { settings, networks, locations, promos, promoCodes, customers, orders, withdrawals, balanceEntries, orderEvents, adminUsers, adminSessions, auditLog };
