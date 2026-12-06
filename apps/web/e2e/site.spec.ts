@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const paths = ["", "/kuta", "/denpasar", "/guide", "/track", "/terms", "/privacy", "/risk-disclosure"];
+const paths = ["", "/kuta", "/denpasar", "/rate", "/cash-in-bali", "/guide", "/track", "/terms", "/privacy", "/risk-disclosure"];
 const locales = ["en", "ru", "zh", "ja"];
 
 for (const locale of locales) {

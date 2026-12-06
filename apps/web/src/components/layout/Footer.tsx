@@ -11,6 +11,8 @@ export function Footer({ locale, dict, live }: { locale: Locale; dict: Dictionar
     { href: "/guide", label: dict.nav.guide },
     { href: "/kuta", label: dict.area.kuta.nav },
     { href: "/denpasar", label: dict.area.denpasar.nav },
+    { href: "/rate", label: dict.rate.nav },
+    { href: "/cash-in-bali", label: dict.cash.nav },
     { href: "/track", label: dict.nav.track },
   ];
   const links = [

@@ -69,3 +69,15 @@ test("public API exposes the rate but not internals, and status is not exposed b
   expect(JSON.stringify(body)).not.toMatch(/token|sources|error/i);
   expect((await request.get("/api/status")).status()).toBe(404);
 });
+
+test("the rate page server-renders today's rate and the payout table for crawlers", async ({ request }) => {
+  test.setTimeout(150_000);
+  // ISR: the build ran without a market feed, so poll until the page has regenerated with a live number.
+  await expect
+    .poll(async () => (await (await request.get("/en/rate")).text()).includes("Rp16,500"), { timeout: 120_000, intervals: [5_000] })
+    .toBe(true);
+  const html = await (await request.get("/en/rate")).text();
+  expect(html).toContain("What you receive");
+  expect(html).toContain("1000 USDT");
+  expect(html).toContain('"@type":"ExchangeRateSpecification"');
+});

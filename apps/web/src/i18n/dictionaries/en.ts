@@ -808,6 +808,134 @@ export const en = {
       ]
     }
   },
+  "rate": {
+    "nav": "USDT to IDR rate today",
+    "metaTitle": "USDT to IDR rate today in Bali, live",
+    "metaText": "Today's USDT to rupiah rate in Bali, updated every minute, and exactly how much cash you receive for 100, 500 or 1,000 USDT after every fee.",
+    "title": "USDT to IDR rate today",
+    "intro": "The live market price of USDT in rupiah, and what you actually receive once every fee is taken off.",
+    "market": "Market rate for 1 USDT",
+    "updated": "Updated {time} Bali time (WITA). Bid price from {source}, refreshed every minute.",
+    "unavailable": "The live rate is not available right now. The calculator shows a quote again as soon as a fresh market price is back.",
+    "tableTitle": "What you receive",
+    "colSend": "You send",
+    "colGet": "You receive",
+    "colPer": "Per USDT",
+    "tableNote": "On {network}, after the {spread}% rate spread, the {service}% service fee and the network fee. Cash delivery adds a courier fee, charged separately: {couriers}.",
+    "outOfRange": "Outside the limits",
+    "howTitle": "How the price is made",
+    "how": [
+      {
+        "title": "The market price",
+        "text": "We read the bid price for USDT/IDR on an Indonesian exchange, live. The bid is what buyers pay right now, so it is the realistic price for selling USDT."
+      },
+      {
+        "title": "Spread and service fee",
+        "text": "A small rate spread and a service fee are taken from the converted amount. Both are shown as their own lines, never hidden inside the rate."
+      },
+      {
+        "title": "Network and courier",
+        "text": "The blockchain network fee is deducted from your payout. For cash delivery, the courier fee depends on the area and is charged separately."
+      }
+    ],
+    "calcText": "Type any amount to see the full breakdown, line by line.",
+    "faqTitle": "Questions about the rate",
+    "faq": [
+      {
+        "q": "Why is this rate lower than the one on Google?",
+        "a": "Google shows a mid-market reference halfway between buying and selling. Selling USDT for rupiah happens at the buying (bid) price, which is a little lower."
+      },
+      {
+        "q": "How often does the rate change?",
+        "a": "The market price moves all the time. This page refreshes about every minute, and the calculator follows the live price."
+      },
+      {
+        "q": "Is the rate fixed when I order?",
+        "a": "Yes, for a limited time. Your quote is locked when you create the order, and the payout shown is what we pay for a matching deposit that arrives in time."
+      }
+    ],
+    "ctaTitle": "Is USDT the best way for you to get cash?",
+    "ctaText": "Compare an ATM, a money changer, an exchange app and cash delivery side by side."
+  },
+  "cash": {
+    "nav": "Ways to get cash in Bali",
+    "metaTitle": "USDT to cash in Bali: ATM vs money changer vs delivery",
+    "metaText": "Holding USDT in Bali? Compare four ways to turn it into rupiah cash: an ATM, a money changer, an exchange app and cash delivery. Costs, time and pitfalls.",
+    "title": "USDT to cash in Bali: four ways compared",
+    "intro": "If you hold USDT and need rupiah in your hand, there are four realistic ways to get it. They differ in what you need, what they cost and what can go wrong.",
+    "cols": {
+      "way": "Way",
+      "need": "What you need",
+      "cost": "What it costs",
+      "time": "How long",
+      "watch": "Watch out for"
+    },
+    "rows": [
+      {
+        "name": "Foreign card at an ATM",
+        "need": "Your USDT already sold into your home bank account, and a card that works abroad.",
+        "cost": "Your bank's foreign fee and currency margin, plus an ATM fee at some banks (Bank Mandiri started charging foreign cards in February 2026).",
+        "time": "Days to sell the USDT and move the money home, then minutes at the ATM.",
+        "watch": "Machines pay out only a few million rupiah per withdrawal. Decline the offer to convert in your home currency, and prefer ATMs inside banks."
+      },
+      {
+        "name": "Money changer",
+        "need": "Foreign banknotes, such as US or Australian dollars.",
+        "cost": "Low at a licensed changer. The margin is built into the rate.",
+        "time": "Minutes.",
+        "watch": "Money changers trade banknotes, not USDT. Use licensed changers only and count your cash before you leave."
+      },
+      {
+        "name": "Exchange app or P2P",
+        "need": "Identity verification, and an Indonesian bank account or e-wallet to receive rupiah.",
+        "cost": "Low trading fees, but you still need a way to turn a bank balance into cash.",
+        "time": "Minutes to days, depending on verification.",
+        "watch": "Short-stay visitors often cannot open the account. In P2P trades you depend on a stranger, and bank accounts can be frozen."
+      },
+      {
+        "name": "LocaX cash delivery",
+        "need": "USDT on TRC-20 or BEP-20, and an address in Kuta or Denpasar.",
+        "cost": "A rate spread, a service fee and the network fee, plus a courier fee by area. Every line is shown before you confirm.",
+        "time": "A courier brings the cash after your transfer is confirmed. The estimate is shown before you order.",
+        "watch": "Only Kuta and Denpasar for now. Keep your order reference ready and count the cash at handover."
+      }
+    ],
+    "exampleTitle": "A real example, right now",
+    "example": "500 USDT with LocaX at today's rate: you receive {payout} in cash. Delivery in {area} adds a courier fee of {courier}.",
+    "exampleLink": "See today's rate in full",
+    "notBestTitle": "When LocaX is not your best option",
+    "notBest": [
+      {
+        "title": "You carry foreign cash",
+        "text": "If you already have dollars or euros in banknotes, a licensed money changer is usually the cheapest way to rupiah."
+      },
+      {
+        "title": "You have a fee-free travel card",
+        "text": "If your money is already on a card without foreign fees, an ATM inside a bank is simple for smaller amounts."
+      },
+      {
+        "title": "You live here with a local account",
+        "text": "With an Indonesian bank account and a verified exchange app, selling on the app and withdrawing from your own bank is often cheaper."
+      }
+    ],
+    "faqTitle": "Questions about getting cash",
+    "faq": [
+      {
+        "q": "Can I withdraw crypto at a Bali ATM?",
+        "a": "No. ATMs pay out from bank cards. USDT has to be sold for money in a bank account first, which takes time and fees."
+      },
+      {
+        "q": "Do money changers in Bali take USDT?",
+        "a": "Licensed money changers trade foreign banknotes. For USDT you need an exchange, a P2P trade or a service like LocaX."
+      },
+      {
+        "q": "How much does LocaX charge?",
+        "a": "A rate spread, a service fee and the network fee, all taken from the payout and shown line by line, plus a courier fee for cash delivery. Today's numbers are on the rate page."
+      }
+    ],
+    "ctaTitle": "See what 500 USDT is worth today",
+    "ctaText": "The live rate, every fee, and the exact rupiah you receive."
+  },
 };
 
 export type Dictionary = typeof en;
