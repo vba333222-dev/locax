@@ -107,6 +107,8 @@ export const customers = pgTable("customers", {
   profileUpdatedAt: ts("profile_updated_at"),
 });
 
+/** What a manual adjustment is for: sets its sign rule, the customer's wording and how finance counts it. */
+export const ADJUSTMENT_TYPES = ["order_correction", "compensation", "cash_payout", "other"] as const;
 export const LEDGER_KINDS = ["atm_remainder", "order_use", "order_use_return", "withdrawal", "withdrawal_return", "adjustment"] as const;
 export const WITHDRAWAL_STATUSES = ["REQUESTED", "PAID", "REJECTED"] as const;
 
@@ -225,16 +227,19 @@ export const balanceEntries = pgTable(
     orderId: uuid("order_id").references(() => orders.id),
     withdrawalId: uuid("withdrawal_id").references(() => withdrawals.id),
     note: text("note"),
+    /** Only on kind 'adjustment' (required there): one of ADJUSTMENT_TYPES. */
+    adjustmentType: text("adjustment_type"),
     actor: text("actor").notNull(),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [
     index("balance_customer_idx").on(t.customerId, t.createdAt),
-    // a retry can never credit or return twice
-    uniqueIndex("balance_order_kind").on(t.orderId, t.kind).where(sql`${t.orderId} is not null`),
+    // a retry can never credit or return twice; an order may be corrected by hand more than once
+    uniqueIndex("balance_order_kind").on(t.orderId, t.kind).where(sql`${t.orderId} is not null and ${t.kind} <> 'adjustment'`),
     uniqueIndex("balance_withdrawal_kind").on(t.withdrawalId, t.kind).where(sql`${t.withdrawalId} is not null`),
     check("balance_amount_nonzero", sql`${t.amountIdr} <> 0`),
     check("balance_kind", sql`${t.kind} in ('atm_remainder','order_use','order_use_return','withdrawal','withdrawal_return','adjustment')`),
+    check("balance_adjustment_type", sql`(${t.kind} = 'adjustment') = (${t.adjustmentType} is not null) and (${t.adjustmentType} is null or ${t.adjustmentType} in ('order_correction','compensation','cash_payout','other'))`),
   ],
 );
 

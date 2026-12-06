@@ -98,7 +98,7 @@ describe("ledger", () => {
     const c = await ensureCustomer(db, "user_1", "a@x.com");
     await adjustBalance(db, c.id, "100", "first", "o");
     await adjustBalance(db, c.id, "200", "second", "o");
-    const ok = await db.transaction((tx) => addEntry(tx, { customerId: c.id, amountIdr: "300", kind: "adjustment", note: "third", actor: "o" }));
+    const ok = await db.transaction((tx) => addEntry(tx, { customerId: c.id, amountIdr: "300", kind: "adjustment", adjustmentType: "other", note: "third", actor: "o" }));
     expect(ok).toBe(true);
     expect((await listEntries(db, c.id)).map((e) => e.amountIdr)).toEqual(["300", "200", "100"]);
   });

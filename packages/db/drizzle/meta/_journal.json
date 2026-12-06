@@ -71,6 +71,13 @@
       "when": 1796554430862,
       "tag": "0009_talented_zuras",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796559896778,
+      "tag": "0010_certain_nighthawk",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
-import { addEntry, adjustBalance, ensureCustomer, getBalance } from "./balance";
+import { addEntry, adjustBalance, ensureCustomer, getBalance, listEntries } from "./balance";
 import { createOrder, expireDueOrders, listCustomerOrders, OrderError, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
 import { auditLog, balanceEntries, customers, networks, orderEvents, orders, settings } from "./schema";
 import { seed } from "./seed";
@@ -67,6 +67,32 @@ describe("ATM orders", () => {
     await setSetting(db, "atm_note_idr", "10000000", "t");
     expect(await code(createOrder(db, deps(), { ...atm, usdt: "100", customerId: c.id }))).toBe("ATM_TOO_SMALL");
     expect(await db.select().from(orders)).toHaveLength(0);
+  });
+});
+
+describe("typed adjustments", () => {
+  const err = (p: Promise<unknown>) => p.then(() => "ok", (e) => (e as { code?: string }).code ?? (e as Error).message);
+  it("hold each type to its sign", async () => {
+    expect(await err(adjustBalance(db, c.id, "-100", "sorry", "o", { type: "compensation" }))).toBe("INVALID_INPUT");
+    expect(await err(adjustBalance(db, c.id, "100", "paid at the office", "o", { type: "cash_payout" }))).toBe("INVALID_INPUT");
+    await adjustBalance(db, c.id, "5000", "sorry for the delay", "o", { type: "compensation" });
+    await adjustBalance(db, c.id, "-2000", "paid at the office", "o", { type: "cash_payout" });
+    await adjustBalance(db, c.id, "100", "seed", "o");
+    expect((await listEntries(db, c.id)).map((e) => [e.amountIdr, e.adjustmentType])).toEqual([["100", "other"], ["-2000", "cash_payout"], ["5000", "compensation"]]);
+  });
+  it("order corrections need this customer's order, take any case, and can repeat; the remainder is still credited once", async () => {
+    const o = await createOrder(db, deps(), { ...atm, customerId: c.id });
+    const other = await ensureCustomer(db, "user_2", "other@example.com");
+    expect(await err(adjustBalance(db, c.id, "500", "remainder short", "o", { type: "order_correction" }))).toBe("INVALID_INPUT");
+    expect(await err(adjustBalance(db, other.id, "500", "remainder short", "o", { type: "order_correction", reference: o.reference }))).toBe("NOT_FOUND");
+    expect(await err(adjustBalance(db, c.id, "500", "remainder short", "o", { type: "order_correction", reference: "LX-NOPE" }))).toBe("NOT_FOUND");
+    await adjustBalance(db, c.id, "500", "remainder short", "o", { type: "order_correction", reference: ` ${o.reference.toLowerCase()} ` });
+    await adjustBalance(db, c.id, "-200", "corrected too much", "o", { type: "order_correction", reference: o.reference });
+    await complete(o.reference, o.quote.usdtToSend);
+    const rows = await listEntries(db, c.id);
+    expect(rows.filter((e) => e.kind === "adjustment").map((e) => [e.reference, e.adjustmentType])).toEqual([["" + o.reference, "order_correction"], [o.reference, "order_correction"]]);
+    expect(rows.filter((e) => e.kind === "atm_remainder")).toHaveLength(1);
+    expect(await getBalance(db, c.id)).toBe(String(300 + Number(o.atm!.remainderIdr)));
   });
 });
 
