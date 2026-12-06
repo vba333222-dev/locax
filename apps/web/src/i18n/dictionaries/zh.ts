@@ -681,6 +681,7 @@ export const zh: Dictionary = {
       withdrawal_return: "提现已退回余额",
       adjustment: "LocaX 调整",
     },
+    adjustmentTypes: { order_correction: "{ref} 的更正", compensation: "来自 LocaX", cash_payout: "已以现金支付给你", other: "LocaX 调整" },
     withdrawTitle: "提现余额",
     amount: "金额",
     minimum: "最低 {min}。",

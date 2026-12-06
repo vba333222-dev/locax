@@ -19,6 +19,14 @@ const KIND: Record<string, string> = {
   withdrawal_return: "Withdrawal rejected, returned",
   adjustment: "Adjustment",
 };
+// the four kinds of manual adjustment: what each is for and the sign it takes
+const TYPES = [
+  { value: "order_correction", label: "Order correction", hint: "An order's amount was wrong. + or −; needs the order reference." },
+  { value: "compensation", label: "Compensation", hint: "Goodwill from LocaX. + only; counted as a cost." },
+  { value: "cash_payout", label: "Paid in cash", hint: "The balance was paid out by hand. − only; not a cost." },
+  { value: "other", label: "Other", hint: "Anything else. + or −; explain it in the reason." },
+] as const;
+const TYPE_LABEL: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));
 const REGION = new Intl.DisplayNames(["en"], { type: "region" });
 const signed = (n: string) => (n.startsWith("-") ? `−Rp${money(n.slice(1))}` : `+Rp${money(n)}`);
 
@@ -76,7 +84,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                   <li key={e.id} className="flex items-baseline justify-between gap-4 py-3 text-sm">
                     <span className="min-w-0">
                       <span className="block text-mist-100">
-                        {KIND[e.kind] ?? e.kind}
+                        {e.kind === "adjustment" && e.adjustmentType ? `Adjustment: ${TYPE_LABEL[e.adjustmentType]}` : (KIND[e.kind] ?? e.kind)}
                         {e.reference && (
                           <>
                             {" · "}
@@ -113,9 +121,22 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
         <div className="grid gap-5 self-start">
           {owner && (
-            <Panel title="Adjust balance" description="Owner only. Logged with your reason; the customer sees “Correction by LocaX” and the reason.">
+            <Panel title="Adjust balance" description="Owner only, for what the system cannot record by itself. Logged with your reason; the customer sees the type and the reason in their history.">
               <form action={adjustBalanceAction} className="grid gap-4">
                 <input type="hidden" name="id" value={c.id} />
+                <fieldset className="grid gap-2">
+                  <legend className="mb-1 text-sm font-medium text-mist-200">What is it for?</legend>
+                  {TYPES.map((t) => (
+                    <label key={t.value} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl p-2.5 ring-1 ring-inset ring-mist-50/10 has-[:checked]:bg-ember-500/[0.07] has-[:checked]:ring-ember-500/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ember-500">
+                      <input type="radio" name="type" value={t.value} required className="mt-1 accent-[var(--color-ember-500)]" />
+                      <span className="text-sm">
+                        <span className="block font-semibold text-mist-50">{t.label}</span>
+                        <span className="block text-mist-300">{t.hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                <Field label="Order reference (order corrections only)"><input name="reference" autoComplete="off" spellCheck={false} placeholder="LX-…" className={`${inputCls} font-mono uppercase`} /></Field>
                 <Field label="Amount (IDR, use - to take away)"><input name="amount" required inputMode="numeric" autoComplete="off" placeholder="12050 or -5000…" className={`${inputCls} tabular-nums`} /></Field>
                 <Field label="Reason"><input name="reason" required minLength={3} maxLength={200} autoComplete="off" className={inputCls} /></Field>
                 <button className={btnCls}>Save adjustment</button>

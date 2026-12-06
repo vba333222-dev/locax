@@ -366,11 +366,13 @@ test("customers: owner adjusts a balance with a reason (audited); a viewer only 
   await page.goto(`/admin/customers?q=${encodeURIComponent(email)}`);
   await page.getByRole("link", { name: email }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/customers/${id}`));
+  await page.getByRole("radio", { name: /Compensation/ }).check();
   await page.getByLabel("Amount (IDR, use - to take away)").fill("12050");
   await page.getByLabel("Reason").fill("goodwill for a slow payout");
   await page.getByRole("button", { name: "Save adjustment" }).click();
   await expect(page.getByTestId("customer-balance")).toHaveText("Rp12,050");
   await expect(page.getByTestId("customer-ledger")).toContainText("goodwill for a slow payout");
+  await expect(page.getByTestId("customer-ledger")).toContainText("Adjustment: Compensation");
   await page.goto("/admin/audit");
   await expect(page.getByText("balance.adjust").first()).toBeVisible();
   await page.close();

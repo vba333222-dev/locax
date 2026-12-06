@@ -3,11 +3,13 @@ import { localeHref, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
 export type LedgerKind = keyof Dictionary["account"]["kinds"];
-export type Entry = { id: number; kind: LedgerKind; amountIdr: string; reference: string | null; note: string | null; createdAt: string };
+export type AdjustmentType = keyof Dictionary["account"]["adjustmentTypes"];
+export type Entry = { id: number; kind: LedgerKind; adjustmentType?: AdjustmentType | null; amountIdr: string; reference: string | null; note: string | null; createdAt: string };
 
 /** One plain sentence per ledger row; a reason written by LocaX staff is appended. */
-export function entryText(e: Pick<Entry, "kind" | "reference" | "note">, t: Dictionary["account"]): string {
-  const base = fmt(t.kinds[e.kind] ?? e.kind, { ref: e.reference ?? "" });
+export function entryText(e: Pick<Entry, "kind" | "adjustmentType" | "reference" | "note">, t: Dictionary["account"]): string {
+  const template = e.kind === "adjustment" && e.adjustmentType ? t.adjustmentTypes[e.adjustmentType] : t.kinds[e.kind];
+  const base = fmt(template ?? e.kind, { ref: e.reference ?? "" });
   return e.note ? `${base}: ${e.note}` : base;
 }
 

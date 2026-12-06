@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  ADJUSTMENT_TYPES,
   addPromoCodes, createPromo, PromoError, setPromoActive,
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle,
@@ -286,8 +287,10 @@ export async function adjustBalanceAction(f: FormData): Promise<void> {
   const path = `/admin/customers/${id}`;
   const amount = parseIdrInput(str(f, "amount"), { signed: true });
   if (!amount) redirect(flash(path, "err", "Enter whole rupiah, e.g. 12050, 12.050 or -5000."));
+  const type = z.enum(ADJUSTMENT_TYPES).safeParse(str(f, "type"));
+  if (!type.success) redirect(flash(path, "err", "Choose what the adjustment is for."));
   try {
-    await adjustBalance(db, id, amount, str(f, "reason"), user.email);
+    await adjustBalance(db, id, amount, str(f, "reason"), user.email, { type: type.data, reference: str(f, "reference") });
   } catch (e) {
     if (e instanceof BalanceError) redirect(flash(path, "err", e.message));
     throw e;

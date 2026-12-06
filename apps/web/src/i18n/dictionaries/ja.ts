@@ -681,6 +681,7 @@ export const ja: Dictionary = {
       withdrawal_return: "出金が残高に戻りました",
       adjustment: "LocaX による調整",
     },
+    adjustmentTypes: { order_correction: "{ref} の修正", compensation: "LocaX より", cash_payout: "現金でお支払い済み", other: "LocaX による調整" },
     withdrawTitle: "残高を出金",
     amount: "金額",
     minimum: "{min} 以上。",

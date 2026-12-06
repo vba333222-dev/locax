@@ -26,7 +26,7 @@ export async function GET(_req: Request) {
       memberSince: createdAt.toISOString(),
       balanceIdr,
       withdrawMinIdr,
-      entries: entries.map((e) => ({ id: e.id, kind: e.kind, amountIdr: e.amountIdr, reference: e.reference, note: e.kind === "withdrawal_return" || e.kind === "adjustment" ? e.note : null, createdAt: e.createdAt.toISOString() })),
+      entries: entries.map((e) => ({ id: e.id, kind: e.kind, adjustmentType: e.adjustmentType, amountIdr: e.amountIdr, reference: e.reference, note: e.kind === "withdrawal_return" || e.kind === "adjustment" ? e.note : null, createdAt: e.createdAt.toISOString() })),
       orders: orders.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() })),
       withdrawal: withdrawal ? { id: withdrawal.id, amountIdr: withdrawal.amountIdr, method: withdrawal.method, status: withdrawal.status, adminNote: withdrawal.status === "REJECTED" ? withdrawal.adminNote : null, createdAt: withdrawal.createdAt.toISOString() } : null,
     });

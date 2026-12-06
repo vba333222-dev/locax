@@ -683,6 +683,7 @@ export const en = {
       withdrawal_return: "Withdrawal returned to your balance",
       adjustment: "Correction by LocaX",
     },
+    adjustmentTypes: { order_correction: "Correction for {ref}", compensation: "From LocaX", cash_payout: "Paid to you in cash", other: "Correction by LocaX" },
     withdrawTitle: "Withdraw your balance",
     amount: "Amount",
     minimum: "At least {min}.",

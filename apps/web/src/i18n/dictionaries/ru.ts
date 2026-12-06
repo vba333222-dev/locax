@@ -681,6 +681,7 @@ export const ru: Dictionary = {
       withdrawal_return: "Вывод возвращён на баланс",
       adjustment: "Корректировка LocaX",
     },
+    adjustmentTypes: { order_correction: "Исправление по {ref}", compensation: "От LocaX", cash_payout: "Выплачено вам наличными", other: "Корректировка LocaX" },
     withdrawTitle: "Вывод баланса",
     amount: "Сумма",
     minimum: "Не менее {min}.",
