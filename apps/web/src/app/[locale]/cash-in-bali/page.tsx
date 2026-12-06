@@ -129,7 +129,7 @@ export default async function CashInBaliPage({ params }: LocaleParams) {
               <table className="w-full table-fixed border-separate border-spacing-0 text-center">
                 <thead>
                   <tr>
-                    <td className="w-[34%]" />
+                    <td className="w-[30%] sm:w-[34%]" />
                     {ORDER.map((i) => (
                       <th
                         key={i}
@@ -137,7 +137,7 @@ export default async function CashInBaliPage({ params }: LocaleParams) {
                         className={clsx("px-1 pb-4 pt-4 align-bottom font-dusk-display text-[0.8125rem] font-semibold leading-tight hyphens-auto sm:px-2 sm:pb-5 sm:pt-5 sm:text-base", i === LOCAX ? "rounded-t-[1.5rem] bg-ember-500/[0.1] text-mist-50" : "text-mist-200")}
                       >
                         {i === LOCAX ? <span className="mb-2 inline-block rounded-full bg-ember-500 px-2 py-1 font-dusk-sans text-[0.6875rem] font-bold leading-tight text-night-950 sm:px-3 sm:text-xs">{t.best}</span> : null}
-                        <span className="block [overflow-wrap:anywhere] sm:hidden">{t.methodsShort[i]}</span>
+                        <span className="block sm:hidden">{t.methodsShort[i]}</span>
                         <span className="hidden sm:block">{t.methods[i]}</span>
                       </th>
                     ))}

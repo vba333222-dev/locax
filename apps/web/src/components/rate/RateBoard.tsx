@@ -85,11 +85,11 @@ export function RateBoard({ seed, t }: { seed: BoardSeed; t: Dictionary["rate"] 
                   disabled={!payoutIdr}
                   onClick={() => pick(usdt)}
                   className={clsx(
-                    "grid min-h-14 w-full grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-3 text-left tabular-nums transition-[background-color,box-shadow] duration-300 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-300 disabled:cursor-default",
+                    "grid min-h-14 w-full grid-cols-[5.75rem_minmax(0,1fr)] sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-3 text-left tabular-nums transition-[background-color,box-shadow] duration-300 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-300 disabled:cursor-default",
                     on ? "bg-ember-500/[0.12] ring-1 ring-inset ring-ember-500/50" : "hover:bg-mist-50/[0.05]",
                   )}
                 >
-                  <span className="font-medium text-mist-200">{`${usdt} USDT`}</span>
+                  <span className="whitespace-nowrap font-medium text-mist-200">{`${usdt} USDT`}</span>
                   <span className={clsx("font-dusk-display text-xl font-medium", on ? "text-ember-300" : "text-mist-50")}>{payoutIdr ? formatIdr(payoutIdr, locale) : t.outOfRange}</span>
                   <span className="hidden text-sm text-mist-300 sm:inline">{payoutIdr ? formatIdr(per(payoutIdr, usdt), locale) : "—"}</span>
                 </button>
