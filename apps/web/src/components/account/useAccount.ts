@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { Profile } from "@locax/db/profile";
 import type { Entry } from "./ledger";
 
 export type AccountData = {
   email: string;
+  profile: Profile;
   balanceIdr: string;
   withdrawMinIdr: string;
   entries: Entry[];

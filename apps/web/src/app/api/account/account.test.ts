@@ -10,6 +10,7 @@ vi.mock("@/lib/server/app", async (orig) => ({ ...(await orig<typeof import("@/l
 
 const { GET } = await import("./route");
 const { POST: withdraw } = await import("./withdrawals/route");
+const { PATCH: saveProfile } = await import("./profile/route");
 const { POST: order } = await import("../orders/route");
 const { GET: config } = await import("../config/route");
 
@@ -52,6 +53,23 @@ describe("account API", () => {
     const r = await (await GET(req("/api/account"))).json();
     expect(r).toMatchObject({ email: "jane@example.com", balanceIdr: "12050", withdrawMinIdr: "10000", withdrawal: null, orders: [] });
     expect(r.entries[0]).toMatchObject({ kind: "adjustment", amountIdr: "12050" });
+  });
+  it("profile: empty at first, saved per field, bad fields named, cleared on empty", async () => {
+    const patch = (body: unknown, headers: Record<string, string> = H) => saveProfile(new Request("http://localhost/api/account/profile", { method: "PATCH", headers, body: JSON.stringify(body) }));
+    expect((await (await GET(req("/api/account"))).json()).profile).toEqual({ fullName: null, contactChannel: null, contact: null, country: null });
+    const ok = await patch({ fullName: "Sarah Mitchell" });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ fullName: "Sarah Mitchell" });
+    expect((await (await GET(req("/api/account"))).json()).profile.fullName).toBe("Sarah Mitchell");
+    const bad = await patch({ country: "XX" });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ error: "INVALID_INPUT", detail: { fields: ["country"] } });
+    expect(await (await patch({ fullName: "" })).json()).toMatchObject({ fullName: null });
+    expect((await patch({ fullName: "Sarah" }, { host: "localhost", "content-type": "application/json" })).status).toBe(403);
+    state.customer = null;
+    expect((await patch({ fullName: "Sarah" })).status).toBe(401);
+    state.on = false;
+    expect((await patch({ fullName: "Sarah" })).status).toBe(404);
   });
   it("withdrawals: refused above the balance, held when accepted", async () => {
     const no = await withdraw(req("/api/account/withdrawals", gopay));

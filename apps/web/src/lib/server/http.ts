@@ -49,7 +49,7 @@ const STATUS: Record<OrderErrorCode, number> = {
 const BALANCE_STATUS: Record<BalanceErrorCode, number> = { INSUFFICIENT_BALANCE: 409, OPEN_WITHDRAWAL: 409, BELOW_MINIMUM: 400, INVALID_INPUT: 400, NOT_FOUND: 404 };
 
 export function errorResponse(e: unknown) {
-  if (e instanceof BalanceError) return json({ error: e.code, message: e.message }, BALANCE_STATUS[e.code]);
+  if (e instanceof BalanceError) return json({ error: e.code, message: e.message, ...(e.detail ? { detail: e.detail } : {}) }, BALANCE_STATUS[e.code]);
   if (e instanceof OrderError) return json({ error: e.code, message: e.message, ...(e.detail ? { detail: e.detail } : {}) }, STATUS[e.code]);
   if (e instanceof BodyError) return json({ error: "INVALID_INPUT", message: e.message === "too_large" ? "Request too large." : "Invalid JSON." }, e.message === "too_large" ? 413 : 400);
   // Never leak internals (SQL, stack traces, hostnames) to the browser.
