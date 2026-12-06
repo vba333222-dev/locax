@@ -689,6 +689,7 @@ export const ja: Dictionary = {
     requested: "{amount} の出金を申請しました。手動で送金し、ここで支払済みにします。",
     rejected: "{amount} の出金は残高に戻されました。理由：{reason}",
     paid: "{amount} の出金が支払われました。",
+    hideBalance: "残高を隠す",
     profile: {
       title: "あなたのメンバーカード",
       invite: "いくつか入力するだけでカードが完成します。すべて任意で、自動保存されます。",

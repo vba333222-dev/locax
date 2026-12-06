@@ -691,6 +691,7 @@ export const en = {
     requested: "Withdrawal of {amount} requested. We send it by hand and mark it paid here.",
     rejected: "Your withdrawal of {amount} was returned to your balance. Reason: {reason}",
     paid: "Your withdrawal of {amount} was paid.",
+    hideBalance: "Hide balance",
     profile: {
       title: "Your member card",
       invite: "Add a few details and your card fills itself in. Everything is optional and saves on its own.",

@@ -689,6 +689,7 @@ export const zh: Dictionary = {
     requested: "已申请提现 {amount}。我们会人工转账，并在这里标记为已支付。",
     rejected: "你的 {amount} 提现已退回余额。原因：{reason}",
     paid: "你的 {amount} 提现已支付。",
+    hideBalance: "隐藏余额",
     profile: {
       title: "你的会员卡",
       invite: "填几项信息，会员卡就会自动生成。全部选填，自动保存。",

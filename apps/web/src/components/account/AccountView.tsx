@@ -2,7 +2,7 @@
 
 import { useClerk } from "@clerk/nextjs";
 import clsx from "clsx";
-import { ArrowUpRight, LogOut } from "lucide-react";
+import { ArrowUpRight, Eye, EyeOff, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +15,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import { entryText, signedIdr } from "./ledger";
 import { ProfileCard } from "./ProfileCard";
 import { useAccount, type AccountData } from "./useAccount";
+import { useHiddenBalance } from "./useHiddenBalance";
 import { WithdrawForm } from "./WithdrawForm";
 
 type Statuses = Dictionary["orderStatus"]["statuses"];
@@ -28,6 +29,7 @@ export function AccountView({ locale, t, f, statuses }: Props) {
   const router = useRouter();
   const { signOut } = useClerk();
   const [withdrawing, setWithdrawing] = useState(false);
+  const [hidden, toggleHidden] = useHiddenBalance();
 
   useEffect(() => {
     if (state.status === "signedOut") router.replace(`${localeHref(locale, "/sign-in")}?redirect=${encodeURIComponent(localeHref(locale, "/account"))}`);
@@ -58,9 +60,14 @@ export function AccountView({ locale, t, f, statuses }: Props) {
       <ProfileCard locale={locale} t={t.profile} profile={d.profile} memberSince={d.memberSince} />
 
       <Card className="relative overflow-clip">
-        <p className="text-sm font-medium text-mist-200">{t.balance}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium text-mist-200">{t.balance}</p>
+          <button type="button" onClick={toggleHidden} aria-pressed={hidden} aria-label={t.hideBalance} className="-mr-2 inline-flex size-11 items-center justify-center rounded-full text-mist-200 transition-colors hover:bg-mist-50/[0.06] hover:text-mist-50">
+            {hidden ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
+          </button>
+        </div>
         <p className="mt-2 font-dusk-display text-[clamp(2.5rem,8vw,4rem)] font-semibold leading-none tracking-[-0.03em] tabular-nums text-mist-50" data-testid="account-balance">
-          {formatIdr(d.balanceIdr, locale)}
+          {hidden ? "Rp ••••••" : formatIdr(d.balanceIdr, locale)}
         </p>
         <p className="mt-4 max-w-xl text-pretty text-mist-300">{t.balanceNote}</p>
         {open || (fresh && w) ? <WithdrawalNote w={w!} t={t} locale={locale} /> : null}
