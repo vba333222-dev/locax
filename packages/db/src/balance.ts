@@ -65,7 +65,8 @@ export async function listEntries(db: Db, customerId: string, limit = 100) {
 
 /**
  * Owner correction, signed, with a reason and a type. Never takes the balance below zero; always audited.
- * Compensation only adds, a cash payout only takes away; an order correction names one of this customer's orders.
+ * Compensation only adds, a cash payout only takes away; an order correction must name one of this customer's orders,
+ * and any type may name one (it is linked, never dropped).
  */
 export async function adjustBalance(db: Db, customerId: string, amountIdr: string, reason: string, actor: string, opts: { type: AdjustmentType; reference?: string } = { type: "other" }): Promise<void> {
   const why = reason.trim();
@@ -78,7 +79,7 @@ export async function adjustBalance(db: Db, customerId: string, amountIdr: strin
   if (type === "order_correction" && !reference) throw new BalanceError("INVALID_INPUT", "An order correction needs the order reference.");
   await db.transaction(async (tx) => {
     let orderId: string | undefined;
-    if (type === "order_correction") {
+    if (reference) {
       const [o] = await tx.select({ id: orders.id }).from(orders).where(and(eq(orders.reference, reference), eq(orders.customerId, customerId)));
       if (!o) throw new BalanceError("NOT_FOUND", `No order ${reference} for this customer.`);
       orderId = o.id;

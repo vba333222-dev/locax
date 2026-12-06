@@ -136,7 +136,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                     </label>
                   ))}
                 </fieldset>
-                <Field label="Order reference (order corrections only)"><input name="reference" autoComplete="off" spellCheck={false} placeholder="LX-…" className={`${inputCls} font-mono uppercase`} /></Field>
+                <Field label="Order reference (required for order corrections)"><input name="reference" autoComplete="off" spellCheck={false} placeholder="LX-…" className={`${inputCls} font-mono uppercase`} /></Field>
                 <Field label="Amount (IDR, use - to take away)"><input name="amount" required inputMode="numeric" autoComplete="off" placeholder="12050 or -5000…" className={`${inputCls} tabular-nums`} /></Field>
                 <Field label="Reason"><input name="reason" required minLength={3} maxLength={200} autoComplete="off" className={inputCls} /></Field>
                 <button className={btnCls}>Save adjustment</button>

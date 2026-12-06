@@ -96,6 +96,15 @@ describe("typed adjustments", () => {
   });
 });
 
+describe("typed adjustments with a reference", () => {
+  it("any type may name an order, and it is linked; a wrong one is refused", async () => {
+    const o = await createOrder(db, deps(), { ...atm, customerId: c.id });
+    await adjustBalance(db, c.id, "3000", "sorry for the slow payout", "o", { type: "compensation", reference: o.reference });
+    expect(await adjustBalance(db, c.id, "1000", "sorry", "o", { type: "compensation", reference: "LX-NOPE" }).then(() => "ok", (e) => e.code)).toBe("NOT_FOUND");
+    expect((await listEntries(db, c.id)).map((e) => [e.adjustmentType, e.reference])).toEqual([["compensation", o.reference]]);
+  });
+});
+
 describe("using the balance", () => {
   it("takes the whole balance, adds it to the payout and returns it on cancel", async () => {
     await adjustBalance(db, c.id, "12050", "seed", "o");
