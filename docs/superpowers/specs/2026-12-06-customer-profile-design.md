@@ -1,6 +1,6 @@
 # Customer profile: a living member card (design)
 
-Date: 2026-12-06. Status: awaiting approval.
+Date: 2026-12-06. Status: approved 2026-12-06.
 
 ## Why
 
@@ -74,6 +74,10 @@ Autosave sends a field about 800 ms after typing stops, and on blur; at most one
 - Accessible: real labels, 44 px targets, visible focus, keyboard-operable country list, text ≥ 14 px for anything readable, contrast AA.
 - Strings in all four dictionaries (`account.profile.*`).
 
+### Hide/show balance
+
+Like a banking app: an eye button next to the balance on `/account` hides the amount (`Rp ••••••`) or shows it. The choice is remembered on the device (`localStorage`), default shown. The button has an accessible name ("Hide balance" / "Show balance") and `aria-pressed`. The order form's "use my balance" amount is not hidden (the customer is deciding to spend it).
+
 ### Order form
 
 When a signed-in customer opens the form, empty name and contact fields are filled from the profile (contact from the profile contact, else the account email). Filled once on load; the customer can change them; nothing is written back.
@@ -95,7 +99,7 @@ When a signed-in customer opens the form, empty name and contact fields are fill
 - `parseProfile` unit tests: valid and invalid names, WhatsApp numbers (spaces, dashes, missing `+`), Telegram handles and phones, country codes, clearing.
 - `updateCustomerProfile` + `listCustomers` name search in the db test suite.
 - API route test: 401 signed out, 400 invalid field, 200 round trip.
-- Site e2e: signed-in account shows the card; typing a name updates the card and survives reload; order form is prefilled.
+- Site e2e: the eye button hides and shows the balance and the choice survives reload; signed-in account shows the card; typing a name updates the card and survives reload; order form is prefilled.
 
 ## Left to the builder
 
