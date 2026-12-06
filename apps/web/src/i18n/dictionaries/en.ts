@@ -27,6 +27,7 @@ export const en = {
   },
   home: {
     chooseArea: "Choose This Area",
+    areaMore: "Cash delivery in {area}",
     feesTitle: "Every fee on screen before you agree",
     courierLine: "Cash delivery adds a courier fee that depends on the area.",
     deliveryTitle: "Cash delivery areas in Bali",
@@ -719,6 +720,93 @@ export const en = {
       errors: { fullName: "Use 2 to 80 characters.", contact: "Check this number or username.", country: "Choose a country from the list.", generic: "Could not save. Check your connection; your text is still here." },
     },
     errors: { INSUFFICIENT_BALANCE: "That is more than your balance. Enter a smaller amount.", OPEN_WITHDRAWAL: "You already have a withdrawal waiting.", BELOW_MINIMUM: "That is below the minimum.", generic: "Something went wrong. Try again in a moment." },
+  },
+  area: {
+    "calcText": "Cash delivery to {area} is already selected. Change the amount or the payout method to compare.",
+    "tipsTitle": "Good to know in {area}",
+    "faqTitle": "Questions about {area}",
+    "other": "We also deliver cash in {area}",
+    "home": "Home",
+    "kuta": {
+      "nav": "Cash in Kuta",
+      "metaTitle": "USDT to IDR cash delivery in Kuta, Bali",
+      "metaText": "Exchange USDT for rupiah in Kuta. See the rate, the courier fee and every other fee before you send, then get IDR cash brought to where you stay.",
+      "title": "USDT to rupiah, cash delivered in Kuta",
+      "intro": "Kuta sits next to Ngurah Rai airport, so it is often where a trip starts and where you first need cash. Send USDT, and a courier brings IDR to where you stay.",
+      "aboutTitle": "Cash in Kuta, without the counter",
+      "about": [
+        "Kuta is busy and compact: Kuta Beach, Jalan Legian and the shopping streets around Beachwalk are a short ride from the airport. Money changers line almost every street, and the rates on their boards change from one block to the next.",
+        "LocaX shows one rate, worked out from live prices on Indonesian exchanges, and every fee as its own line before you send anything. The courier fee and the delivery estimate for Kuta are in the calculator above."
+      ],
+      "tips": [
+        {
+          "title": "Say exactly where you are",
+          "text": "Kuta's lanes (gang) are narrow and many hotels have similar names. Add the hotel or villa name, your room and a landmark to the address so the courier finds you first time."
+        },
+        {
+          "title": "At a counter, use a licensed changer",
+          "text": "If you also change cash at a money changer, choose one authorised by Bank Indonesia and count your notes before you leave the counter."
+        },
+        {
+          "title": "ATM fees add up",
+          "text": "Foreign cards usually pay a fee on every withdrawal at Indonesian ATMs, and each withdrawal has a limit, so a large amount can mean several fees."
+        }
+      ],
+      "faq": [
+        {
+          "q": "How much is the courier fee in Kuta?",
+          "a": "It is set for the Kuta area and shown in the calculator above and on your order before you confirm. It is a separate line, never hidden in the rate."
+        },
+        {
+          "q": "How long does cash delivery in Kuta take?",
+          "a": "The calculator shows the current estimate for Kuta. It depends on how fast your transfer confirms, courier availability and traffic, so it is an estimate, not a guarantee."
+        },
+        {
+          "q": "Do I need an Indonesian bank account?",
+          "a": "No. Cash delivery in Kuta does not need one. Identity checks may be required."
+        }
+      ]
+    },
+    "denpasar": {
+      "nav": "Cash in Denpasar",
+      "metaTitle": "USDT to IDR cash delivery in Denpasar, Bali",
+      "metaText": "Exchange USDT for rupiah in Denpasar. See the rate and every fee before you send, then get IDR cash delivered to where you stay or work in Bali's capital.",
+      "title": "USDT to rupiah, cash delivered in Denpasar",
+      "intro": "Denpasar is Bali's capital and its working city: offices, hospitals, campuses and the island's biggest markets. If you live, work or study here, LocaX brings IDR cash to you.",
+      "aboutTitle": "For people who stay longer",
+      "about": [
+        "Many people in Denpasar are not on a beach holiday. They work remotely, study, visit family or have business in the government district of Renon. In Bali, rent and market shopping are still often paid in cash.",
+        "LocaX shows the rate, the courier fee for Denpasar and every other fee before you send. The rate comes from live prices on Indonesian exchanges, and a quote is held for a short time once you order."
+      ],
+      "tips": [
+        {
+          "title": "Give a clear address",
+          "text": "Denpasar is spread out and traffic builds at rush hour. Add a landmark or a map link to your address so the courier finds you without calls."
+        },
+        {
+          "title": "Check the limit for larger amounts",
+          "text": "Each order has a minimum and a maximum, shown in the calculator. For rent or a longer stay, check the limit before you plan."
+        },
+        {
+          "title": "Bank transfer works too",
+          "text": "Have an Indonesian bank account or e-wallet? You can choose that payout instead of cash and skip the courier fee."
+        }
+      ],
+      "faq": [
+        {
+          "q": "How much is the courier fee in Denpasar?",
+          "a": "It is set for the Denpasar area and shown in the calculator above and on your order before you confirm. It is a separate line, never hidden in the rate."
+        },
+        {
+          "q": "How long does cash delivery in Denpasar take?",
+          "a": "The calculator shows the current estimate for Denpasar. It depends on how fast your transfer confirms, courier availability and traffic, so it is an estimate, not a guarantee."
+        },
+        {
+          "q": "Can I be paid to a bank account instead?",
+          "a": "Yes. Choose bank transfer or e-wallet in the calculator. You need an account that can receive IDR, and identity checks may be required."
+        }
+      ]
+    }
   },
 };
 

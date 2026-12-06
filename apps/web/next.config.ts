@@ -59,6 +59,7 @@ const config: NextConfig = {
       { source: "/id/:path*", destination: "/en/:path*", permanent: false },
       // The site became one page (2026-12-04). Old page links land on it; the query (a shared calculator selection) carries over.
       { source: "/:locale(en|ru|zh|ja)/:page(exchange|how-it-works|faq|contact|about|design|locations)", destination: "/:locale", permanent: false },
+      { source: "/:locale(en|ru|zh|ja)/locations/:slug(kuta|denpasar)", destination: "/:locale/:slug", permanent: true },
       { source: "/:locale(en|ru|zh|ja)/locations/:slug", destination: "/:locale", permanent: false },
     ];
   },

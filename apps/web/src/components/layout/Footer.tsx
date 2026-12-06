@@ -9,6 +9,8 @@ export function Footer({ locale, dict, live }: { locale: Locale; dict: Dictionar
   const f = dict.footer;
   const explore = [
     { href: "/guide", label: dict.nav.guide },
+    { href: "/kuta", label: dict.area.kuta.nav },
+    { href: "/denpasar", label: dict.area.denpasar.nav },
     { href: "/track", label: dict.nav.track },
   ];
   const links = [

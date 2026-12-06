@@ -20,3 +20,6 @@ rsync -az --delete \
   "$ROOT/" "$H:/opt/locax/app/"
 
 ssh "$H" "REV=$REV bash /opt/locax/app/deploy/server/remote-build.sh"
+
+# after the restart: tell search engines the pages changed
+bash "$ROOT/deploy/server/indexnow.sh" || true

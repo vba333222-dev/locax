@@ -22,10 +22,12 @@ type Props = {
   orderHref: string;
   /** "demo" uses the fixed placeholder rate with a permanent badge. "live" reads the market worker and never falls back to the demo rate. */
   rateMode: "demo" | "live";
+  /** Cash delivery area chosen on arrival (an area's own page); a shared link's ?area= still wins. */
+  area?: string;
   children: ReactNode;
 };
 
-function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit<Props, "children">) {
+function useQuoteState({ locale, dict, continueHref, orderHref, rateMode, area: initialArea }: Omit<Props, "children">) {
   const c = dict.calc;
   const isLive = rateMode === "live";
   const market = useRate(isLive);
@@ -36,7 +38,7 @@ function useQuoteState({ locale, dict, continueHref, orderHref, rateMode }: Omit
   const touched = useRef(false);
   const [networkId, setNetworkIdRaw] = useState(demoNetworks[0]!.id);
   const [chosenMethod, setMethodRaw] = useState<PayoutMethodId>("cash");
-  const [area, setAreaRaw] = useState<string>(demoLocations.filter((l) => l.delivery)[0]!.slug);
+  const [area, setAreaRaw] = useState<string>(initialArea ?? demoLocations.filter((l) => l.delivery)[0]!.slug);
   // a promo the server said yes to; the order checks it again (quota, once per contact)
   const [promo, setPromo] = useState<AppliedPromo | null>(null);
   const touch = <T,>(set: (v: T) => void) => (v: T) => {

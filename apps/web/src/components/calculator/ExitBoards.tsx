@@ -2,11 +2,13 @@
 
 import clsx from "clsx";
 import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { exitArrow } from "./Calculator";
 import { useQuote } from "./QuoteProvider";
 import { StatusBadge } from "./StatusBadge";
-import { formatIdr } from "@/i18n";
+import { fmt, formatIdr } from "@/i18n";
+import { localeHref } from "@/i18n/config";
 import { demoLocations } from "@/lib/demo-config";
 
 /** The name set twice: on hover the mist copy rolls up out of view and the ember copy rolls in, letter by letter. */
@@ -79,6 +81,11 @@ export function ExitBoards() {
                 <RollName name={s.areaName(l.slug, l.name)} locale={s.locale} />
               </h3>
               <p className="mt-5 max-w-md text-pretty text-lg text-mist-200">{(t.items as Record<string, { text: string } | undefined>)[l.slug]?.text}</p>
+              {(l.slug === "kuta" || l.slug === "denpasar") && (
+                <Link href={localeHref(s.locale, `/${l.slug}`)} className="draw-link mt-3 inline-flex min-h-11 items-center font-medium text-ember-300">
+                  {fmt(s.dict.home.areaMore, { area: s.areaName(l.slug, l.name) })} →
+                </Link>
+              )}
             </div>
 
             <div className="flex flex-col gap-6 lg:items-end">

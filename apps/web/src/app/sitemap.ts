@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 import { localeHref, locales } from "@/i18n/config";
 import { SITE_URL } from "@/lib/page";
 
-const paths = ["", "/guide", "/track", "/terms", "/privacy", "/risk-disclosure"];
-const priority: Record<string, number> = { "": 1, "/guide": 0.6, "/track": 0.4 };
+const paths = ["", "/kuta", "/denpasar", "/guide", "/track", "/terms", "/privacy", "/risk-disclosure"];
+const priority: Record<string, number> = { "": 1, "/kuta": 0.8, "/denpasar": 0.8, "/guide": 0.6, "/track": 0.4 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return paths.flatMap((p) =>

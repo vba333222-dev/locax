@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const paths = ["", "/guide", "/track", "/terms", "/privacy", "/risk-disclosure"];
+const paths = ["", "/kuta", "/denpasar", "/guide", "/track", "/terms", "/privacy", "/risk-disclosure"];
 const locales = ["en", "ru", "zh", "ja"];
 
 for (const locale of locales) {
@@ -521,4 +521,22 @@ test("accounts off (no Clerk keys): no sign-in, account pages 404, ATM shows no 
   await page.getByRole("region", { name: "Exchange calculator" }).getByRole("radio", { name: "ATM cardless" }).click();
   await expect(page.getByTestId("atm-split")).toHaveCount(0);
   for (const p of ["/en/account", "/en/sign-in", "/en/sso-callback"]) expect((await page.goto(p))?.status()).toBe(404);
+});
+
+test("area pages: calculator starts on their area, they link each other, old links land on them", async ({ page, request }) => {
+  await page.goto("/en/denpasar");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("USDT to rupiah, cash delivered in Denpasar");
+  await expect(page).toHaveTitle("USDT to IDR cash delivery in Denpasar, Bali | LocaX");
+  const calc = page.getByRole("region", { name: "Exchange calculator" });
+  await expect(calc.getByRole("radio", { name: /Denpasar/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("link", { name: "Cash in Kuta" }).first().click();
+  await expect(page).toHaveURL(/\/en\/kuta$/);
+  const html = await (await request.get("/ja/kuta")).text();
+  expect(html).toContain('"@type":"Service"');
+  expect(html).toContain('"@type":"BreadcrumbList"');
+  await page.goto("/en/locations/kuta");
+  await expect(page).toHaveURL(/\/en\/kuta$/);
+  await page.goto("/en");
+  await page.locator("#exit-kuta").getByRole("link", { name: "Cash delivery in Kuta" }).click();
+  await expect(page).toHaveURL(/\/en\/kuta$/);
 });
