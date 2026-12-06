@@ -1,4 +1,4 @@
-import { COUNTRY_CODES, type ContactChannel } from "@locax/db/profile";
+import { COUNTRY_CODES, parseProfile, type ContactChannel, type Profile, type ProfileField } from "@locax/db/profile";
 import type { Locale } from "@/i18n/config";
 
 /** "AU" → 🇦🇺 (regional indicator symbols); "" when there is no country. */
@@ -24,3 +24,20 @@ export function maskContact(channel: ContactChannel | null, contact: string | nu
   const n = contact.replace(/[^\d+]/g, "");
   return n.length > 8 ? `${n.slice(0, 6)} •• ${n.slice(-3)}` : n;
 }
+
+export class SaveError extends Error {
+  constructor(public fields: ProfileField[]) {
+    super("save failed");
+  }
+}
+
+/** PATCH the profile. keepalive: a save started as the tab closes (pagehide) still reaches the server. */
+export async function patchProfile(body: Partial<Profile>, fetchFn: typeof fetch = fetch) {
+  const r = await fetchFn("/api/account/profile", { method: "PATCH", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (r.ok) return;
+  const fields = r.status === 400 ? (((await r.json().catch(() => null)) as { detail?: { fields?: ProfileField[] } } | null)?.detail?.fields ?? []) : [];
+  throw new SaveError(fields);
+}
+
+/** While typing, save only values the server will take; a half-typed number waits for blur, so no error appears mid-word. */
+export const draftReady = (body: Partial<Profile>) => parseProfile(body).ok;

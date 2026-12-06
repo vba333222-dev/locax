@@ -12,21 +12,10 @@ import { fmt } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { useAutosave, type SaveStatus } from "./autosave";
-import { countryOptions, flagOf, maskContact } from "./profile-view";
+import { countryOptions, draftReady, flagOf, maskContact, patchProfile, SaveError } from "./profile-view";
 
 type T = Dictionary["account"]["profile"];
 type Errors = Partial<Record<ProfileField, string>>;
-
-class SaveError extends Error {
-  constructor(public fields: ProfileField[]) {
-    super("save failed");
-  }
-}
-
-async function patch(body: Partial<Profile>) {
-  const r = await fetch("/api/account/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new SaveError(r.status === 400 ? (((await r.json().catch(() => null)) as { detail?: { fields?: ProfileField[] } } | null)?.detail?.fields ?? []) : []);
-}
 
 /**
  * The customer's member card: it fills in as they type, and each field saves itself.
@@ -44,7 +33,7 @@ export function ProfileCard({ locale, t, profile, memberSince }: { locale: Local
   // one saver per field, so a slow save of one never holds back another; errors land on the field that caused them
   const saver = (field: ProfileField) => async (body: Partial<Profile>) => {
     try {
-      await patch(body);
+      await patchProfile(body);
       setErrors((e) => ({ ...e, [field]: undefined }));
     } catch (err) {
       const bad = err instanceof SaveError && err.fields.includes(field);
@@ -52,9 +41,10 @@ export function ProfileCard({ locale, t, profile, memberSince }: { locale: Local
       throw err;
     }
   };
-  const nameSave = useAutosave(saver("fullName"));
-  const contactSave = useAutosave(saver("contact"));
-  const countrySave = useAutosave(saver("country"), 0);
+  const nameSave = useAutosave<Partial<Profile>>(saver("fullName"), 800, { fullName: profile.fullName ?? "" });
+  const contactSave = useAutosave<Partial<Profile>>(saver("contact"), 800, { contactChannel: profile.contactChannel ?? "whatsapp", contact: profile.contact ?? "" });
+  // a short pause: arrowing through the closed select fires a change per country
+  const countrySave = useAutosave<Partial<Profile>>(saver("country"), 400, { country: profile.country ?? "" });
 
   const filled = [name.trim(), contact.trim(), country].filter(Boolean).length;
 
@@ -78,8 +68,8 @@ export function ProfileCard({ locale, t, profile, memberSince }: { locale: Local
           hint={t.nameHint}
           error={errors.fullName}
           suffix={statusText(nameSave.status, t)}
-          onChange={(e) => (setName(e.target.value), nameSave.set({ fullName: e.target.value }))}
-          onBlur={() => void nameSave.flush()}
+          onChange={(e) => (setName(e.target.value), draftReady({ fullName: e.target.value }) && nameSave.set({ fullName: e.target.value }))}
+          onBlur={() => (nameSave.set({ fullName: name }), void nameSave.flush())}
         />
 
         <fieldset className="grid gap-2">
@@ -100,8 +90,8 @@ export function ProfileCard({ locale, t, profile, memberSince }: { locale: Local
             hint={t.contactHint}
             error={errors.contact}
             suffix={statusText(contactSave.status, t)}
-            onChange={(e) => (setContact(e.target.value), contactSave.set({ contactChannel: channel, contact: e.target.value }))}
-            onBlur={() => void contactSave.flush()}
+            onChange={(e) => (setContact(e.target.value), draftReady({ contactChannel: channel, contact: e.target.value }) && contactSave.set({ contactChannel: channel, contact: e.target.value }))}
+            onBlur={() => (contactSave.set({ contactChannel: channel, contact }), void contactSave.flush())}
           />
         </fieldset>
 

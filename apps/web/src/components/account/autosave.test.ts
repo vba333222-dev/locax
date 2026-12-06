@@ -65,4 +65,24 @@ describe("createAutosaver", () => {
     await a.flush();
     expect(statuses).toEqual(["saving", "error", "saving", "saved"]);
   });
+
+  it("skips values already saved, starting from the initial one; a failed value can be retried", async () => {
+    const save = vi.fn(async (v: string) => {
+      if (v === "bad") throw new Error("400");
+    });
+    const a = createAutosaver<string>(save, () => {}, 800, "Sarah");
+    a.set("Sarah");
+    await a.flush();
+    expect(save).not.toHaveBeenCalled();
+    a.set("Sara");
+    await a.flush();
+    a.set("Sara");
+    await a.flush();
+    expect(save.mock.calls).toEqual([["Sara"]]);
+    a.set("bad");
+    await a.flush();
+    a.set("bad");
+    await a.flush();
+    expect(save.mock.calls.filter(([v]) => v === "bad")).toHaveLength(2);
+  });
 });
