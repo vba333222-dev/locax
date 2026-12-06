@@ -52,14 +52,14 @@ bash deploy/server/deploy.sh
 ssh locax 'ALIASES="www.loca.exchange 147.79.18.155.sslip.io" bash /opt/locax/app/deploy/server/enable-site.sh loca.exchange <your-ip>'
 ```
 
-Rerun the last line when your IP changes (the `/admin` allowlist).
+The admin is served only at `https://control.loca.exchange` (its own certificate; `loca.exchange/admin` answers 404). Set `ADMIN_HOST` to use another name. Rerun the last line when your IP changes: the allowlist covers the whole admin host.
 
 Real-money ordering stays off (`ORDERS_ENABLED=false`, and the switch in Admin) until `docs/GO_LIVE_CHECKLIST.md` is complete.
 
 ## Finance reports and finance staff
 
 - Admin > Finance > Create report freezes the period's figures into `finance_reports` (number `LXF-YYYY-MM-NNNN`, SHA-256 fingerprint). Excel and PDF downloads are rendered from that record only.
-- Admin > Finance > Verify compares an uploaded .xlsx with the archived record. nginx must allow the upload: the vhost has `location = /admin/finance/verify/upload` with `client_max_body_size 6m` (apply with `enable-site.sh`; everything else keeps 16k).
+- Admin > Finance > Verify compares an uploaded .xlsx with the archived record. nginx must allow the upload: the admin host's vhost has `location = /admin/finance/verify/upload` with `client_max_body_size 6m` (apply with `enable-site.sh`; everything else keeps 16k).
 - A finance staff account (Finance, reports, cash book; no order processing, payouts or settings), with an authenticator:
   `cd /opt/locax/app && set -a && . /etc/locax/web.env && set +a && ADMIN_PASSWORD='<12+ characters>' npm run admin -w packages/db -- create <email> finance --totp`
 
