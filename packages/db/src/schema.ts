@@ -99,6 +99,12 @@ export const customers = pgTable("customers", {
   clerkUserId: text("clerk_user_id").notNull().unique(),
   email: text("email").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
+  // the customer's own profile (all optional), validated by profile.ts
+  fullName: text("full_name"),
+  contactChannel: text("contact_channel"),
+  contact: text("contact"),
+  country: text("country"),
+  profileUpdatedAt: ts("profile_updated_at"),
 });
 
 export const LEDGER_KINDS = ["atm_remainder", "order_use", "order_use_return", "withdrawal", "withdrawal_return", "adjustment"] as const;

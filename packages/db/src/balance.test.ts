@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
 import { auditLog, balanceEntries, customers, settings } from "./schema";
-import { addEntry, adjustBalance, ensureCustomer, getBalance, getCustomer, listCustomers, listEntries, updateCustomerEmail } from "./balance";
+import { addEntry, adjustBalance, ensureCustomer, getBalance, getCustomer, getCustomerProfile, listCustomers, listEntries, updateCustomerEmail, updateCustomerProfile } from "./balance";
 import { getSetting, setSetting } from "./settings";
 
 let db: Db;
@@ -36,6 +36,30 @@ describe("customers", () => {
     const b = await ensureCustomer(db, "user_1", "new@x.com");
     expect(b.id).toBe(a.id);
     expect(b.email).toBe("new@x.com");
+  });
+});
+
+describe("profile", () => {
+  it("saves fields one at a time and keeps the others", async () => {
+    const a = await ensureCustomer(db, "user_1", "sarah@x.com");
+    expect(await getCustomerProfile(db, a.id)).toEqual({ fullName: null, contactChannel: null, contact: null, country: null });
+    await updateCustomerProfile(db, a.id, { fullName: "Sarah Mitchell" });
+    const p = await updateCustomerProfile(db, a.id, { contactChannel: "whatsapp", contact: "0812 3456 789" });
+    expect(p).toEqual({ fullName: "Sarah Mitchell", contactChannel: "whatsapp", contact: "+628123456789", country: null });
+    expect((await getCustomer(db, a.id))?.profileUpdatedAt).toBeInstanceOf(Date);
+  });
+  it("refuses bad input with the fields and writes nothing", async () => {
+    const a = await ensureCustomer(db, "user_1", "sarah@x.com");
+    await expect(updateCustomerProfile(db, a.id, { fullName: "Sarah Mitchell", country: "XX" })).rejects.toMatchObject({ code: "INVALID_INPUT", detail: { fields: ["country"] } });
+    expect((await getCustomerProfile(db, a.id)).fullName).toBeNull();
+  });
+  it("admin search matches the name as well as the email, literally", async () => {
+    const a = await ensureCustomer(db, "user_1", "sarah@x.com");
+    await ensureCustomer(db, "user_2", "other@x.com");
+    await updateCustomerProfile(db, a.id, { fullName: "Sarah Mitchell", country: "AU" });
+    expect((await listCustomers(db, "mitch")).map((c) => [c.email, c.fullName, c.country])).toEqual([["sarah@x.com", "Sarah Mitchell", "AU"]]);
+    expect(await listCustomers(db, "%")).toEqual([]);
+    expect(await listCustomers(db, "_")).toEqual([]);
   });
 });
 

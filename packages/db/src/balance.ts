@@ -1,7 +1,8 @@
 import Decimal from "decimal.js";
-import { desc, eq, ilike, sql } from "drizzle-orm";
+import { desc, eq, ilike, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import type { Tx } from "./promos";
+import { parseProfile, type ContactChannel, type Profile } from "./profile";
 import { auditLog, balanceEntries, customers, LEDGER_KINDS, orders } from "./schema";
 
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
@@ -11,6 +12,7 @@ export class BalanceError extends Error {
   constructor(
     public code: BalanceErrorCode,
     message: string,
+    public detail?: { fields: string[] },
   ) {
     super(message);
   }
@@ -75,19 +77,38 @@ export async function adjustBalance(db: Db, customerId: string, amountIdr: strin
 // drizzle renders unqualified column names inside a subquery, so this one is written out
 const balanceOf = sql<string>`coalesce((select sum(be.amount_idr) from balance_entries be where be.customer_id = "customers"."id"), 0)::text`.mapWith(String);
 
-/** Admin: customers with their balance, newest first; `q` searches the email. */
+const profileCols = { fullName: customers.fullName, contactChannel: sql<ContactChannel | null>`${customers.contactChannel}`, contact: customers.contact, country: customers.country };
+
+/** The customer's own profile; every field null until they fill it in. */
+export async function getCustomerProfile(db: Db, customerId: string): Promise<Profile> {
+  const [p] = await db.select(profileCols).from(customers).where(eq(customers.id, customerId));
+  if (!p) throw new BalanceError("NOT_FOUND", "No such customer.");
+  return p;
+}
+
+/** Saves only the fields given (validated by parseProfile); bad input writes nothing and names the fields. */
+export async function updateCustomerProfile(db: Db, customerId: string, input: unknown): Promise<Profile> {
+  const r = parseProfile(input);
+  if (!r.ok) throw new BalanceError("INVALID_INPUT", "Please check the highlighted fields.", { fields: r.fields });
+  const [p] = await db.update(customers).set({ ...r.patch, profileUpdatedAt: new Date() }).where(eq(customers.id, customerId)).returning(profileCols);
+  if (!p) throw new BalanceError("NOT_FOUND", "No such customer.");
+  return p;
+}
+
+/** Admin: customers with their balance and profile, newest first; `q` searches the email and the name. */
 export async function listCustomers(db: Db, q?: string, limit = 100) {
+  const like = q?.trim() ? `%${q.trim().replace(/[%_\\]/g, "\\$&")}%` : null;
   return db
-    .select({ id: customers.id, email: customers.email, createdAt: customers.createdAt, balanceIdr: balanceOf })
+    .select({ id: customers.id, email: customers.email, createdAt: customers.createdAt, balanceIdr: balanceOf, ...profileCols })
     .from(customers)
-    .where(q?.trim() ? ilike(customers.email, `%${q.trim().replace(/[%_\\]/g, "\\$&")}%`) : undefined)
+    .where(like ? or(ilike(customers.email, like), ilike(customers.fullName, like)) : undefined)
     .orderBy(desc(customers.createdAt))
     .limit(limit);
 }
 
 export async function getCustomer(db: Db, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const [c] = await db.select({ id: customers.id, email: customers.email, createdAt: customers.createdAt, balanceIdr: balanceOf }).from(customers).where(eq(customers.id, id));
+  const [c] = await db.select({ id: customers.id, email: customers.email, createdAt: customers.createdAt, balanceIdr: balanceOf, ...profileCols, profileUpdatedAt: customers.profileUpdatedAt }).from(customers).where(eq(customers.id, id));
   return c ?? null;
 }
 
