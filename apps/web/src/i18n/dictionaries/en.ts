@@ -395,7 +395,7 @@ export const en = {
     },
     privacy: {
       title: "Privacy Policy",
-      intro: "We collect only what we need to convert your USDT and pay you, we protect it, and we never sell it. This page explains what we collect, why, who we share it with and the choices you have.",
+      intro: "We collect only what we need to convert your USDT and pay you, we protect it, and we never sell it. This page explains what we collect, why, and the choices you have.",
       sections: [
         {
           h: "1. What we collect",
@@ -404,6 +404,7 @@ export const en = {
             "- Contact details: your name and the contact you give us (email, phone or messenger).",
             "- Payout details: bank or e-wallet account details, or, for cash delivery, your delivery address and phone number.",
             "- Account details, if you create an account: your email address and, if you sign in with Google or Apple, the basic profile those services share (such as your email).",
+            "- Profile details, if you add them: your full name, your WhatsApp or Telegram contact and your country.",
             "- Technical data: your IP address and basic request information, used for security and to prevent abuse.",
             "- Identity information, only if we need to ask for it to complete or review an order.",
             "We never ask for your wallet's seed phrase or private keys.",
@@ -415,9 +416,11 @@ export const en = {
             "- To create and process your order and pay you out.",
             "- To contact you about your order when needed.",
             "- To keep your account and balance working.",
+            "- To fill in your orders from your profile, so you do not have to type the same details again.",
+            "- To show you, in your account, LocaX partner merchants in Kuta and Denpasar where you can use a remaining balance, and loyalty rewards.",
             "- To prevent fraud and misuse, and to keep the service secure.",
             "- To meet our legal and accounting obligations.",
-            "We do not use your data for advertising, and we do not sell it.",
+            "We never sell your data or share it with merchants or anyone else for their marketing.",
           ],
         },
         {
