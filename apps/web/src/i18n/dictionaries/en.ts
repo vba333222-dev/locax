@@ -37,6 +37,8 @@ export const en = {
     title1: "Turn Your USDT Into IDR.",
     title2: "Cash to Kuta & Denpasar.",
     sub: "Transparent USDT to IDR conversion for travelers, with cash delivered where you stay in selected Bali areas.",
+    metaTitle: "LocaX: USDT to IDR cash in Bali, Kuta & Denpasar",
+    metaText: "Exchange USDT for Indonesian rupiah in Bali. See the rate and every fee before you send, then get IDR cash delivered in Kuta or Denpasar, or a bank transfer.",
   },
   calc: {
     promo: {

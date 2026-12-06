@@ -18,13 +18,13 @@ import { Shader } from "@/components/motion/Shader";
 import { SplitText } from "@/components/motion/SplitText";
 import { localeHref } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
-import { pageMetadata, resolveLocale, type LocaleParams } from "@/lib/page";
+import { pageMetadata, resolveLocale, SITE_URL, type LocaleParams } from "@/lib/page";
 import { getRateMode } from "@/lib/rate-server";
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const locale = await resolveLocale(params);
   const dict = getDictionary(locale);
-  return pageMetadata(locale, "", `${dict.hero.title1} ${dict.hero.title2}`, dict.hero.sub);
+  return pageMetadata(locale, "", dict.hero.metaTitle, dict.hero.metaText);
 }
 
 // The questions a first-timer asks before sending money, in the order they ask them (indexes into dict.faq).
@@ -40,10 +40,29 @@ export default async function Home({ params }: LocaleParams) {
   const { hero: h, home: t, how, faqPage } = dict;
   const faq = restStop.map((i) => dict.faq[i]!);
   // Structured data mirrors exactly the questions visible on the page.
+  // The business itself: no storefront address (cash is delivered), so the service area carries the place.
+  const area = (name: string) => ({ "@type": "City", name, containedInPlace: { "@type": "AdministrativeArea", name: "Bali, Indonesia" } });
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    "@graph": [
+      {
+        "@type": "FinancialService",
+        "@id": `${SITE_URL}/#business`,
+        name: "LocaX",
+        url: `${SITE_URL}${localeHref(locale, "")}`,
+        logo: `${SITE_URL}/brand/logo.svg`,
+        image: `${SITE_URL}${localeHref(locale, "")}/opengraph-image`,
+        description: h.metaText,
+        areaServed: [area("Kuta"), area("Denpasar")],
+        currenciesAccepted: "USDT",
+        knowsLanguage: ["en", "ru", "zh", "ja"],
+      },
+      {
+        "@type": "FAQPage",
+        inLanguage: locale,
+        mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
+    ],
   };
 
   return (

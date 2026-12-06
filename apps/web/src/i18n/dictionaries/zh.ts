@@ -35,6 +35,8 @@ export const zh: Dictionary = {
     title1: "USDT 换IDR。",
     title2: "现金送到库塔和登巴萨。",
     sub: "为旅客提供透明的 USDT 兑IDR服务，在巴厘岛部分区域可将现金送到您的住处。",
+    metaTitle: "LocaX：巴厘岛 USDT 换印尼盾现金｜库塔·登巴萨",
+    metaText: "在巴厘岛把 USDT 换成印尼盾。发送前即可看到汇率和每一项费用，现金送到库塔或登巴萨，也可银行转账。",
   },
   calc: {
     promo: {

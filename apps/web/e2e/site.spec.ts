@@ -195,6 +195,12 @@ test("robots, sitemap and open graph image are served", async ({ request }) => {
   const xml = await sitemap.text();
   expect(xml).toContain("/ja/terms");
   expect(xml).not.toContain("/faq");
+  expect(xml).toMatch(/hreflang="x-default" href="[^"]*\/en\/terms"/);
+  expect(await (await request.get("/llms.txt")).text()).toContain("# LocaX");
+  const home = await (await request.get("/zh")).text();
+  expect(home).toContain("<title>LocaX：巴厘岛 USDT 换印尼盾现金｜库塔·登巴萨</title>");
+  expect(home).toContain('"@type":"FinancialService"');
+  expect(home).toContain('hrefLang="x-default"');
   const og = await request.get("/en/opengraph-image");
   expect(og.headers()["content-type"]).toContain("image/png");
 });

@@ -11,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE_URL}${localeHref(l, p)}`,
       changeFrequency: p === "" ? ("weekly" as const) : ("monthly" as const),
       priority: priority[p] ?? 0.3,
-      alternates: { languages: Object.fromEntries(locales.map((x) => [x, `${SITE_URL}${localeHref(x, p)}`])) },
+      alternates: { languages: { ...Object.fromEntries(locales.map((x) => [x, `${SITE_URL}${localeHref(x, p)}`])), "x-default": `${SITE_URL}${localeHref("en", p)}` } },
     })),
   );
 }

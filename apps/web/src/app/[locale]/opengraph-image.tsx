@@ -5,7 +5,7 @@ import { resolveLocale, type LocaleParams } from "@/lib/page";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "LocaX";
+export const alt = "LocaX: USDT to IDR cash delivered in Kuta and Denpasar, Bali";
 
 export default async function OgImage({ params }: LocaleParams) {
   await resolveLocale(params);

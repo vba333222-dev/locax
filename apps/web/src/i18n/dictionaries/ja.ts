@@ -35,6 +35,8 @@ export const ja: Dictionary = {
     title1: "USDTをIDRに。",
     title2: "現金をクタとデンパサールへ。",
     sub: "旅行者向けの明瞭なUSDT・IDR交換。バリ島の一部エリアでは、滞在先へ現金をお届けします。",
+    metaTitle: "LocaX：バリ島でUSDTをルピア現金に｜クタ・デンパサール",
+    metaText: "バリ島でUSDTをインドネシアルピアに交換。送金前にレートと手数料をすべて確認でき、クタ・デンパサールへ現金をお届け、または銀行振込で受け取れます。",
   },
   calc: {
     promo: {

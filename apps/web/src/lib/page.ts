@@ -15,7 +15,7 @@ export async function resolveLocale(params: LocaleParams["params"]): Promise<Loc
 
 /** Page metadata with canonical + hreflang alternates. `path` starts with "/" or is "" for the home page. */
 export function pageMetadata(locale: Locale, path: string, title: string, description: string, opts?: { noindex?: boolean }): Metadata {
-  const languages = Object.fromEntries(locales.map((l) => [l, localeHref(l, path)]));
+  const languages = { ...Object.fromEntries(locales.map((l) => [l, localeHref(l, path)])), "x-default": localeHref("en", path) };
   return {
     title,
     description,

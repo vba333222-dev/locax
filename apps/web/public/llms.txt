@@ -1,0 +1,17 @@
+# LocaX
+
+> LocaX exchanges USDT (Tether) for Indonesian rupiah (IDR) for travelers in Bali. The rate and every fee are shown before the customer sends anything. Payout is IDR cash delivered in Kuta or Denpasar, or a transfer to a bank account or e-wallet.
+
+The site is available in English, Russian, Chinese and Japanese.
+
+## Pages
+
+- [Exchange calculator and FAQ](https://loca.exchange/en): live rate, fee breakdown, how it works, cash delivery areas
+- [Beginner guide](https://loca.exchange/en/guide): a first USDT to IDR exchange, step by step, including choosing the right network
+- [Track an order](https://loca.exchange/en/track)
+
+## Legal
+
+- [Terms of Service](https://loca.exchange/en/terms)
+- [Privacy Policy](https://loca.exchange/en/privacy)
+- [Risk Disclosure](https://loca.exchange/en/risk-disclosure)
