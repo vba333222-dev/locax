@@ -12,7 +12,7 @@ export async function GET(_req: Request) {
   try {
     const me = await currentCustomer();
     if (!me) return json({ error: "UNAUTHENTICATED", message: "Sign in first." }, 401);
-    const [balanceIdr, entries, orders, [withdrawal], withdrawMinIdr, profile] = await Promise.all([
+    const [balanceIdr, entries, orders, [withdrawal], withdrawMinIdr, { createdAt, ...profile }] = await Promise.all([
       getBalance(db, me.id),
       listEntries(db, me.id),
       listCustomerOrders(db, me.id),
@@ -23,6 +23,7 @@ export async function GET(_req: Request) {
     return json({
       email: me.email,
       profile,
+      memberSince: createdAt.toISOString(),
       balanceIdr,
       withdrawMinIdr,
       entries: entries.map((e) => ({ id: e.id, kind: e.kind, amountIdr: e.amountIdr, reference: e.reference, note: e.kind === "withdrawal_return" || e.kind === "adjustment" ? e.note : null, createdAt: e.createdAt.toISOString() })),

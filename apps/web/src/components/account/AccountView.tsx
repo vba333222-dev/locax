@@ -13,6 +13,7 @@ import { fmt, formatIdr } from "@/i18n";
 import { localeHref, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { entryText, signedIdr } from "./ledger";
+import { ProfileCard } from "./ProfileCard";
 import { useAccount, type AccountData } from "./useAccount";
 import { WithdrawForm } from "./WithdrawForm";
 
@@ -21,7 +22,7 @@ type Props = { locale: Locale; t: Dictionary["account"]; f: Dictionary["orderFor
 const DAY = 86_400_000;
 const tone = (s: string) => (s === "COMPLETED" ? "success" : s === "PENDING_DEPOSIT" ? "accent" : s === "REJECTED" ? "error" : "neutral");
 
-/** The account: balance first (what the customer came for), then what happened to it, then their orders. */
+/** The account: the member card, the balance (what the customer came for), then what happened to it, then their orders. */
 export function AccountView({ locale, t, f, statuses }: Props) {
   const { state, reload } = useAccount();
   const router = useRouter();
@@ -53,6 +54,8 @@ export function AccountView({ locale, t, f, statuses }: Props) {
           <LogOut aria-hidden className="size-4" /> {t.signOut}
         </button>
       </div>
+
+      <ProfileCard locale={locale} t={t.profile} profile={d.profile} memberSince={d.memberSince} />
 
       <Card className="relative overflow-clip">
         <p className="text-sm font-medium text-mist-200">{t.balance}</p>

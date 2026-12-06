@@ -42,7 +42,7 @@ describe("customers", () => {
 describe("profile", () => {
   it("saves fields one at a time and keeps the others", async () => {
     const a = await ensureCustomer(db, "user_1", "sarah@x.com");
-    expect(await getCustomerProfile(db, a.id)).toEqual({ fullName: null, contactChannel: null, contact: null, country: null });
+    expect(await getCustomerProfile(db, a.id)).toMatchObject({ fullName: null, contactChannel: null, contact: null, country: null });
     await updateCustomerProfile(db, a.id, { fullName: "Sarah Mitchell" });
     const p = await updateCustomerProfile(db, a.id, { contactChannel: "whatsapp", contact: "0812 3456 789" });
     expect(p).toEqual({ fullName: "Sarah Mitchell", contactChannel: "whatsapp", contact: "+628123456789", country: null });

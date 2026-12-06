@@ -17,8 +17,10 @@ export function countryOptions(locale: Locale) {
   return list;
 }
 
-/** For the card, which may be on screen in public: "+61412345890" → "+61412 •• 890". Telegram handles stay as they are. */
-export function maskContact(_channel: ContactChannel | null, contact: string | null) {
+/** For the card, which may be on screen in public: "+61412345890" → "+61412 •• 890". Telegram handles stay as they are; short drafts are shown as typed. */
+export function maskContact(channel: ContactChannel | null, contact: string | null) {
   if (!contact) return "";
-  return contact.startsWith("+") ? `${contact.slice(0, 6)} •• ${contact.slice(-3)}` : contact;
+  if (!/^[+\d][\d\s\-().]*$/.test(contact.trim())) return channel === "telegram" ? `@${contact.trim().replace(/^@/, "")}` : contact;
+  const n = contact.replace(/[^\d+]/g, "");
+  return n.length > 8 ? `${n.slice(0, 6)} •• ${n.slice(-3)}` : n;
 }

@@ -79,9 +79,9 @@ const balanceOf = sql<string>`coalesce((select sum(be.amount_idr) from balance_e
 
 const profileCols = { fullName: customers.fullName, contactChannel: sql<ContactChannel | null>`${customers.contactChannel}`, contact: customers.contact, country: customers.country };
 
-/** The customer's own profile; every field null until they fill it in. */
-export async function getCustomerProfile(db: Db, customerId: string): Promise<Profile> {
-  const [p] = await db.select(profileCols).from(customers).where(eq(customers.id, customerId));
+/** The customer's own profile (every field null until they fill it in) and when they joined. */
+export async function getCustomerProfile(db: Db, customerId: string): Promise<Profile & { createdAt: Date }> {
+  const [p] = await db.select({ ...profileCols, createdAt: customers.createdAt }).from(customers).where(eq(customers.id, customerId));
   if (!p) throw new BalanceError("NOT_FOUND", "No such customer.");
   return p;
 }

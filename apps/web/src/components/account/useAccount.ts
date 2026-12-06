@@ -7,6 +7,7 @@ import type { Entry } from "./ledger";
 export type AccountData = {
   email: string;
   profile: Profile;
+  memberSince: string;
   balanceIdr: string;
   withdrawMinIdr: string;
   entries: Entry[];
