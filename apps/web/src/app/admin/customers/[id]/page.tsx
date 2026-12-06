@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can, getCustomer, listCustomerOrders, listEntries, listWithdrawals, type OrderStatus } from "@locax/db";
+import { flagOf } from "@/components/account/profile-view";
 import { requireAdmin } from "@/lib/server/admin";
 import { adjustBalanceAction } from "../../actions";
 import { ago, btnCls, Field, Flash, inputCls, METHOD_LABEL, money, Panel, StatusBadge, when } from "../../_ui";
@@ -18,6 +19,7 @@ const KIND: Record<string, string> = {
   withdrawal_return: "Withdrawal rejected, returned",
   adjustment: "Adjustment",
 };
+const REGION = new Intl.DisplayNames(["en"], { type: "region" });
 const signed = (n: string) => (n.startsWith("-") ? `−Rp${money(n.slice(1))}` : `+Rp${money(n)}`);
 
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
@@ -42,6 +44,26 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid gap-5 self-start">
+          <Panel title="Profile" description="What the customer filled in on their account page. Read only.">
+            {c.fullName || c.contact || c.country ? (
+              <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[8rem_1fr]">
+                <dt className="text-mist-300">Name</dt>
+                <dd className="text-mist-50">{c.fullName ?? "—"}</dd>
+                <dt className="text-mist-300">{c.contactChannel === "telegram" ? "Telegram" : "WhatsApp"}</dt>
+                <dd className="break-all font-mono text-mist-50">{c.contact ?? "—"}</dd>
+                <dt className="text-mist-300">Country</dt>
+                <dd className="text-mist-50">{c.country ? `${flagOf(c.country)} ${REGION.of(c.country) ?? c.country}` : "—"}</dd>
+                {c.profileUpdatedAt && (
+                  <>
+                    <dt className="text-mist-300">Updated</dt>
+                    <dd className="text-mist-200" title={when(c.profileUpdatedAt)}>{ago(c.profileUpdatedAt)}</dd>
+                  </>
+                )}
+              </dl>
+            ) : (
+              <p className="text-mist-300">Not filled in yet.</p>
+            )}
+          </Panel>
           <Panel title="Balance">
             <p className="font-dusk-display text-4xl font-semibold tabular-nums text-mist-50" data-testid="customer-balance">Rp{money(c.balanceIdr)}</p>
           </Panel>
