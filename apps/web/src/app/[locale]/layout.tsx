@@ -24,6 +24,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
     metadataBase: new URL(SITE_URL),
     title: { default: "LocaX", template: "%s | LocaX" },
     description: dict.meta.description,
+    verification: { google: "5kVB3wvglah2n6CXqVRPYCAew92pWzFqpR38-zxAi_o" },
   };
 }
 
