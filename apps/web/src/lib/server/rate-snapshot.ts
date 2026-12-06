@@ -1,4 +1,4 @@
-import { calculateQuote, type FeeDenomination, type QuoteBreakdown } from "@locax/pricing";
+import { calculateQuote, type FeeDenomination, type NetworkFee, type QuoteBreakdown } from "@locax/pricing";
 import { getSetting, locations, networks, snapshotRate, type RateInput } from "@locax/db";
 import { eq } from "drizzle-orm";
 import { WORKER_URL, getRateMode } from "@/lib/rate-server";
@@ -12,7 +12,7 @@ export type RateSnapshot = {
   at: number;
   servicePercent: string | null;
   spreadPercent: string;
-  network: { label: string; standard: string };
+  network: { label: string; standard: string; fee: NetworkFee };
   /** One quote per EXAMPLE_USDT amount, on the network that pays the most; null when the amount is outside the limits. */
   examples: Array<{ usdt: string; quote: QuoteBreakdown | null }>;
   couriers: Array<{ slug: string; name: string; feeIdr: string }>;
@@ -51,7 +51,7 @@ export async function rateSnapshot(): Promise<RateSnapshot | null> {
       at: r.generatedAt ?? Date.now(),
       servicePercent: pricing.feeMode === "FIXED" ? null : pricing.servicePercent,
       spreadPercent: sample?.spreadPercent ?? pricing.spreadPercent ?? "0",
-      network: { label: best.label, standard: best.standard },
+      network: { label: best.label, standard: best.standard, fee: { amount: best.feeAmount, denomination: best.feeDenomination as FeeDenomination } },
       examples: EXAMPLE_USDT.map((usdt) => ({ usdt, quote: quoteOn(usdt, best) })),
       couriers: locs.filter((l) => l.delivery).map((l) => ({ slug: l.slug, name: l.name, feeIdr: l.courierFeeIdr })),
     };

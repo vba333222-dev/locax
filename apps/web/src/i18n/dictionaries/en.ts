@@ -814,8 +814,8 @@ export const en = {
     "metaText": "Today's USDT to rupiah rate in Bali, updated every minute, and exactly how much cash you receive for 100, 500 or 1,000 USDT after every fee.",
     "title": "USDT to IDR rate today",
     "intro": "The live market price of USDT in rupiah, and what you actually receive once every fee is taken off.",
-    "market": "Market rate for 1 USDT",
-    "updated": "Updated {time} Bali time (WITA). Bid price from {source}, refreshed every minute.",
+    "market": "Market price",
+    "updated": "Updated {time} WITA · bid price from {source}",
     "unavailable": "The live rate is not available right now. The calculator shows a quote again as soon as a fresh market price is back.",
     "tableTitle": "What you receive",
     "colSend": "You send",
@@ -855,14 +855,17 @@ export const en = {
       }
     ],
     "ctaTitle": "Is USDT the best way for you to get cash?",
-    "ctaText": "Compare an ATM, a money changer, an exchange app and cash delivery side by side."
+    "ctaText": "Compare an ATM, a money changer, an exchange app and cash delivery side by side.",
+    "youGet": "You get per USDT",
+    "youGetNote": "Sending 500 USDT, after every fee",
+    "pick": "Tap an amount to put it in the calculator."
   },
   "cash": {
     "nav": "Bali cash options",
     "metaTitle": "USDT to cash in Bali: ATM vs money changer vs delivery",
     "metaText": "Holding USDT in Bali? Compare four ways to turn it into rupiah cash: an ATM, a money changer, an exchange app and cash delivery. Costs, time and pitfalls.",
-    "title": "USDT to cash in Bali: four ways compared",
-    "intro": "If you hold USDT and need rupiah in your hand, there are four realistic ways to get it. They differ in what you need, what they cost and what can go wrong.",
+    "title": "USDT to cash in Bali, without the ATM",
+    "intro": "Send USDT from your phone and a courier brings rupiah to your door in Kuta or Denpasar. No Indonesian bank account, no ATM limits, every fee shown before you commit.",
     "cols": {
       "way": "Way",
       "need": "What you need",
@@ -900,9 +903,6 @@ export const en = {
         "watch": "Only Kuta and Denpasar for now. Keep your order reference ready and count the cash at handover."
       }
     ],
-    "exampleTitle": "A real example, right now",
-    "example": "500 USDT with LocaX at today's rate: you receive {payout} in cash. Delivery in {area} adds a courier fee of {courier}.",
-    "exampleLink": "See today's rate in full",
     "notBestTitle": "When LocaX is not your best option",
     "notBest": [
       {
@@ -934,7 +934,47 @@ export const en = {
       }
     ],
     "ctaTitle": "See what 500 USDT is worth today",
-    "ctaText": "The live rate, every fee, and the exact rupiah you receive."
+    "ctaText": "The live rate, every fee, and the exact rupiah you receive.",
+    "heroLabel": "500 USDT at today's rate",
+    "heroGet": "in cash, delivered in {area}",
+    "heroCourier": "Courier fee in {area}: {courier}, charged separately.",
+    "heroCta": "See my rate",
+    "heroNoRate": "See today's rate and your exact payout.",
+    "matrixTitle": "Four ways to rupiah, side by side",
+    "best": "Best for USDT",
+    "yes": "Yes",
+    "no": "No",
+    "partly": "Partly",
+    "methodsShort": ["ATM", "Changer", "App / P2P", "LocaX"],
+    "methods": [
+      "ATM with a foreign card",
+      "Money changer",
+      "Exchange app or P2P",
+      "LocaX"
+    ],
+    "criteria": [
+      "Takes USDT directly",
+      "No Indonesian bank account needed",
+      "Cash brought to you",
+      "Every fee shown before you commit",
+      "Works on a short visit"
+    ],
+    "detailsSummary": "Read the details for each way",
+    "stepsTitle": "Cash in three steps",
+    "steps": [
+      {
+        "title": "Send USDT",
+        "text": "Get your quote, then send USDT on TRC-20 or BEP-20 to the address on your order page."
+      },
+      {
+        "title": "We confirm it",
+        "text": "We check your transfer on the blockchain. Your quote stays locked for the time shown."
+      },
+      {
+        "title": "Count your cash",
+        "text": "A courier brings the rupiah to your address. Count it at handover, with your order reference ready."
+      }
+    ]
   },
 };
 

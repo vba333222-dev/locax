@@ -812,8 +812,8 @@ export const zh: Dictionary = {
     "metaText": "巴厘岛今日 USDT 兑印尼盾汇率，每分钟更新，并列出 100、500 或 1000 USDT 扣除全部费用后实际到手的现金。",
     "title": "今日 USDT 兑印尼盾汇率",
     "intro": "USDT 的实时印尼盾市场价，以及扣除每一项费用后您实际到手的金额。",
-    "market": "1 USDT 市场汇率",
-    "updated": "更新于巴厘岛时间（WITA）{time}。买入价（bid）来自 {source}，每分钟刷新。",
+    "market": "市场价",
+    "updated": "更新于 WITA {time} · 买入价来自 {source}",
     "unavailable": "目前无法获取实时汇率。一旦有新的市场价格，计算器会立即重新报价。",
     "tableTitle": "您将收到",
     "colSend": "您发送",
@@ -853,14 +853,17 @@ export const zh: Dictionary = {
       }
     ],
     "ctaTitle": "USDT 是您取现的最佳方式吗？",
-    "ctaText": "并排比较 ATM、换汇店、交易所 App 和现金配送。"
+    "ctaText": "并排比较 ATM、换汇店、交易所 App 和现金配送。",
+    "youGet": "每 USDT 您可得",
+    "youGetNote": "发送 500 USDT，扣除全部费用后",
+    "pick": "点击金额即可填入计算器。"
   },
   "cash": {
     "nav": "巴厘岛取现方式",
     "metaTitle": "巴厘岛 USDT 换现金：ATM、换汇店还是配送",
     "metaText": "在巴厘岛持有 USDT？比较四种换成印尼盾现金的方式：ATM、换汇店、交易所 App 和现金配送。费用、时间和注意事项。",
-    "title": "巴厘岛 USDT 换现金：四种方式比较",
-    "intro": "如果您持有 USDT，又需要手里的印尼盾，现实的方式有四种。它们所需条件、费用和可能出现的问题各不相同。",
+    "title": "在巴厘岛把 USDT 换成现金，无需 ATM",
+    "intro": "用手机发送 USDT，快递员会把印尼盾送到您在库塔或登巴萨的门口。无需印尼银行账户，没有 ATM 限额，确认前每项费用都清楚列出。",
     "cols": {
       "way": "方式",
       "need": "需要什么",
@@ -898,9 +901,6 @@ export const zh: Dictionary = {
         "watch": "目前仅限库塔和登巴萨。请准备好订单号，交接时当面点清现金。"
       }
     ],
-    "exampleTitle": "此刻的真实例子",
-    "example": "按今日汇率通过 LocaX 兑换 500 USDT：您将收到 {payout} 现金。配送到{area}另收快递费 {courier}。",
-    "exampleLink": "查看今日完整汇率",
     "notBestTitle": "什么时候 LocaX 不是最佳选择",
     "notBest": [
       {
@@ -932,6 +932,46 @@ export const zh: Dictionary = {
       }
     ],
     "ctaTitle": "看看今天 500 USDT 值多少",
-    "ctaText": "实时汇率、每一项费用，以及您到手的准确印尼盾金额。"
+    "ctaText": "实时汇率、每一项费用，以及您到手的准确印尼盾金额。",
+    "heroLabel": "按今日汇率兑换 500 USDT",
+    "heroGet": "现金，送到{area}",
+    "heroCourier": "{area}快递费：{courier}，另行收取。",
+    "heroCta": "查看我的汇率",
+    "heroNoRate": "查看今日汇率和您的准确到手金额。",
+    "matrixTitle": "四种换印尼盾的方式对比",
+    "best": "USDT 首选",
+    "yes": "是",
+    "no": "否",
+    "partly": "部分",
+    "methodsShort": ["ATM", "换汇店", "App / P2P", "LocaX"],
+    "methods": [
+      "外国卡 ATM 取现",
+      "换汇店",
+      "交易所 App 或 P2P",
+      "LocaX"
+    ],
+    "criteria": [
+      "直接接收 USDT",
+      "无需印尼银行账户",
+      "现金送上门",
+      "付款前列出全部费用",
+      "适合短期停留"
+    ],
+    "detailsSummary": "查看每种方式的详情",
+    "stepsTitle": "三步拿到现金",
+    "steps": [
+      {
+        "title": "发送 USDT",
+        "text": "获取报价，然后通过 TRC-20 或 BEP-20 将 USDT 发送到订单页面上的地址。"
+      },
+      {
+        "title": "我们确认",
+        "text": "我们在区块链上核对您的转账。您的报价在显示的时间内保持锁定。"
+      },
+      {
+        "title": "点清现金",
+        "text": "快递员把印尼盾送到您的地址。交接时当面点清，并准备好订单号。"
+      }
+    ]
   },
 };
