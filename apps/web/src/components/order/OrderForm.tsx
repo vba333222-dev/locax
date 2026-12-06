@@ -3,12 +3,12 @@
 import clsx from "clsx";
 import { Check, LoaderCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, ViewTransition, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, ViewTransition, type FormEvent, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { LogoChoice } from "./LogoChoice";
-import type { AccountChoice } from "./account-choice";
+import { prefillFrom, type AccountChoice } from "./account-choice";
 import dynamic from "next/dynamic";
 
 // customer accounts are decided at build time; without them Clerk is never loaded
@@ -107,7 +107,13 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
   const [acctRefresh, setAcctRefresh] = useState(0);
   const leaving = useRef(false);
   const set = (k: string) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
-  const dirty = Object.values(v).some((x) => x.trim() !== "");
+  // what the profile filled in is not the customer's typing: leaving with only that needs no warning
+  const [prefilled, setPrefilled] = useState<Record<string, string>>({});
+  const onPrefill = useCallback((a: Parameters<typeof prefillFrom>[1]) => {
+    setV((p) => prefillFrom(p, a));
+    setPrefilled(prefillFrom({}, a));
+  }, []);
+  const dirty = Object.entries(v).some(([k, x]) => x.trim() !== "" && x !== prefilled[k]);
 
   // typed details are personal and slow to re-enter: warn before the tab or the page is left with them
   useEffect(() => {
@@ -275,7 +281,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
         </Group>
 
         <Group n={2} title={dict.calc.methods[method]}>
-          <OrderAccount locale={locale} f={f} atm={method === "atm"} onChange={setAcct} refresh={acctRefresh} />
+          <OrderAccount locale={locale} f={f} atm={method === "atm"} onChange={setAcct} onPrefill={onPrefill} refresh={acctRefresh} />
           {method === "atm" && (
             <div className="rounded-2xl bg-ember-500/[0.07] p-4 ring-1 ring-inset ring-ember-500/30 sm:p-5">
               <p className="font-semibold text-mist-50">{f.atmTitle}</p>

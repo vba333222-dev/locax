@@ -3,8 +3,8 @@
 import { useAuth } from "@clerk/nextjs";
 import clsx from "clsx";
 import { UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useAccount } from "@/components/account/useAccount";
+import { useEffect, useRef, useState } from "react";
+import { useAccount, type AccountData } from "@/components/account/useAccount";
 import { ButtonLink } from "@/components/ui/Button";
 import { fmt, formatIdr } from "@/i18n";
 import { localeHref, type Locale } from "@/i18n/config";
@@ -17,7 +17,7 @@ export type { AccountChoice } from "./account-choice";
  * The order form's account part (only when accounts are on): ATM asks to sign in first, keeping the quote in the return link;
  * a signed-in customer with a balance can add it to this payout.
  */
-export function OrderAccount({ locale, f, atm, onChange, refresh = 0 }: { locale: Locale; f: Dictionary["orderForm"]; atm: boolean; onChange: (c: AccountChoice) => void; refresh?: number }) {
+export function OrderAccount({ locale, f, atm, onChange, onPrefill, refresh = 0 }: { locale: Locale; f: Dictionary["orderForm"]; atm: boolean; onChange: (c: AccountChoice) => void; onPrefill?: (a: AccountData) => void; refresh?: number }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { state, reload } = useAccount(!!isSignedIn);
   // off by default: spending a saved-up balance is the customer's choice, never a default
@@ -26,6 +26,13 @@ export function OrderAccount({ locale, f, atm, onChange, refresh = 0 }: { locale
   useEffect(() => {
     if (refresh) void reload();
   }, [refresh, reload]);
+  // the profile fills the name and contact once per visit to the form
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (state.status !== "ready" || prefilled.current) return;
+    prefilled.current = true;
+    onPrefill?.(state.data);
+  }, [state, onPrefill]);
   const choice = accountChoice(!!isSignedIn, state, use);
   const { signedIn, balanceIdr } = choice;
   const has = signedIn && balanceIdr !== "0";
