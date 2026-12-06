@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import type { StoredReport } from "@locax/db";
-import { CASH_COLUMNS, ORDER_COLUMNS, SUMMARY_ROWS } from "./labels";
+import { CASH_COLUMNS, ORDER_COLUMNS, summaryRows } from "./labels";
 import { cashRow, orderRow } from "./xlsx";
 
 export type Difference = { sheet: "Summary" | "Orders" | "Cash Book"; key: string; column: string | null; file: string | null; server: string | null; kind: "changed" | "missing" | "added" };
@@ -72,7 +72,7 @@ export async function verifyXlsx(buf: Buffer, r: StoredReport): Promise<Differen
     const label = norm(row.getCell(1).value);
     if (label && !found.has(label)) found.set(label, norm(row.getCell(2).value));
   });
-  for (const [label, key] of SUMMARY_ROWS) {
+  for (const [label, key] of summaryRows(p.summary)) {
     const server = norm(p.summary[key]);
     if (!found.has(label)) out.push({ sheet: "Summary", key: label, column: null, file: null, server: null, kind: "missing" });
     else if (found.get(label) !== server) out.push({ sheet: "Summary", key: label, column: "Value", file: found.get(label) ?? null, server, kind: "changed" });

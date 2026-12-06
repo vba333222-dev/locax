@@ -120,7 +120,20 @@ describe("cash book", () => {
     await adjustBalance(db, c.id, "10000", "goodwill", "owner@x");
     await db.update(balanceEntries).set({ createdAt: new Date("2026-12-05T02:00:00Z") });
     const s = await financeSummary(db, day);
-    expect(s).toMatchObject({ cashInIdr: "50000", capitalIdr: "1000000", cashOutIdr: "300000", adjustmentsIdr: "10000", netProfitIdr: String(30000 + 50000 - 300000 - 10000), liabilityIdr: "10000" });
+    expect(s).toMatchObject({ cashInIdr: "50000", capitalIdr: "1000000", cashOutIdr: "300000", correctionsIdr: "10000", compensationIdr: "0", cashPaidIdr: "0", netProfitIdr: String(30000 + 50000 - 300000 - 10000), liabilityIdr: "10000" });
+    expect(s).not.toHaveProperty("adjustmentsIdr");
+  });
+
+  it("counts compensation as a cost, and a cash payout from a balance as money out, not profit", async () => {
+    const c = await ensureCustomer(db, "u1", "a@b.c");
+    await adjustBalance(db, c.id, "20000", "seed", "owner@x");
+    await adjustBalance(db, c.id, "-10000", "paid at the office", "owner@x", { type: "cash_payout" });
+    await adjustBalance(db, c.id, "5000", "sorry for the delay", "owner@x", { type: "compensation" });
+    await db.update(balanceEntries).set({ createdAt: new Date("2026-12-05T02:00:00Z") });
+    const s = await financeSummary(db, day);
+    expect(s).toMatchObject({ correctionsIdr: "20000", compensationIdr: "5000", cashPaidIdr: "-10000", liabilityIdr: "15000" });
+    // no orders: net = − corrections − compensation; the cash payout is not in it
+    expect(s.netProfitIdr).toBe("-25000");
   });
 
   it("voids by a reversing entry, once, and audits both", async () => {

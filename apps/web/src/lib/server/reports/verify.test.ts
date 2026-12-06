@@ -13,6 +13,32 @@ async function edited(edit: (wb: ExcelJS.Workbook) => void): Promise<Buffer> {
 }
 const orders = (wb: ExcelJS.Workbook) => wb.getWorksheet("Orders")!;
 
+describe("report versions", () => {
+  it("a report stored before adjustment types still renders and verifies with its own rows", async () => {
+    const buf = await reportXlsx(r);
+    expect(await verifyXlsx(buf, r)).toEqual([]);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as never);
+    const labels: string[] = [];
+    wb.getWorksheet("Summary")!.eachRow((row) => labels.push(String(row.getCell(1).value)));
+    expect(labels).toContain("Balance adjustments");
+    expect(labels).not.toContain("Balances paid in cash (not profit)");
+  });
+  it("a new report shows corrections, compensation and cash paid, and verifies", async () => {
+    const n = fixtureReport();
+    const { adjustmentsIdr: _, ...rest } = n.payload.summary as typeof n.payload.summary & { adjustmentsIdr?: string };
+    n.payload.summary = { ...rest, correctionsIdr: "1000", compensationIdr: "2000", cashPaidIdr: "-3000" };
+    const buf = await reportXlsx(n);
+    expect(await verifyXlsx(buf, n)).toEqual([]);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as never);
+    const labels: string[] = [];
+    wb.getWorksheet("Summary")!.eachRow((row) => labels.push(String(row.getCell(1).value)));
+    expect(labels).toEqual(expect.arrayContaining(["Balance corrections", "Compensation to customers", "Balances paid in cash (not profit)"]));
+    expect(labels).not.toContain("Balance adjustments");
+  });
+});
+
 describe("verifyXlsx", () => {
   it("finds nothing in the untouched file or one re-saved with figures typed as text", async () => {
     expect(await verifyXlsx(await reportXlsx(r), r)).toEqual([]);

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { StoredReport } from "@locax/db";
-import { CATEGORY_LABEL, METHOD_LABEL, METHOD_NOTES, METHODS, PROFIT_ROWS, SUMMARY_ROWS, VERIFY_NOTE, group, idr, periodText, witaTime } from "./labels";
+import { CATEGORY_LABEL, METHOD_LABEL, METHOD_NOTES, METHODS, PROFIT_ROWS, summaryRows, VERIFY_NOTE, group, idr, periodText, witaTime } from "./labels";
 
 const fonts = path.join(process.cwd(), "src/lib/font-files");
 // static WOFF cuts (from @fontsource, OFL): the site's variable woff2 files default to their thinnest weight here
@@ -88,7 +88,7 @@ function ReportDoc({ r }: { r: StoredReport }) {
 
         <Text style={s.h2}>Summary</Text>
         <View style={s.tiles}>
-          {SUMMARY_ROWS.map(([label, key]) => (
+          {summaryRows(sum).map(([label, key]) => (
             <View key={key} style={s.tile} wrap={false}>
               <View style={s.tileIn}>
                 <Text style={s.label}>{label}</Text>

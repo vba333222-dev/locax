@@ -92,7 +92,14 @@ export interface FinanceSummary {
   cashInIdr: string;
   capitalIdr: string;
   cashOutIdr: string;
-  adjustmentsIdr: string;
+  /** Order corrections and other adjustments: they change profit. */
+  correctionsIdr: string;
+  /** Compensation credited by LocaX: a cost. */
+  compensationIdr: string;
+  /** Balances paid out in cash (negative): money out, not profit. */
+  cashPaidIdr: string;
+  /** Reports frozen before adjustment types had one total; read only from stored reports. */
+  adjustmentsIdr?: string;
   netProfitIdr: string;
   liabilityIdr: string;
   byMethod: Record<Method, { orders: number; usdt: string; payoutIdr: string; profitIdr: string }>;
@@ -142,14 +149,19 @@ export async function financeSummary(db: Db, r: Range): Promise<FinanceSummary> 
       .from(cashEntries)
       .where(and(gte(cashEntries.occurredOn, fromDay), lt(cashEntries.occurredOn, toDayExcl))),
     db
-      .select({ s: txt(sql`${balanceEntries.amountIdr}`) })
+      .select({
+        corrections: txt(sql`case when ${balanceEntries.adjustmentType} in ('order_correction','other') then ${balanceEntries.amountIdr} else 0 end`),
+        compensation: txt(sql`case when ${balanceEntries.adjustmentType} = 'compensation' then ${balanceEntries.amountIdr} else 0 end`),
+        cashPaid: txt(sql`case when ${balanceEntries.adjustmentType} = 'cash_payout' then ${balanceEntries.amountIdr} else 0 end`),
+      })
       .from(balanceEntries)
       .where(and(eq(balanceEntries.kind, "adjustment"), gte(balanceEntries.createdAt, r.from), lt(balanceEntries.createdAt, r.to))),
     db.select({ s: txt(sql`${balanceEntries.amountIdr}`) }).from(balanceEntries),
   ]);
   const byMethod = Object.fromEntries(METHODS.map((m) => [m, { orders: 0, usdt: "0", payoutIdr: "0", profitIdr: "0" }])) as FinanceSummary["byMethod"];
   for (const m of methods) if ((METHODS as readonly string[]).includes(m.method)) byMethod[m.method as Method] = { orders: m.orders, usdt: m.usdt, payoutIdr: m.payoutIdr, profitIdr: m.profitIdr };
-  const net = BigInt(o!.profitIdr) + BigInt(cash!.cashIn) - BigInt(cash!.cashOut) - BigInt(adj!.s);
+  // a cash payout from a balance settles what LocaX owed: it is not a cost
+  const net = BigInt(o!.profitIdr) + BigInt(cash!.cashIn) - BigInt(cash!.cashOut) - BigInt(adj!.corrections) - BigInt(adj!.compensation);
   return {
     ...o!,
     rateDiffIdr: String(BigInt(o!.profitIdr) - BigInt(o!.marginIdr)),
@@ -157,7 +169,9 @@ export async function financeSummary(db: Db, r: Range): Promise<FinanceSummary> 
     cashInIdr: cash!.cashIn,
     capitalIdr: cash!.capital,
     cashOutIdr: cash!.cashOut,
-    adjustmentsIdr: adj!.s,
+    correctionsIdr: adj!.corrections,
+    compensationIdr: adj!.compensation,
+    cashPaidIdr: adj!.cashPaid,
     netProfitIdr: String(net),
     liabilityIdr: liab!.s,
     byMethod,

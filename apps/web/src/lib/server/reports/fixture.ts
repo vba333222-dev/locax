@@ -15,7 +15,7 @@ export function fixtureReport(): StoredReport {
       spreadIdr: "16800", serviceIdr: "48000", networkIdr: "33000", promoIdr: "0", courierIdr: "0", rateRiskIdr: "-5000", rateRiskOrders: 1, estimateOrders: 1,
       cashInIdr: "0", capitalIdr: "0", cashOutIdr: "0", adjustmentsIdr: "0", netProfitIdr: "40000", liabilityIdr: "0",
       byMethod: { cash: { orders: 1, usdt: "50", payoutIdr: "790000", profitIdr: "10000" }, bank: { orders: 1, usdt: "100", payoutIdr: "1580000", profitIdr: "30000" }, ewallet: m, atm: m },
-    } as ReportPayload["summary"],
+    } as unknown as ReportPayload["summary"], // the shape stored before adjustment types (one adjustmentsIdr): old reports must keep working
     orders: [
       { reference: "LX-AAAAA-11111", payoutMethod: "bank", completedAt: "2026-12-05T03:00:00.000Z", usdt: "100", rateIdr: "16000.0000", depositRateIdr: "16100.0000", completeRateIdr: "16050.0000", payoutIdr: "1580000", costIdr: "1580000", profitIdr: "30000", rateRiskIdr: "-5000", estimate: false },
       { reference: "LX-BBBBB-22222", payoutMethod: "cash", completedAt: "2026-12-04T03:00:00.000Z", usdt: "50", rateIdr: "16000.0000", depositRateIdr: null, completeRateIdr: null, payoutIdr: "790000", costIdr: "790000", profitIdr: "10000", rateRiskIdr: null, estimate: true },

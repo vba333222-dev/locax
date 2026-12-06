@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { audit, getFinanceReport } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
-import { SUMMARY_ROWS, idr } from "@/lib/server/reports/labels";
+import { idr, summaryRows } from "@/lib/server/reports/labels";
 import { btnGhostCls, Field, inputCls, PageTitle, Panel, when } from "../../_ui";
 import { VerifyUpload } from "./VerifyUpload";
 
@@ -37,7 +37,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
                 <dt className="text-mist-300">Fingerprint</dt><dd className="break-all font-mono text-xs text-mist-50">{r.sha256}</dd>
               </dl>
               <dl className="grid gap-x-6 gap-y-1.5 text-sm tabular-nums sm:grid-cols-[1fr_auto] sm:max-w-xl">
-                {SUMMARY_ROWS.map(([label, key]) => {
+                {summaryRows(r.payload.summary).map(([label, key]) => {
                   const v = String(r.payload.summary[key]);
                   return (
                     <div key={key} className="contents">

@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import type { StoredReport } from "@locax/db";
-import { CASH_COLUMNS, CATEGORY_LABEL, METHOD_LABEL, METHODS, ORDER_COLUMNS, PROFIT_ROWS, SUMMARY_ROWS, VERIFY_NOTE, periodText, witaTime } from "./labels";
+import { CASH_COLUMNS, CATEGORY_LABEL, METHOD_LABEL, METHODS, ORDER_COLUMNS, PROFIT_ROWS, summaryRows, VERIFY_NOTE, periodText, witaTime } from "./labels";
 
 const IDR = "#,##0;-#,##0";
 const USDT = "#,##0.00######";
@@ -34,7 +34,7 @@ export async function reportXlsx(r: StoredReport): Promise<Buffer> {
   s.addRow([VERIFY_NOTE]).font = { italic: true };
   s.addRow([]);
   s.addRow(["Summary"]).font = bold;
-  for (const [label, key] of SUMMARY_ROWS) {
+  for (const [label, key] of summaryRows(p.summary)) {
     const row = s.addRow([label, Number(p.summary[key] as string | number)]);
     row.getCell(2).numFmt = key === "usdt" ? USDT : IDR;
   }

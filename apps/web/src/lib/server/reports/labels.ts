@@ -1,7 +1,9 @@
 import type { FinanceSummary, StoredReport } from "@locax/db";
 
-/** One place for the report's English labels, shared by Excel, PDF and verification. */
-export const SUMMARY_ROWS: Array<[label: string, key: keyof FinanceSummary]> = [
+type Row = [label: string, key: keyof FinanceSummary];
+
+/** One place for the report's English labels, shared by Excel, PDF and verification. Reports frozen before adjustment types keep these rows. */
+export const SUMMARY_ROWS: Row[] = [
   ["Net profit", "netProfitIdr"],
   ["Order profit", "profitIdr"],
   ["Rate risk (not counted in profit)", "rateRiskIdr"],
@@ -16,6 +18,14 @@ export const SUMMARY_ROWS: Array<[label: string, key: keyof FinanceSummary]> = [
   ["Not completed (refunded, rejected, cancelled, expired)", "closedOther"],
   ["Orders priced at the quote rate (estimate)", "estimateOrders"],
 ];
+const TYPED_ADJUSTMENTS: Row[] = [
+  ["Balance corrections", "correctionsIdr"],
+  ["Compensation to customers", "compensationIdr"],
+  ["Balances paid in cash (not profit)", "cashPaidIdr"],
+];
+
+/** The summary rows for this report: a stored report keeps the rows it was made with, so it still verifies. */
+export const summaryRows = (s: FinanceSummary): Row[] => (s.adjustmentsIdr !== undefined ? SUMMARY_ROWS : SUMMARY_ROWS.flatMap((row) => (row[1] === "adjustmentsIdr" ? TYPED_ADJUSTMENTS : [row])));
 export const PROFIT_ROWS: Array<[label: string, key: keyof FinanceSummary, negate?: boolean]> = [
   ["Rate spread", "spreadIdr"],
   ["Service fee", "serviceIdr"],
@@ -39,7 +49,7 @@ export const METHOD_NOTES = [
   "Estimate: the order has no locked deposit rate (it completed before rates were locked, or the feed was down); its quote rate is used.",
   "Rate risk = the change in value between the deposit and the payout. It is shown for monitoring and is not counted in profit.",
   "The courier fee is paid by the customer and is neither income nor cost.",
-  "Net profit = order profit + other income − expenses − balance adjustments. Capital put in is not profit.",
+  "Net profit = order profit + other income − expenses − balance corrections − compensation. Capital put in and balances paid in cash are not profit.",
   "Cash book entries cannot be edited or deleted; a mistake is reversed by a correcting entry, and both stay in the report.",
 ];
 

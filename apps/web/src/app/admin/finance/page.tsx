@@ -95,14 +95,16 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       </div>
 
       <section aria-label="Summary" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile big label="Net profit" value={rp(s.netProfitIdr)} hint="Order profit + other income − expenses − balance adjustments" className="sm:col-span-2" />
+        <Tile big label="Net profit" value={rp(s.netProfitIdr)} hint="Order profit + other income − expenses − corrections − compensation" className="sm:col-span-2" />
         <Tile label="Order profit" value={rp(s.profitIdr)} hint={`${s.orders} completed order${s.orders === 1 ? "" : "s"}`} />
         <Tile label="Rate risk" value={rp(s.rateRiskIdr)} hint={`Deposit → payout, ${s.rateRiskOrders} order${s.rateRiskOrders === 1 ? "" : "s"}. Not counted in profit.`} />
         <Tile label="USDT received" value={usdt(s.usdt)} />
         <Tile label="Paid out" value={rp(s.payoutIdr)} />
         <Tile label="Expenses" value={rp(s.cashOutIdr)} />
         <Tile label="Other income" value={rp(s.cashInIdr)} hint={s.capitalIdr !== "0" ? `Capital in: ${rp(s.capitalIdr)} (not profit)` : undefined} />
-        <Tile label="Balance adjustments" value={rp(s.adjustmentsIdr)} hint="Credited to customers by staff" />
+        <Tile label="Balance corrections" value={rp(s.correctionsIdr)} hint="Order corrections and other adjustments by the owner" />
+        <Tile label="Compensation" value={rp(s.compensationIdr)} hint="Credited to customers as goodwill: a cost" />
+        <Tile label="Paid in cash from balances" value={rp(s.cashPaidIdr)} hint="Balances paid out by hand: money out, not a cost" />
         <Tile label="Customer balances owed" value={rp(s.liabilityIdr)} hint="Now, all customers" />
         <Tile label="Not completed" value={String(s.closedOther)} hint="Refunded, rejected, cancelled or expired" />
         {s.estimateOrders > 0 && <Tile label="Estimates" value={String(s.estimateOrders)} hint="Orders without a locked deposit rate; the quote rate is used" />}
