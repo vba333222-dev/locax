@@ -809,7 +809,7 @@ export const en = {
     }
   },
   "rate": {
-    "nav": "USDT to IDR rate today",
+    "nav": "USDT/IDR rate",
     "metaTitle": "USDT to IDR rate today in Bali, live",
     "metaText": "Today's USDT to rupiah rate in Bali, updated every minute, and exactly how much cash you receive for 100, 500 or 1,000 USDT after every fee.",
     "title": "USDT to IDR rate today",
@@ -858,7 +858,7 @@ export const en = {
     "ctaText": "Compare an ATM, a money changer, an exchange app and cash delivery side by side."
   },
   "cash": {
-    "nav": "Ways to get cash in Bali",
+    "nav": "Bali cash options",
     "metaTitle": "USDT to cash in Bali: ATM vs money changer vs delivery",
     "metaText": "Holding USDT in Bali? Compare four ways to turn it into rupiah cash: an ATM, a money changer, an exchange app and cash delivery. Costs, time and pitfalls.",
     "title": "USDT to cash in Bali: four ways compared",

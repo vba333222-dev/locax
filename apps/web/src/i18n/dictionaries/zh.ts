@@ -807,7 +807,7 @@ export const zh: Dictionary = {
     }
   },
   "rate": {
-    "nav": "今日 USDT 兑印尼盾汇率",
+    "nav": "USDT/IDR 汇率",
     "metaTitle": "今日巴厘岛 USDT 兑 IDR 实时汇率",
     "metaText": "巴厘岛今日 USDT 兑印尼盾汇率，每分钟更新，并列出 100、500 或 1000 USDT 扣除全部费用后实际到手的现金。",
     "title": "今日 USDT 兑印尼盾汇率",
@@ -856,7 +856,7 @@ export const zh: Dictionary = {
     "ctaText": "并排比较 ATM、换汇店、交易所 App 和现金配送。"
   },
   "cash": {
-    "nav": "在巴厘岛取现的方式",
+    "nav": "巴厘岛取现方式",
     "metaTitle": "巴厘岛 USDT 换现金：ATM、换汇店还是配送",
     "metaText": "在巴厘岛持有 USDT？比较四种换成印尼盾现金的方式：ATM、换汇店、交易所 App 和现金配送。费用、时间和注意事项。",
     "title": "巴厘岛 USDT 换现金：四种方式比较",

@@ -807,7 +807,7 @@ export const ja: Dictionary = {
     }
   },
   "rate": {
-    "nav": "今日の USDT/IDR レート",
+    "nav": "USDT/IDR レート",
     "metaTitle": "今日のバリ島 USDT/IDR レート（リアルタイム）",
     "metaText": "バリ島の今日の USDT からルピアへのレート。毎分更新。100・500・1000 USDT で手数料をすべて差し引いた後に受け取れる現金額も表示します。",
     "title": "今日の USDT/ルピア レート",
@@ -856,7 +856,7 @@ export const ja: Dictionary = {
     "ctaText": "ATM、両替所、取引所アプリ、現金配達を並べて比較できます。"
   },
   "cash": {
-    "nav": "バリ島で現金を得る方法",
+    "nav": "現金の受け取り方",
     "metaTitle": "バリ島で USDT を現金に：ATM・両替所・配達を比較",
     "metaText": "バリ島で USDT をお持ちですか？ルピア現金に換える 4 つの方法（ATM、両替所、取引所アプリ、現金配達）を、費用・時間・注意点で比較します。",
     "title": "バリ島で USDT を現金に：4 つの方法を比較",
