@@ -20,8 +20,9 @@ export function rpcLogClient(opts: { spec: ChainSpec; urls: string[]; fetch?: ty
 
   async function call<T = unknown>(method: string, params: unknown[], check?: (result: unknown) => T): Promise<T> {
     let reason = "no url configured";
+    const start = preferred; // read once: a concurrent call may move it mid-loop
     for (let i = 0; i < urls.length; i++) {
-      const idx = (preferred + i) % urls.length;
+      const idx = (start + i) % urls.length;
       const url = urls[idx]!;
       try {
         const res = await doFetch(url, {
@@ -90,7 +91,7 @@ export function rpcLogClient(opts: { spec: ChainSpec; urls: string[]; fetch?: ty
       const h = await head();
       const confirmedHead = h - target.minConfirmations + 1;
       const lookbackFrom = Math.max(0, h - Math.ceil((Date.now() - state.since.getTime()) / spec.blockMs));
-      // the cursor wins, minus the overlap; a very old cursor still starts no earlier than the lookback
+      // the cursor wins, minus the overlap; a very old cursor still starts no earlier than `since` (the watcher passes the lookback floor once a cursor exists)
       let from = state.scannedToBlock !== null ? Math.max(state.scannedToBlock + 1 - overlapBlocks, lookbackFrom) : lookbackFrom;
       const topic = addressTopic(spec.standard, target.address);
       const items: ChainTransfer[] = [];

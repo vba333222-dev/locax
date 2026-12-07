@@ -16,9 +16,10 @@ export function startDepositWatch(opts: { db: Db; log: Logger; clients: Record<S
     const at = now();
     try {
       const floor = at.getTime() - lookbackMs;
-      const newest = await latestBlockTime(db, target.networkId, target.address);
-      const since = new Date(newest ? Math.max(newest.getTime() - OVERLAP_MS, floor) : floor);
       const state = await getWatchState(db, target.networkId, target.address);
+      // with a cursor, since is only the lookback floor: a transfer stored by a hash lookup can be newer than the cursor, and clamping to it would skip unread blocks
+      const newest = state?.scannedToBlock == null ? await latestBlockTime(db, target.networkId, target.address) : null;
+      const since = new Date(newest ? Math.max(newest.getTime() - OVERLAP_MS, floor) : floor);
       const { items, scannedToBlock } = await clients[target.standard as Standard].fetchSince(target, { since, scannedToBlock: state?.scannedToBlock ?? null });
       await saveIncomingTransfers(db, target.networkId, items);
       await setWatchState(db, target.networkId, target.address, { state: "watching", lastOkAt: at, lastError: null, scannedToBlock });

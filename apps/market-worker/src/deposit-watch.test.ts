@@ -61,14 +61,24 @@ describe("deposit watch", () => {
     expect((await listIncomingTransfers(db, {})).map((r) => r.networkId)).toEqual(["trc20"]);
   });
 
-  it("the second tick passes the stored scannedToBlock and since = newest stored transfer minus 10 minutes", async () => {
-    const tron = fake({ fetchSince: vi.fn(async () => ({ items: [xfer()], scannedToBlock: 500 })) });
+  it("with a cursor, since is the lookback floor, never the newest stored transfer (that could skip unread blocks)", async () => {
+    // the cursor (500) stalled behind a transfer stored by a hash lookup at 11:55, newer than anything the scan reached
+    const tron = fake({ fetchSince: vi.fn(async () => ({ items: [xfer({ blockTime: new Date("2026-12-07T11:55:00Z") })], scannedToBlock: 500 })) });
     const w = watch({ "TRC-20": tron, "BEP-20": fake() });
     await w.tickOnce();
     await w.tickOnce();
     w.stop();
-    expect(tron.fetchSince.mock.calls[1]![1]).toEqual({ since: new Date("2026-12-07T10:50:00Z"), scannedToBlock: 500 });
+    expect(tron.fetchSince.mock.calls[1]![1]).toEqual({ since: new Date(NOW.getTime() - 24 * 3_600_000), scannedToBlock: 500 });
     expect(await listIncomingTransfers(db, {})).toHaveLength(1); // re-reading the same range stores nothing new
+  });
+
+  it("the first scan (no cursor) starts at the newest stored transfer minus 10 minutes", async () => {
+    await db.insert(incomingTransfers).values({ ...xfer(), networkId: "trc20", txHash: "ab".repeat(32) });
+    const tron = fake();
+    const w = watch({ "TRC-20": tron, "BEP-20": fake() });
+    await w.tickOnce();
+    w.stop();
+    expect(tron.fetchSince.mock.calls[0]![1]).toEqual({ since: new Date("2026-12-07T10:50:00Z"), scannedToBlock: null });
   });
 
   it("an old transfer never pushes since earlier than the lookback", async () => {

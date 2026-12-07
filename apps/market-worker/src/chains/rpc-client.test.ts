@@ -99,6 +99,16 @@ describe("rpcLogClient.fetchSince", () => {
     expect(getLogs()[0]!.fromBlock).toBe(hex(100_201 - 400));
   });
 
+  it("a cursor an hour behind resumes at cursor + 1 - overlap while that is inside the lookback floor", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
+    handler = happy;
+    const c = rpcLogClient({ spec: CHAINS["TRC-20"], urls: [`${base}/a`], maxWindows: 1 });
+    // the watcher passes the lookback floor (24 h) as since once a cursor exists
+    await c.fetchSince(tronTarget, { since: new Date(Date.now() - 24 * 3_600_000), scannedToBlock: HEAD - 1200 });
+    expect(getLogs()[0]!.fromBlock).toBe(hex(HEAD - 1200 + 1 - 100));
+  });
+
   it("a very old cursor starts no earlier than the lookback estimate", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
