@@ -4,6 +4,12 @@ export const WATCHED_STANDARDS = ["TRC-20", "BEP-20"];
 
 type State = { networkId: string; state: string; lastOkAt: Date | null };
 
+/** Watch rows for addresses still watched: a replaced address's row stops updating and would otherwise read "down" forever. */
+export function currentStates<S extends { networkId: string; address: string }>(states: S[], targets: Array<{ networkId: string; address: string }>): S[] {
+  const keep = new Set(targets.map((t) => `${t.networkId}\n${t.address}`));
+  return states.filter((s) => keep.has(`${s.networkId}\n${s.address}`));
+}
+
 /** A network is down when any of its watch rows errored or went quiet for 5 minutes, or it has no row yet. `since` is the oldest last success among the down ones. */
 export function monitoringDown(states: State[], enabledNetworkIds: string[], now: Date): { down: boolean; since: Date | null; networks: string[] } {
   const networks: string[] = [];

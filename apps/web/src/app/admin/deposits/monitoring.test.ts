@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monitoringDown } from "./monitoring";
+import { currentStates, monitoringDown } from "./monitoring";
 
 const now = new Date("2026-12-07T10:00:00Z");
 const ago = (min: number) => new Date(now.getTime() - min * 60_000);
@@ -28,5 +28,18 @@ describe("monitoringDown", () => {
       now,
     );
     expect(r).toEqual({ down: true, since: ago(20), networks: ["tron", "bsc"] });
+  });
+});
+
+describe("currentStates", () => {
+  it("keeps only rows for addresses still watched, so an old address's frozen row cannot hold monitoring down", () => {
+    const old = { networkId: "tron", address: "TOld", state: "watching", lastOkAt: ago(60) };
+    const cur = { networkId: "tron", address: "TNew", state: "watching", lastOkAt: ago(1) };
+    const otherNet = { networkId: "bsc", address: "TNew", state: "watching", lastOkAt: ago(1) };
+    const kept = currentStates([old, cur, otherNet], [{ networkId: "tron", address: "TNew" }]);
+    expect(kept).toEqual([cur]);
+    expect(monitoringDown(kept, ["tron"], now)).toEqual({ down: false, since: null, networks: [] });
+    // without the filter the old row would report the network down
+    expect(monitoringDown([old, cur], ["tron"], now).down).toBe(true);
   });
 });
