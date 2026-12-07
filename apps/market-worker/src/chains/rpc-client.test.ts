@@ -1,0 +1,171 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tronHexToBase58, type WatchTarget } from "@locax/db";
+import { addressTopic, CHAINS, TRANSFER_TOPIC } from "./logs";
+import { rpcLogClient } from "./rpc-client";
+import tronLogs from "./fixtures/tron-logs.json";
+import bscReceipt from "./fixtures/bsc-receipt.json";
+
+type Call = { path: string; method: string; params: any[] };
+type Reply = { status?: number; body?: unknown; raw?: string; hang?: boolean };
+
+// A local JSON-RPC fake: each test sets `handler`; every request lands in `calls`.
+let server: Server;
+let base: string;
+let calls: Call[] = [];
+let handler: (c: Call) => Reply = () => ({ body: { jsonrpc: "2.0", id: 1, result: null } });
+
+beforeAll(async () => {
+  server = createServer((req, res) => {
+    let data = "";
+    req.on("data", (d) => (data += d));
+    req.on("end", () => {
+      const j = JSON.parse(data);
+      const call = { path: req.url!, method: j.method, params: j.params };
+      calls.push(call);
+      const r = handler(call);
+      if (r.hang) return;
+      res.statusCode = r.status ?? 200;
+      res.end(r.raw ?? JSON.stringify({ jsonrpc: "2.0", id: j.id, ...(r.body as object) }));
+    });
+  });
+  await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
+});
+afterEach(() => {
+  calls = [];
+  vi.useRealTimers();
+});
+
+const hex = (n: number) => `0x${n.toString(16)}`;
+const HEAD = 1_000_100;
+const TRON_US = tronHexToBase58(`0x${tronLogs[0]!.topics[2]!.slice(-40)}`);
+const BSC_US = "0x1Ef25B4B44627b1bF63293034156E8DDc308C8E9";
+const tronTarget: WatchTarget = { networkId: "n1", standard: "TRC-20", address: TRON_US, minConfirmations: 20 };
+const bscTarget: WatchTarget = { networkId: "n2", standard: "BEP-20", address: BSC_US, minConfirmations: 15 };
+const happy = (c: Call): Reply => ({ body: { result: c.method === "eth_blockNumber" ? hex(HEAD) : [] } });
+const getLogs = () => calls.filter((c) => c.method === "eth_getLogs").map((c) => c.params[0]);
+
+describe("rpcLogClient.fetchSince", () => {
+  it("scans windows only up to the confirmed head", async () => {
+    handler = happy;
+    const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`] });
+    const r = await c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: 1_000_000 });
+    const logs = getLogs();
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ fromBlock: hex(1_000_001), toBlock: hex(1_000_086), address: CHAINS["BEP-20"].contract });
+    expect(logs[0].topics).toEqual([TRANSFER_TOPIC, null, addressTopic("BEP-20", BSC_US)]);
+    expect(r).toEqual({ items: [], scannedToBlock: 1_000_086 });
+  });
+
+  it("returns from - 1 and makes no getLogs call while nothing is confirmed yet", async () => {
+    handler = happy;
+    const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`] });
+    const r = await c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: 1_000_086 });
+    expect(r.scannedToBlock).toBe(1_000_086);
+    expect(getLogs()).toHaveLength(0);
+  });
+
+  it("stops after maxWindows and resumes from scannedToBlock", async () => {
+    handler = happy;
+    const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`], windowBlocks: 10, maxWindows: 3 });
+    const r1 = await c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: 100 });
+    expect(getLogs().map((l) => [l.fromBlock, l.toBlock])).toEqual([[hex(101), hex(110)], [hex(111), hex(120)], [hex(121), hex(130)]]);
+    expect(r1.scannedToBlock).toBe(130);
+    calls = [];
+    await c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: r1.scannedToBlock });
+    expect(getLogs()[0]!.fromBlock).toBe(hex(131));
+  });
+
+  it("first run starts from the lookback estimate", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T12:00:00Z"));
+    handler = happy;
+    const c = rpcLogClient({ spec: CHAINS["TRC-20"], urls: [`${base}/a`], maxWindows: 1 });
+    await c.fetchSince(tronTarget, { since: new Date(Date.now() - 3_600_000), scannedToBlock: null });
+    expect(getLogs()[0]!.fromBlock).toBe(hex(HEAD - 1200));
+  });
+
+  it("the topic filter carries our address", async () => {
+    handler = happy;
+    const c = rpcLogClient({ spec: CHAINS["TRC-20"], urls: [`${base}/a`] });
+    await c.fetchSince(tronTarget, { since: new Date(), scannedToBlock: HEAD - 30 });
+    expect(getLogs()[0]!.topics[2]).toBe(tronLogs[0]!.topics[2]);
+  });
+
+  it("returns parsed items for our address", async () => {
+    handler = (c) => ({ body: { result: c.method === "eth_blockNumber" ? hex(HEAD) : tronLogs.slice(0, 1) } });
+    const c = rpcLogClient({ spec: CHAINS["TRC-20"], urls: [`${base}/a`] });
+    const r = await c.fetchSince(tronTarget, { since: new Date(), scannedToBlock: HEAD - 30 });
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]!.toAddress).toBe(TRON_US);
+  });
+
+  it("falls back to the second URL when the first answers 429", async () => {
+    handler = (c) => (c.path === "/a" ? { status: 429, raw: "slow down" } : happy(c));
+    const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`, `${base}/b`] });
+    const r = await c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: 1_000_000 });
+    expect(r.scannedToBlock).toBe(1_000_086);
+    expect(calls.some((x) => x.path === "/a")).toBe(true);
+  });
+
+  it("falls back on a JSON-RPC error, malformed JSON and a timeout", async () => {
+    const bad: Reply[] = [{ body: { error: { code: -32005, message: "limit exceeded" } } }, { raw: "<html>" }, { hang: true }];
+    for (const b of bad) {
+      handler = (c) => (c.path === "/a" ? b : happy(c));
+      const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`, `${base}/b`], timeoutMs: 200 });
+      expect((await c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: 1_000_000 })).scannedToBlock).toBe(1_000_086);
+    }
+  });
+
+  it("throws with the reason when every URL fails", async () => {
+    handler = () => ({ status: 503, raw: "down" });
+    const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`, `${base}/b`] });
+    await expect(c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: 1 })).rejects.toThrow(/^BEP-20 rpc: .*503/);
+  });
+});
+
+describe("rpcLogClient.lookup", () => {
+  const TX = "0x655954b886856468102fdebff9a46a03764be0f6dedb29fea6670ceac69578b0";
+  const receipt = (over: object = {}) => ({ ...bscReceipt, ...over });
+  const serve = (rec: unknown, head = 0x838ee00 + 14) => {
+    handler = (c) => ({ body: { result: c.method === "eth_blockNumber" ? hex(head) : rec } });
+  };
+  const client = () => rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`] });
+
+  it("ignores failed and unconfirmed transactions", async () => {
+    serve(null);
+    expect(await client().lookup(TX, [bscTarget])).toEqual([]);
+    serve(receipt({ status: "0x0" }));
+    expect(await client().lookup(TX, [bscTarget])).toEqual([]);
+    serve(receipt(), 0x838ee00 + 13); // 14 confirmations < 15
+    expect(await client().lookup(TX, [bscTarget])).toEqual([]);
+    serve(receipt(), 0x838ee00 + 14); // exactly 15
+    const ok = await client().lookup(TX, [bscTarget]);
+    expect(ok).toHaveLength(1);
+    expect(ok[0]).toMatchObject({ toAddress: BSC_US, blockNumber: 0x838ee00 });
+    expect(calls.find((c) => c.method === "eth_getTransactionReceipt")!.params).toEqual([TX]);
+  });
+
+  it("accepts a hash without 0x or in upper case", async () => {
+    serve(receipt());
+    await client().lookup(TX.slice(2).toUpperCase(), [bscTarget]);
+    expect(calls.find((c) => c.method === "eth_getTransactionReceipt")!.params).toEqual([TX]);
+  });
+
+  it("drops a log whose block number is missing instead of treating it as confirmed", async () => {
+    serve(receipt({ logs: bscReceipt.logs.map((l) => ({ ...l, blockNumber: null })) }));
+    expect(await client().lookup(TX, [bscTarget])).toEqual([]);
+  });
+
+  it("uses the matching target's own confirmations", async () => {
+    const strict = { ...bscTarget, address: "0x0000000000000000000000000000000000000001", minConfirmations: 100 };
+    serve(receipt(), 0x838ee00 + 14);
+    expect(await client().lookup(TX, [strict, bscTarget])).toHaveLength(1);
+  });
+});
