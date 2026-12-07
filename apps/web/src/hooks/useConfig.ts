@@ -2,6 +2,7 @@
 
 import type { NetworkFee, PricingConfig } from "@locax/pricing";
 import { useEffect, useState } from "react";
+import { useLiveSeed } from "./liveSeed";
 
 export interface PublicConfig {
   ordersOpen: boolean;
@@ -32,9 +33,10 @@ function fetchConfig(): Promise<PublicConfig> {
   return p;
 }
 
-/** Live-mode configuration from /api/config (admin-managed). Never falls back to demo values. */
+/** Live-mode configuration from /api/config (admin-managed), starting from what the server rendered. Never falls back to demo values. */
 export function useConfig(enabled: boolean): { state: "loading" | "ready" | "error"; config: PublicConfig | null } {
-  const [s, setS] = useState<{ state: "loading" | "ready" | "error"; config: PublicConfig | null }>({ state: "loading", config: null });
+  const seed = useLiveSeed().config;
+  const [s, setS] = useState<{ state: "loading" | "ready" | "error"; config: PublicConfig | null }>(() => (seed ? { state: "ready", config: seed } : { state: "loading", config: null }));
   useEffect(() => {
     if (!enabled) return;
     let closed = false;

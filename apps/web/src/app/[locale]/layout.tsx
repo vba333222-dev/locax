@@ -1,5 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { OrderingStatusProvider } from "@/components/layout/OrderingStatus";
+import { LiveSeedProvider } from "@/hooks/liveSeed";
+import { liveSeed } from "@/lib/server/public-config";
 import { getRateMode } from "@/lib/rate-server";
 import type { Metadata, Viewport } from "next";
 import { Footer } from "@/components/layout/Footer";
@@ -12,6 +14,8 @@ import { fontClass } from "@/lib/fonts";
 import "../globals.css";
 
 export const dynamicParams = false;
+// The HTML carries the live config and rate (what search engines read), refreshed at most a minute late.
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -37,6 +41,7 @@ export const viewport: Viewport = {
 export default async function LocaleLayout({ children, params }: LocaleParams & { children: React.ReactNode }) {
   const locale = await resolveLocale(params);
   const dict = getDictionary(locale);
+  const seed = await liveSeed();
   return (
     <html lang={locale} className={`${fontClass} bg-night-950 text-mist-50`} suppressHydrationWarning>
       <head>
@@ -51,6 +56,7 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
           {dict.nav.skip}
         </a>
         <Accounts>
+          <LiveSeedProvider seed={seed}>
           <OrderingStatusProvider live={getRateMode() === "live"}>
             <MotionRoot>
               <Navbar locale={locale} dict={dict.nav} />
@@ -58,6 +64,7 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
               <Footer locale={locale} dict={dict} live={getRateMode() === "live"} />
             </MotionRoot>
           </OrderingStatusProvider>
+          </LiveSeedProvider>
         </Accounts>
       </body>
     </html>

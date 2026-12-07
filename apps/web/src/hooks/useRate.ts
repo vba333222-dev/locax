@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLiveSeed } from "./liveSeed";
 
 export type PublicRate = {
   status: "ok" | "degraded" | "unavailable";
@@ -39,7 +40,10 @@ export function deriveView(p: PublicRate | null, receivedAt: number, now: number
 }
 
 export function useRate(enabled: boolean): RateView {
-  const [payload, setPayload] = useState<{ p: PublicRate; at: number } | null>(null);
+  const seed = useLiveSeed().rate;
+  // The server's price starts the page (crawlers see a number); the stream replaces it within seconds.
+  // shortcut: a cached page (ISR, up to 60 s) shows that price as fresh until the stream answers, which is display only (orders re-price on the server).
+  const [payload, setPayload] = useState<{ p: PublicRate; at: number } | null>(() => (seed ? { p: seed, at: Date.now() } : null));
   const [now, setNow] = useState(() => Date.now());
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
