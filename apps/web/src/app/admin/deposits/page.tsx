@@ -4,7 +4,7 @@ import Link from "next/link";
 import { can, countNewTransfers, incomingTransfers, listIncomingTransfers, listWatchStates, networks, orders, suggestOrders, type IncomingTransfer } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
 import { ago, btnCls, btnGhostCls, Field, Flash, inputCls, money, usdt, PageTitle, Panel, selectCls, STATUS_LABEL, when } from "../_ui";
-import { dismissTransferAction, lookupTransferAction, recordTransferAction } from "../actions";
+import { dismissTransferAction, lookupTransferAction, recordTransferAction, reopenTransferAction } from "../actions";
 import { explorerTxUrl } from "./explorer";
 
 export const metadata = { title: "Deposits" };
@@ -82,6 +82,15 @@ export default async function DepositsPage({ searchParams }: { searchParams: Pro
                   <span className="min-w-0 break-words text-mist-200">Dismissed: {t.note}</span>
                 )}
                 <span className="text-xs text-mist-300">{t.handledBy}{t.handledAt ? `, ${ago(t.handledAt)}` : ""}</span>
+                {canAct && t.status === "DISMISSED" && (
+                  <form action={reopenTransferAction} className="flex w-full flex-wrap items-end gap-3">
+                    <input type="hidden" name="transferId" value={t.id} />
+                    <Field label="Dismissed by mistake? Reason" className="min-w-0 flex-1 basis-64">
+                      <input name="note" required minLength={3} maxLength={500} autoComplete="off" placeholder="e.g. it was the customer's payment" className={inputCls} />
+                    </Field>
+                    <button className={btnGhostCls}>Reopen</button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>
@@ -113,6 +122,7 @@ function TransferRow({ t, network, picks, canAct }: { t: IncomingTransfer; netwo
         <span className="text-sm text-mist-200">{network?.label ?? t.networkId}</span>
         <span className="text-sm text-mist-300">{when(t.blockTime)}</span>
         <span className="font-mono text-sm text-mist-300" title={t.fromAddress}>from {short(t.fromAddress)}</span>
+        {t.note && <span className="min-w-0 break-words text-sm text-mist-200">{t.note}</span>}
         {url && (
           <a href={url} target="_blank" rel="noopener noreferrer" className="draw-link inline-flex items-center gap-1 text-sm font-semibold text-ember-300">
             Explorer <ExternalLink aria-hidden className="size-3.5" />

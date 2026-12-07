@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
 import { createOrder, expireDueOrders, OrderError, type OrderDeps, type RateInput } from "./orders";
-import { countNewTransfers, dismissTransfer, getIncomingTransfer, getWatchState, latestBlockTime, listIncomingTransfers, listWatchStates, recordTransferDeposit, saveIncomingTransfers, setWatchState, suggestOrders, watchTargets, type ChainTransfer } from "./deposits";
+import { countNewTransfers, dismissTransfer, getIncomingTransfer, reopenTransfer, getWatchState, latestBlockTime, listIncomingTransfers, listWatchStates, recordTransferDeposit, saveIncomingTransfers, setWatchState, suggestOrders, watchTargets, type ChainTransfer } from "./deposits";
 import { auditLog, depositWatchState, incomingTransfers, networks, orderEvents, orders, settings, locations } from "./schema";
 import { seed } from "./seed";
 import { setSetting } from "./settings";
@@ -186,7 +186,47 @@ describe("dismissTransfer", () => {
   });
 });
 
+describe("reopenTransfer", () => {
+  it("needs a reason and only works on DISMISSED; the dismissal note stays visible", async () => {
+    const o = await mk("1000");
+    await saveIncomingTransfers(db, "trc20", [xfer()]);
+    const tr = await only();
+    expect(await code(reopenTransfer(db, tr.id, "op", "customer paid after all"))).toBe("CONFLICT"); // still NEW
+    await dismissTransfer(db, tr.id, "op", "test deposit by owner", at("10:04"));
+    expect(await code(reopenTransfer(db, tr.id, "op", "  "))).toBe("INVALID_INPUT");
+    expect(await code(reopenTransfer(db, tr.id, "op", "ok"))).toBe("INVALID_INPUT");
+    expect(await code(reopenTransfer(db, "00000000-0000-0000-0000-000000000000", "op", "customer paid after all"))).toBe("NOT_FOUND");
+    expect((await getIncomingTransfer(db, tr.id))!.status).toBe("DISMISSED");
+    await reopenTransfer(db, tr.id, "boss", "  customer paid after all ", at("10:20"));
+    expect(await getIncomingTransfer(db, tr.id)).toMatchObject({ status: "NEW", note: "reopened: customer paid after all (was: test deposit by owner)", handledBy: null, handledAt: null, orderId: null });
+    const [a] = await db.select().from(auditLog).where(eq(auditLog.action, "deposit.reopen"));
+    expect(a).toMatchObject({ actor: "boss", target: tr.id });
+    expect(await code(reopenTransfer(db, tr.id, "op", "customer paid after all"))).toBe("CONFLICT"); // NEW again
+    await recordTransferDeposit(db, tr.id, o.reference, "op", { now: at("10:21") });
+    expect(await code(reopenTransfer(db, tr.id, "op", "customer paid after all"))).toBe("CONFLICT"); // RECORDED
+  });
+
+  it("after a reopen the transfer can be recorded to an order", async () => {
+    const o = await mk("1000");
+    await saveIncomingTransfers(db, "trc20", [xfer()]);
+    const tr = await only();
+    await dismissTransfer(db, tr.id, "op", "looked like our own top-up");
+    await reopenTransfer(db, tr.id, "op", "it was the customer's payment");
+    expect(await recordTransferDeposit(db, tr.id, o.reference, "op", { now: at("10:04") })).toBe("DEPOSIT_RECEIVED");
+    expect(await getIncomingTransfer(db, tr.id)).toMatchObject({ status: "RECORDED", handledBy: "op", handledAt: at("10:04") });
+  });
+});
+
 describe("expiry hold", () => {
+  it("holds the order again once a dismissed transfer is reopened", async () => {
+    await mk("1000");
+    await saveIncomingTransfers(db, "trc20", [xfer()]);
+    const tr = await only();
+    await dismissTransfer(db, tr.id, "op", "test deposit by owner");
+    await reopenTransfer(db, tr.id, "op", "customer paid after all");
+    expect(await expireDueOrders(db, at("10:30"))).toBe(0);
+  });
+
   it("an order does not expire while a NEW transfer in its window waits", async () => {
     await mk("1000");
     await saveIncomingTransfers(db, "trc20", [xfer()]);

@@ -130,3 +130,16 @@ export async function dismissTransfer(db: Db, transferId: string, actor: string,
     await audit(tx as unknown as Db, actor, "deposit.dismiss", t.id, { txHash: t.txHash, note: note.trim() });
   });
 }
+
+/** Undo a dismissal made by mistake: back to NEW with a reason; the old dismissal note is kept inside the new one. */
+export async function reopenTransfer(db: Db, transferId: string, actor: string, note: string, now: Date = new Date()): Promise<void> {
+  const reason = note.trim();
+  if (reason.length < 3) throw new OrderError("INVALID_INPUT", "A reason is required.");
+  await db.transaction(async (tx) => {
+    const [t] = await tx.select().from(incomingTransfers).where(eq(incomingTransfers.id, transferId)).for("update");
+    if (!t) throw new OrderError("NOT_FOUND", "Transfer not found.");
+    if (t.status !== "DISMISSED") throw new OrderError("CONFLICT", "Only a dismissed transfer can be reopened.");
+    await tx.update(incomingTransfers).set({ status: "NEW", note: `reopened: ${reason} (was: ${t.note ?? ""})`, handledBy: null, handledAt: null }).where(eq(incomingTransfers.id, t.id));
+    await audit(tx as unknown as Db, actor, "deposit.reopen", t.id, { txHash: t.txHash, note: reason, was: t.note, at: now.toISOString() });
+  });
+}

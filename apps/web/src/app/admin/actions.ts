@@ -6,7 +6,7 @@ import {
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle,
   addCashEntry, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, requoteOrder, setSetting, SettingError, transitionOrder,
-  validateDepositAddress, type OrderStatus, ORDER_STATUSES, recordTransferDeposit, dismissTransfer,
+  validateDepositAddress, type OrderStatus, ORDER_STATUSES, recordTransferDeposit, dismissTransfer, reopenTransfer,
 } from "@locax/db";
 import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
@@ -432,6 +432,19 @@ export async function dismissTransferAction(f: FormData): Promise<void> {
   }
   revalidatePath(DEPOSITS);
   redirect(flash(DEPOSITS, "msg", "Transfer dismissed."));
+}
+
+/** A dismissal made by mistake: the transfer goes back to New with the reason, so it can be recorded. */
+export async function reopenTransferAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  const id = transferId.parse(str(f, "transferId"));
+  try {
+    await reopenTransfer(db, id, user.email, str(f, "note").slice(0, 500));
+  } catch (e) {
+    orderErr(DEPOSITS, e);
+  }
+  revalidatePath(DEPOSITS);
+  redirect(flash(DEPOSITS, "msg", "Transfer reopened. It is back under New."));
 }
 
 /** Ask the worker to read one transaction from the chain. The hash is only a pointer: what gets stored is what the chain says. */
