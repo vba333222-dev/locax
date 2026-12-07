@@ -1,0 +1,3 @@
+-- existing hashes take the canonical form first (trimmed, lowercase, no 0x); if two collapse to one, the unique index aborts the whole migration on purpose
+UPDATE "orders" SET "deposit_tx_hash" = lower(regexp_replace(btrim("deposit_tx_hash"), '^0[xX]', '')) WHERE "deposit_tx_hash" IS NOT NULL;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_tx_canonical" CHECK ("orders"."deposit_tx_hash" is null or ("orders"."deposit_tx_hash" = lower("orders"."deposit_tx_hash") and "orders"."deposit_tx_hash" !~ '^0x'));

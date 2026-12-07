@@ -184,6 +184,8 @@ export const orders = pgTable(
     index("orders_customer_idx").on(t.customerId),
     // One on-chain deposit can fund at most one order. The check in recordDeposit is only a friendly pre-check; this is the guarantee.
     uniqueIndex("orders_deposit_tx_unique").on(t.depositTxHash),
+    // Same form as canonicalTxHash: a hash in another case or with 0x would slip past the unique index above.
+    check("orders_tx_canonical", sql`${t.depositTxHash} is null or (${t.depositTxHash} = lower(${t.depositTxHash}) and ${t.depositTxHash} !~ '^0x')`),
     check("orders_method", sql`${t.payoutMethod} in ('cash','bank','ewallet','atm')`),
     check("orders_amounts_pos", sql`${t.usdtAmount} > 0 and ${t.usdtToSend} >= ${t.usdtAmount} and ${t.rateIdr} > 0`),
     check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.spreadIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`),

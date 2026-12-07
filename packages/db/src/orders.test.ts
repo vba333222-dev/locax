@@ -199,6 +199,12 @@ describe("lifecycle", () => {
     expect((await orderHistory(db, o.reference)).at(-1)!.note).toBe("deposit confirmed");
   });
 
+  it("the database refuses a non-canonical deposit tx hash", async () => {
+    const o = await createOrder(db, deps(), input);
+    const err = await db.update(orders).set({ depositTxHash: "0xAB" + "c".repeat(62) }).where(eq(orders.reference, o.reference)).then(() => null, (e: Error & { cause?: Error }) => e);
+    expect(err?.cause?.message ?? "update was accepted").toMatch(/orders_tx_canonical/);
+  });
+
   it("canonicalTxHash lowercases, trims and drops 0x", () => {
     expect(canonicalTxHash("  0xABcd12\n")).toBe("abcd12");
     expect(canonicalTxHash("0XFF")).toBe("ff");
