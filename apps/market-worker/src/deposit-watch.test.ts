@@ -1,4 +1,4 @@
-import type { AddressInfo } from "node:net";
+import { connect, type AddressInfo } from "node:net";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { depositWatchState, getWatchState, incomingTransfers, listIncomingTransfers, networks, seed, type ChainTransfer, type Db } from "@locax/db";
@@ -48,15 +48,17 @@ describe("deposit watch", () => {
     expect(tron.fetchSince.mock.calls[0]![1]).toEqual({ since: new Date(NOW.getTime() - 24 * 3_600_000), scannedToBlock: null });
   });
 
-  it("an API failure marks the network error and stores nothing; the other network still succeeds", async () => {
-    const tron = fake({ fetchSince: vi.fn(async () => { throw new Error("TRC-20 rpc: 429"); }) });
-    const bsc = fake({ fetchSince: vi.fn(async () => ({ items: [], scannedToBlock: 900 })) });
+  it("an API failure marks the network error and stores nothing; a later network in the same tick still succeeds", async () => {
+    // watchTargets sorts bep20 before trc20, so the failing BEP-20 target is scanned first
+    const bsc = fake({ fetchSince: vi.fn(async () => { throw new Error("BEP-20 rpc: 429"); }) });
+    const tron = fake({ fetchSince: vi.fn(async () => ({ items: [xfer()], scannedToBlock: 900 })) });
     const w = watch({ "TRC-20": tron, "BEP-20": bsc });
     await w.tickOnce();
     w.stop();
-    expect(await getWatchState(db, "trc20", TRON)).toMatchObject({ state: "error", lastError: "TRC-20 rpc: 429" });
-    expect(await getWatchState(db, "bep20", BSC)).toMatchObject({ state: "watching", scannedToBlock: 900 });
-    expect(await listIncomingTransfers(db, {})).toHaveLength(0);
+    expect(bsc.fetchSince.mock.invocationCallOrder[0]).toBeLessThan(tron.fetchSince.mock.invocationCallOrder[0]!);
+    expect(await getWatchState(db, "bep20", BSC)).toMatchObject({ state: "error", lastError: "BEP-20 rpc: 429" });
+    expect(await getWatchState(db, "trc20", TRON)).toMatchObject({ state: "watching", scannedToBlock: 900 });
+    expect((await listIncomingTransfers(db, {})).map((r) => r.networkId)).toEqual(["trc20"]);
   });
 
   it("the second tick passes the stored scannedToBlock and since = newest stored transfer minus 10 minutes", async () => {
@@ -143,6 +145,26 @@ describe("POST /v1/deposits/lookup", () => {
     expect(ok.status).toBe(200);
     expect(await ok.json()).toEqual({ stored: 1, found: 2 });
     expect(depositLookup).toHaveBeenCalledWith(HASH);
+    await s.close();
+  });
+
+  it("a client that drops mid-body cannot crash the server", async () => {
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    const s = await serve({ depositLookup: async () => ({ stored: 0, found: 0 }), statusToken: TOKEN });
+    const { port } = new URL(s.base);
+    await new Promise<void>((done) => {
+      const sock = connect(Number(port), "127.0.0.1", () => {
+        sock.write(`POST /v1/deposits/lookup HTTP/1.1\r\nhost: x\r\nauthorization: Bearer ${TOKEN}\r\ncontent-type: application/json\r\ncontent-length: 200\r\n\r\n{"txHash":"`);
+        setTimeout(() => sock.destroy(), 50);
+      });
+      sock.on("error", () => {});
+      sock.on("close", () => done());
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    process.off("unhandledRejection", unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+    expect((await post(s.base, { txHash: HASH }, TOKEN)).status).toBe(200);
     await s.close();
   });
 

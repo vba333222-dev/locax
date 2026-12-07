@@ -80,7 +80,12 @@ export function createWorkerServer(opts: WorkerServerOptions): { server: Server;
   const lookup = async (req: IncomingMessage, res: ServerResponse) => {
     if (!opts.depositLookup || !opts.statusToken) return json(res, 404, { error: "not_found" });
     if (!tokenOk(req, opts.statusToken)) return json(res, 401, { error: "unauthorized" });
-    const body = (await readJson(req)) as { txHash?: unknown } | null;
+    let body: { txHash?: unknown } | null;
+    try {
+      body = (await readJson(req)) as { txHash?: unknown } | null;
+    } catch {
+      return; // the client went away mid-body: nobody to answer
+    }
     const txHash = typeof body?.txHash === "string" ? body.txHash.trim() : "";
     if (txHash.length < 16 || txHash.length > 130) return json(res, 400, { error: "bad_request" });
     try {
@@ -92,7 +97,10 @@ export function createWorkerServer(opts: WorkerServerOptions): { server: Server;
 
   const server = createServer((req, res) => {
     const path = (req.url ?? "").split("?")[0];
-    if (req.method === "POST" && path === "/v1/deposits/lookup") return void lookup(req, res);
+    if (req.method === "POST" && path === "/v1/deposits/lookup") return void lookup(req, res).catch(() => {
+        if (!res.headersSent) json(res, 500, { error: "internal" });
+        else res.destroy();
+      });
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { error: "method_not_allowed" });
 
     if (path === "/healthz") return json(res, 200, { ok: true });
