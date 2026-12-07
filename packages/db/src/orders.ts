@@ -340,25 +340,31 @@ export async function expireDueOrders(db: Db, now: Date = new Date()): Promise<n
   });
 }
 
+/** One form per transaction: trimmed, lowercase, no leading 0x. A hash typed in another case or with 0x is the same transfer. */
+export function canonicalTxHash(raw: string): string {
+  return raw.trim().toLowerCase().replace(/^0x/, "");
+}
+
 /**
  * An operator confirmed a deposit (manual verification until chain monitoring exists).
  * On time and exact -> DEPOSIT_RECEIVED. Late (expired) -> REQUOTE_REQUIRED, never silently repriced.
  * Amount differs from the quote -> goes to review with a note instead of being auto-accepted.
  */
 export async function recordDeposit(db: Db, reference: string, p: { txHash: string; amountUsdt: string; actor: string; rateIdr?: string | null }, now: Date = new Date()): Promise<OrderStatus> {
-  if (!/^[A-Za-z0-9]{16,128}$/.test(p.txHash)) throw new OrderError("INVALID_INPUT", "Transaction hash looks invalid.");
+  const txHash = canonicalTxHash(p.txHash);
+  if (!/^[a-z0-9]{16,128}$/.test(txHash)) throw new OrderError("INVALID_INPUT", "Transaction hash looks invalid.");
   if (!/^\d+(\.\d{1,8})?$/.test(p.amountUsdt)) throw new OrderError("INVALID_INPUT", "Amount must be a plain decimal.");
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(orders).where(eq(orders.reference, reference)).for("update");
     if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
-    const dup = await tx.select({ id: orders.id }).from(orders).where(and(eq(orders.depositTxHash, p.txHash)));
+    const dup = await tx.select({ id: orders.id }).from(orders).where(and(eq(orders.depositTxHash, txHash)));
     if (dup.length) throw new OrderError("CONFLICT", "This transaction hash is already linked to an order.");
     const late = row.status === "EXPIRED" || (row.status === "PENDING_DEPOSIT" && row.quoteExpiresAt.getTime() < now.getTime());
     const to: OrderStatus = late ? "REQUOTE_REQUIRED" : "DEPOSIT_RECEIVED";
     if (row.status !== "PENDING_DEPOSIT" && row.status !== "EXPIRED") throw new OrderError("INVALID_TRANSITION", `Cannot record a deposit in ${row.status}.`);
     const mismatch = !sameDecimal(row.usdtToSend, p.amountUsdt);
     try {
-      await tx.transaction(async (sp) => sp.update(orders).set({ status: to, depositTxHash: p.txHash, depositReceivedUsdt: p.amountUsdt, updatedAt: now, ...(p.rateIdr && !row.depositRateIdr ? { depositRateIdr: p.rateIdr, depositRateAt: now } : {}) }).where(eq(orders.id, row.id)));
+      await tx.transaction(async (sp) => sp.update(orders).set({ status: to, depositTxHash: txHash, depositReceivedUsdt: p.amountUsdt, updatedAt: now, ...(p.rateIdr && !row.depositRateIdr ? { depositRateIdr: p.rateIdr, depositRateAt: now } : {}) }).where(eq(orders.id, row.id)));
     } catch (e) {
       if (/orders_deposit_tx_unique|duplicate key/i.test(String((e as Error).message) + String((e as { cause?: Error }).cause?.message))) throw new OrderError("CONFLICT", "This transaction hash is already linked to an order.");
       throw e;

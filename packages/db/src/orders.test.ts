@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
 import { decryptJson } from "./crypto";
-import { snapshotRate, createOrder, expireDueOrders, getPublicOrder, newReference, orderHistory, OrderError, readPayoutDetails, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
+import { canonicalTxHash, snapshotRate, createOrder, expireDueOrders, getPublicOrder, newReference, orderHistory, OrderError, readPayoutDetails, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
 import { auditLog, networks, orders, settings } from "./schema";
 import { seed } from "./seed";
 import { getSetting, setSetting, SettingError } from "./settings";
@@ -197,6 +197,53 @@ describe("lifecycle", () => {
     const o = await createOrder(db, deps(), input);
     await recordDeposit(db, o.reference, { txHash: "f".repeat(64), amountUsdt: "1000.00", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
     expect((await orderHistory(db, o.reference)).at(-1)!.note).toBe("deposit confirmed");
+  });
+
+  it("canonicalTxHash lowercases, trims and drops 0x", () => {
+    expect(canonicalTxHash("  0xABcd12\n")).toBe("abcd12");
+    expect(canonicalTxHash("0XFF")).toBe("ff");
+    expect(canonicalTxHash("ab".repeat(32))).toBe("ab".repeat(32));
+  });
+
+  it("the same tx in another letter case is a CONFLICT", async () => {
+    const o1 = await createOrder(db, deps(), input);
+    const o2 = await createOrder(db, deps(), input);
+    const h = "ab".repeat(32);
+    await recordDeposit(db, o1.reference, { txHash: h, amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    expect(await code(recordDeposit(db, o2.reference, { txHash: h.toUpperCase(), amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z")))).toBe("CONFLICT");
+  });
+
+  it("the same BSC tx with and without 0x is a CONFLICT, stored without 0x", async () => {
+    const o1 = await createOrder(db, deps(), input);
+    const o2 = await createOrder(db, deps(), input);
+    const h = "cd".repeat(32);
+    await recordDeposit(db, o1.reference, { txHash: "0x" + h, amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    expect(await code(recordDeposit(db, o2.reference, { txHash: h, amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z")))).toBe("CONFLICT");
+    const [row] = await db.select().from(orders).where(eq(orders.reference, o1.reference));
+    expect(row!.depositTxHash).toBe(h);
+  });
+
+  it("canonicalises whitespace", async () => {
+    const o = await createOrder(db, deps(), input);
+    const h = "9f".repeat(32);
+    await recordDeposit(db, o.reference, { txHash: ` ${h}\n`, amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    const [row] = await db.select().from(orders).where(eq(orders.reference, o.reference));
+    expect(row!.depositTxHash).toBe(h);
+  });
+
+  it("concurrent record of one tx: exactly one succeeds, the other is a CONFLICT", async () => {
+    const o1 = await createOrder(db, deps(), input);
+    const o2 = await createOrder(db, deps(), input);
+    const h = "5e".repeat(32);
+    const at = new Date("2026-12-01T10:01:00Z");
+    const r = await Promise.allSettled([
+      recordDeposit(db, o1.reference, { txHash: h, amountUsdt: "1000", actor: "op1" }, at),
+      recordDeposit(db, o2.reference, { txHash: h.toUpperCase(), amountUsdt: "1000", actor: "op2" }, at),
+    ]);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    const failed = r.find((x) => x.status === "rejected") as PromiseRejectedResult;
+    expect(failed.reason).toBeInstanceOf(OrderError);
+    expect((failed.reason as OrderError).code).toBe("CONFLICT");
   });
 
   it("refuses invalid transitions", async () => {
