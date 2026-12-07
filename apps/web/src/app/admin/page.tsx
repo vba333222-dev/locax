@@ -1,6 +1,6 @@
 import { count } from "drizzle-orm";
 import { Insights } from "./insights/Insights";
-import { can, getSetting, orders, expireDueOrders, type OrderStatus } from "@locax/db";
+import { can, countNewTransfers, getSetting, orders, expireDueOrders, type OrderStatus } from "@locax/db";
 import { ArrowRight } from "lucide-react";
 import { WORKER_URL } from "@/lib/rate-server";
 import { requireAdmin } from "@/lib/server/admin";
@@ -27,7 +27,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { user, db } = await requireAdmin("orders.read");
   const sp = await searchParams;
   await expireDueOrders(db);
-  const [rows, ordersSetting, w] = await Promise.all([db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status), getSetting(db, "orders_enabled"), workerStatus()]);
+  const [rows, ordersSetting, w, newDeposits] = await Promise.all([db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status), getSetting(db, "orders_enabled"), workerStatus(), countNewTransfers(db)]);
   const by = Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<OrderStatus, number>>;
   const flag = process.env.ORDERS_ENABLED === "true";
   const open = ordersSetting && flag;
@@ -37,6 +37,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <Flash err={sp.denied ? "You do not have permission for that." : sp.err} msg={sp.msg} />
       <PageTitle title="Dashboard" sub={`Checked ${when(new Date())}`} />
+      {newDeposits > 0 && (
+        <Link href="/admin/deposits" data-testid="new-deposits-banner" className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-ember-500/[0.07] px-4 py-3 font-semibold text-ember-300 ring-1 ring-inset ring-ember-500/30">
+          {newDeposits} new USDT {newDeposits === 1 ? "deposit" : "deposits"} waiting <ArrowRight aria-hidden className="size-4" />
+        </Link>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Panel title="Ordering" description="Customers can order only when both switches are on.">

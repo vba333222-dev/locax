@@ -5,7 +5,7 @@ import {
   addPromoCodes, createPromo, PromoError, setPromoActive,
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle,
-  addCashEntry, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
+  addCashEntry, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES, recordTransferDeposit, dismissTransfer,
 } from "@locax/db";
 import { eq } from "drizzle-orm";
@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { allow, WORKER_URL } from "@/lib/rate-server";
+import { WATCHED_STANDARDS } from "./deposits/monitoring";
 import { parseIdrInput } from "./idr-input";
 import { witaRange } from "./finance/period";
 import { getDb, liveRate, orderDeps } from "@/lib/server/app";
@@ -58,8 +59,8 @@ export async function transitionAction(f: FormData): Promise<void> {
   const to = str(f, "to") as OrderStatus;
   const path = `/admin/orders/${reference}`;
   if (!ORDER_STATUSES.includes(to)) redirect(flash(path, "err", "Unknown status."));
-  // Deposit and requote have their own forms (they carry data); a bare transition cannot fake them.
-  if (to === "DEPOSIT_RECEIVED") redirect(flash(path, "err", "Record the deposit with its transaction hash instead."));
+  // A deposit comes from a transfer seen on the chain and a requote has its own form; a bare transition cannot fake them.
+  if (to === "DEPOSIT_RECEIVED") redirect(flash(path, "err", "Record the deposit from the Deposits page instead."));
   try {
     await transitionOrder(db, reference, to, user.email, str(f, "note").slice(0, 500) || undefined, new Date(), { rateIdr: to === "COMPLETED" ? await liveRate() : undefined });
   } catch (e) {
@@ -67,19 +68,6 @@ export async function transitionAction(f: FormData): Promise<void> {
   }
   revalidatePath(path);
   redirect(flash(path, "msg", `Moved to ${to}.`));
-}
-
-export async function depositAction(f: FormData): Promise<void> {
-  const { user, db } = await requireAdmin("orders.write");
-  const reference = ref.parse(str(f, "reference"));
-  const path = `/admin/orders/${reference}`;
-  try {
-    const to = await recordDeposit(db, reference, { txHash: str(f, "txHash"), amountUsdt: str(f, "amount"), actor: user.email, rateIdr: await liveRate() });
-    redirect(flash(path, "msg", `Deposit recorded: ${to}.`));
-  } catch (e) {
-    if ((e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw e;
-    orderErr(path, e);
-  }
 }
 
 export async function requoteAction(f: FormData): Promise<void> {
@@ -195,6 +183,7 @@ export async function saveNetworkAction(f: FormData): Promise<void> {
   if (!fee.success || !conf.success) redirect(flash("/admin/networks", "err", "Check the fee and confirmations."));
   if (address && !validateDepositAddress(net.standard, address)) redirect(flash("/admin/networks", "err", `That is not a valid ${net.standard} address.`));
   if (enabled && !address) redirect(flash("/admin/networks", "err", "A network cannot be enabled without a deposit address."));
+  if (enabled && !WATCHED_STANDARDS.includes(net.standard)) redirect(flash("/admin/networks", "err", `Deposits on ${net.standard} are not monitored, so it cannot take orders.`));
   const changedAddress = (net.depositAddress ?? "") !== address;
   if (changedAddress && address && str(f, "confirmAddress") !== address.slice(-6)) redirect(flash("/admin/networks", "err", `Changing a deposit address needs confirmation: type the last 6 characters (${address.slice(-6)}).`));
   await db.update(networks).set({ feeAmount: fee.data, minConfirmations: conf.data, depositAddress: address || null, enabled }).where(eq(networks.id, id));

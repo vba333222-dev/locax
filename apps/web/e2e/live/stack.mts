@@ -7,7 +7,8 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { INDODAX_TEST_TOKEN, startMockIndodax, startMockTokocrypto } from "@locax/market-data/mock";
-import { adjustBalance, createAdmin, createDb, ensureCustomer, parseKey, requestWithdrawal, seed, setSetting } from "@locax/db";
+import { adjustBalance, createAdmin, createDb, ensureCustomer, parseKey, requestWithdrawal, saveIncomingTransfers, seed, setSetting } from "@locax/db";
+import { randomBytes } from "node:crypto";
 import { networks } from "@locax/db";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -43,6 +44,9 @@ const ix = await startMockIndodax({ bid: 16500 });
 const tk = await startMockTokocrypto({ bid: 16498 });
 const mocks = { indodax: ix, tokocrypto: tk } as const;
 
+// Hermetic chain RPC for the deposit watch: a fixed height and no transfers, so the live tests never call public endpoints and monitoring reads "watching".
+const rpcUrl = `http://127.0.0.1:${controlPort}/rpc`;
+
 const worker = spawn("node", [fileURLToPath(new URL("../../../market-worker/dist/main.mjs", import.meta.url))], {
   stdio: ["ignore", "inherit", "inherit"],
   env: {
@@ -55,6 +59,8 @@ const worker = spawn("node", [fileURLToPath(new URL("../../../market-worker/dist
     TOKOCRYPTO_WS_URL: tk.wsUrl,
     TOKOCRYPTO_REST_BASE: tk.url,
     TOKOCRYPTO_META_BASE: tk.url,
+    TRON_RPC_URLS: rpcUrl,
+    BSC_RPC_URLS: rpcUrl,
     RATE_STALE_MS: "4000",
     REST_POLL_MS: "1000",
     SSE_PUSH_MS: "1000",
@@ -87,6 +93,28 @@ const control = createServer((req, res) => {
       if (b.balanceIdr) await adjustBalance(db, c.id, b.balanceIdr, "e2e seed", "e2e");
       const w = b.withdrawIdr ? await requestWithdrawal(db, c.id, { amountIdr: b.withdrawIdr, method: "ewallet", details: { provider: "GoPay", phoneNumber: "08123456789", accountHolder: "E2E Customer" } }, ENC_KEY) : null;
       send(200, { id: c.id, withdrawalId: w?.id ?? null });
+    });
+    return;
+  }
+  if (req.method === "POST" && req.url === "/rpc") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      const { id, method } = JSON.parse(raw) as { id: unknown; method: string };
+      const result = method === "eth_blockNumber" ? "0x3e8" : method === "eth_getLogs" ? [] : method === "eth_getBlockByNumber" ? { timestamp: `0x${Math.floor(Date.now() / 1000).toString(16)}` } : null;
+      send(200, { jsonrpc: "2.0", id, result });
+    });
+    return;
+  }
+  // a USDT transfer "seen on the chain", as the worker would store it
+  if (req.method === "POST" && req.url === "/incoming-transfer") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", async () => {
+      const b = JSON.parse(raw) as { networkId: string; toAddress: string; amountUsdt: string };
+      const txHash = randomBytes(32).toString("hex");
+      const stored = await saveIncomingTransfers(db, b.networkId, [{ txHash, logIndex: 0, fromAddress: "TE2ESenderNotRealFunds00000000000000", toAddress: b.toAddress, amountUsdt: b.amountUsdt, rawValue: String(Math.round(Number(b.amountUsdt) * 1e6)), decimals: 6, blockTime: new Date(), blockNumber: null }]);
+      send(200, { stored, txHash });
     });
     return;
   }

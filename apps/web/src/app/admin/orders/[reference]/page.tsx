@@ -4,9 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { and, eq as eqOp } from "drizzle-orm";
-import { balanceEntries, can, customers, expireDueOrders, orderHistory, orders, TRANSITIONS, type OrderStatus } from "@locax/db";
+import { balanceEntries, can, customers, expireDueOrders, listIncomingTransfers, networks, orderHistory, orders, suggestOrders, TRANSITIONS, type IncomingTransfer, type OrderStatus } from "@locax/db";
+import { ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/admin";
-import { depositAction, requoteAction, transitionAction } from "../../actions";
+import { explorerTxUrl } from "../../deposits/explorer";
+import { recordTransferAction, requoteAction, transitionAction } from "../../actions";
 import { ago, btnCls, btnDangerCls, btnGhostCls, Field, Flash, inputCls, METHOD_LABEL, money, Panel, STATUS_LABEL, StatusBadge, when } from "../../_ui";
 import { ConfirmSubmit, CopyButton } from "./Client";
 import { RevealPayout } from "./RevealPayout";
@@ -19,7 +21,7 @@ const FORWARD: OrderStatus[] = ["UNDER_REVIEW", "APPROVED", "PAYING_OUT", "COMPL
 
 /** What the operator does next, in one line per status. */
 const NEXT: Record<OrderStatus, string> = {
-  PENDING_DEPOSIT: "Look for the deposit on the blockchain explorer (right network, address and amount, enough confirmations), then record it below.",
+  PENDING_DEPOSIT: "Wait for the deposit to show under Incoming USDT, check the amount and the customer, then record it with one click.",
   DEPOSIT_RECEIVED: "The deposit is recorded. Check the customer and the payout details, then move the order to review or approve it.",
   UNDER_REVIEW: "Finish your checks. Approve when everything matches, or reject and refund.",
   REQUOTE_REQUIRED: "The deposit arrived after the quote expired. Contact the customer, then issue a new quote at the current rate.",
@@ -48,10 +50,22 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
     db.select({ id: balanceEntries.id }).from(balanceEntries).where(and(eqOp(balanceEntries.orderId, o.id), eqOp(balanceEntries.kind, "atm_remainder"))).then((r) => r.length > 0),
   ]);
   const status = o.status as OrderStatus;
+  // NEW chain transfers to this order's address that this order could be the answer for
+  const awaitingDeposit = status === "PENDING_DEPOSIT" || status === "EXPIRED";
+  const incoming = awaitingDeposit
+    ? (await Promise.all(
+        (await listIncomingTransfers(db, { status: "NEW", limit: 100 }))
+          .filter((t) => t.networkId === o.networkId && t.toAddress === o.depositAddress)
+          .map(async (t) => {
+            const p = await suggestOrders(db, t);
+            return [...p.matches, ...p.others].some((x) => x.reference === o.reference) ? t : null;
+          }),
+      )).filter((t): t is IncomingTransfer => t !== null)
+    : [];
+  const [net] = awaitingDeposit ? await db.select({ standard: networks.standard }).from(networks).where(eq(networks.id, o.networkId)) : [];
   const canWrite = can(user.role, "orders.write");
   const next = TRANSITIONS[status].filter((s) => s !== "DEPOSIT_RECEIVED");
-  const canDeposit = canWrite && (status === "PENDING_DEPOSIT" || status === "EXPIRED");
-  const hasActions = canWrite && (canDeposit || status === "REQUOTE_REQUIRED" || next.length > 0);
+  const hasActions = canWrite && (status === "REQUOTE_REQUIRED" || next.length > 0);
 
   return (
     <>
@@ -71,18 +85,42 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
         <p className="mt-1.5 max-w-3xl text-pretty text-mist-50">{NEXT[status]}</p>
       </div>
 
+      {awaitingDeposit && (
+        <Panel title="Incoming USDT" actions={<Link href="/admin/deposits" className="draw-link text-sm font-semibold text-ember-300">All deposits</Link>} className="mb-5">
+          {incoming.length === 0 ? (
+            <p data-testid="order-no-incoming" className="text-sm text-mist-300">No incoming USDT for this order yet. New transfers appear on Deposits within a minute.</p>
+          ) : (
+            <ul className="grid gap-3">
+              {incoming.map((t) => {
+                const url = net ? explorerTxUrl(net.standard, t.txHash) : null;
+                return (
+                  <li key={t.id} data-testid="order-incoming" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <span className="font-dusk-display text-lg font-semibold tabular-nums text-mist-50">{money(t.amountUsdt)} USDT</span>
+                    <span className="text-sm text-mist-200">{o.networkId.toUpperCase()}</span>
+                    <span className="text-sm text-mist-300">{when(t.blockTime)}</span>
+                    {url && (
+                      <a href={url} target="_blank" rel="noopener noreferrer" className="draw-link inline-flex items-center gap-1 text-sm font-semibold text-ember-300">
+                        Explorer <ExternalLink aria-hidden className="size-3.5" />
+                      </a>
+                    )}
+                    {canWrite && (
+                      <form action={recordTransferAction}>
+                        <input type="hidden" name="transferId" value={t.id} />
+                        <button name="reference" value={o.reference} className={btnCls}>Record for {o.reference}</button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-mist-300">A deposit after expiry moves the order to a new quote.</p>
+        </Panel>
+      )}
+
       {hasActions && (
         <Panel title="Actions" className="mb-5">
           <div className="grid gap-6">
-            {canDeposit && (
-              <form action={depositAction} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
-                <input type="hidden" name="reference" value={o.reference} />
-                <Field label="Deposit transaction hash"><input name="txHash" required className={`${inputCls} font-mono`} autoComplete="off" spellCheck={false} /></Field>
-                <Field label="USDT received"><input name="amount" required inputMode="decimal" autoComplete="off" className={`${inputCls} tabular-nums`} /></Field>
-                <button className={btnCls}>Record deposit</button>
-                <p className="text-xs text-mist-300 sm:col-span-3">A deposit after expiry moves the order to a new quote.</p>
-              </form>
-            )}
             {status === "REQUOTE_REQUIRED" && (
               <form action={requoteAction}>
                 <input type="hidden" name="reference" value={o.reference} />

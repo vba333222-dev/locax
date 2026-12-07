@@ -40,6 +40,20 @@ test.afterAll(async () => {
   await post("/orders-enabled", { enabled: true });
 });
 
+/** A USDT transfer lands on the order's deposit address (what the worker would store), then the operator confirms it with one click. */
+async function recordFromChain(page: Page, reference: string) {
+  await page.goto(`/admin/orders/${reference}`);
+  const send = (await page.locator('dt:text-is("USDT to send") + dd').innerText()).trim();
+  const toAddress = (await page.locator('dt:has-text("Deposit address") + dd').innerText()).trim();
+  const r = await post("/incoming-transfer", { networkId: "trc20", toAddress, amountUsdt: send });
+  expect(r.status).toBe(200);
+  await page.reload();
+  await page.getByRole("button", { name: `Record for ${reference}` }).click();
+  await expect(page.getByTestId("flash-msg")).toContainText("Deposit recorded");
+  await page.goto(`/admin/orders/${reference}`);
+  await expect(page.getByTestId("admin-order-status")).toHaveText("DEPOSIT_RECEIVED");
+}
+
 const createOrder = async (page: Page, over: Record<string, unknown> = {}) => {
   const r = await page.request.post("/api/orders", {
     headers: { origin: BASE },
@@ -124,15 +138,7 @@ test("operator runs an order end to end; payout details reveal is audited; setti
   const ord = await createOrder(page);
   await page.goto(`/admin/orders/${ord.reference}`);
   await expect(page.getByTestId("admin-order-status")).toHaveText("PENDING_DEPOSIT");
-  // bad tx hash is refused with a message
-  await page.getByLabel("Deposit transaction hash").fill("short");
-  await page.getByLabel("USDT received").fill("1000");
-  await page.getByRole("button", { name: "Record deposit" }).click();
-  await expect(page.getByTestId("flash-error")).toContainText("Transaction hash looks invalid");
-  await page.getByLabel("Deposit transaction hash").fill("ab".repeat(32));
-  await page.getByLabel("USDT received").fill("1000");
-  await page.getByRole("button", { name: "Record deposit" }).click();
-  await expect(page.getByTestId("admin-order-status")).toHaveText("DEPOSIT_RECEIVED");
+  await recordFromChain(page, ord.reference);
   for (const [btn, status] of [["Mark Under review", "UNDER_REVIEW"], ["Mark Approved", "APPROVED"], ["Mark Paying out", "PAYING_OUT"], ["Mark Completed", "COMPLETED"]] as const) {
     await page.getByRole("button", { name: btn }).click();
     await expect(page.getByTestId("admin-order-status")).toHaveText(status);
@@ -447,11 +453,7 @@ test("payout methods: owner switches ATM off, the calculator stops offering it a
 test("finance: a completed order shows with its locked deposit rate; the owner keeps an append-only cash book and exports it; staff cannot see it", async () => {
   const op = await ops.newPage();
   const ord = await createOrder(op);
-  await op.goto(`/admin/orders/${ord.reference}`);
-  await op.getByLabel("Deposit transaction hash").fill("cd".repeat(32));
-  await op.getByLabel("USDT received").fill("1000");
-  await op.getByRole("button", { name: "Record deposit" }).click();
-  await expect(op.getByTestId("admin-order-status")).toHaveText("DEPOSIT_RECEIVED");
+  await recordFromChain(op, ord.reference);
   for (const [btn, status] of [["Mark Under review", "UNDER_REVIEW"], ["Mark Approved", "APPROVED"], ["Mark Paying out", "PAYING_OUT"], ["Mark Completed", "COMPLETED"]] as const) {
     await op.getByRole("button", { name: btn }).click();
     await expect(op.getByTestId("admin-order-status")).toHaveText(status);

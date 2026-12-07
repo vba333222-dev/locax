@@ -8,7 +8,9 @@ import { currentAdmin } from "@/lib/server/admin";
 import { fontClass } from "@/lib/fonts";
 import { logoutAction } from "./actions";
 import { AdminNav, type NavItem } from "./AdminNav";
-import { ATTENTION } from "./_ui";
+import { ATTENTION, when } from "./_ui";
+import { DepositPulse } from "./DepositPulse";
+import { depositMonitoring } from "./deposits/status";
 import "../globals.css";
 
 export const metadata: Metadata = { title: { default: "LocaX admin", template: "%s · LocaX admin" }, robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -18,14 +20,15 @@ export const dynamic = "force-dynamic";
 /** Admin shell: the same night as the public site. Sidebar on wide screens, a scrolling bar of sections on phones. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const a = await currentAdmin();
-  const [waiting, switchOn, wdWaiting, newDeposits] = a
+  const [waiting, switchOn, wdWaiting, newDeposits, mon] = a
     ? await Promise.all([
         a.db.select({ n: count() }).from(orders).where(inArray(orders.status, ATTENTION)).then((r) => r[0]?.n ?? 0),
         getSetting(a.db, "orders_enabled"),
         a.db.select({ n: count() }).from(withdrawals).where(eq(withdrawals.status, "REQUESTED")).then((r) => r[0]?.n ?? 0),
         countNewTransfers(a.db),
+        depositMonitoring(a.db),
       ])
-    : [0, false, 0, 0];
+    : [0, false, 0, 0, null];
   const open = switchOn && process.env.ORDERS_ENABLED === "true";
   const items: NavItem[] = a
     ? [
@@ -78,6 +81,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </div>
             </aside>
             <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+              <DepositPulse initial={newDeposits} down={mon?.down ?? false} />
+              {mon?.down && (
+                <p role="alert" data-testid="monitoring-down" className="mb-5 rounded-2xl bg-[#FF9A8F]/15 px-4 py-3 text-sm font-semibold text-[#FF9A8F] ring-1 ring-inset ring-[#FF9A8F]/40">
+                  {mon.since
+                    ? `Deposit monitoring stopped since ${when(mon.since)} for ${mon.labels.join(", ")}. New USDT may not appear here.`
+                    : `Deposit monitoring has not started for ${mon.labels.join(", ")}. New USDT may not appear here.`}
+                </p>
+              )}
               {children}
               <form action={logoutAction} className="mt-12 flex items-center justify-between gap-3 border-t border-mist-50/10 pt-4 text-sm lg:hidden">
                 <span className="truncate text-mist-300">{a.user.email}</span>

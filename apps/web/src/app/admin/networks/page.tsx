@@ -12,7 +12,7 @@ export default async function NetworksPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <Flash msg={sp.msg} err={sp.err} />
-      <PageTitle title="Networks" sub="Where customers send USDT, and what each network costs." />
+      <PageTitle title="Networks" sub="Where customers send USDT, and what each network costs. Only TRC-20 and BEP-20 are watched for deposits, so only those can be enabled." />
       <p className="max-w-3xl rounded-2xl bg-ember-500/[0.07] p-4 text-pretty text-sm text-mist-100 ring-1 ring-inset ring-ember-500/30">A deposit address is a business decision and is never pre-filled. Format (and the TRON checksum) is checked on save, but always verify the address in your own wallet and send a small test deposit before enabling a network. Existing orders keep the address they were created with.</p>
       {rows.map((n) => (
         <Panel key={n.id} title={`${n.label} (${n.standard})`} actions={<span className={`rounded-full px-3 py-1 text-xs font-semibold ${n.enabled && n.depositAddress ? "bg-dusk-300/15 text-dusk-300" : "bg-mist-50/[0.06] text-mist-300"}`}>{n.enabled && n.depositAddress ? "Live for orders" : n.enabled ? "On, no address" : "Off"}</span>}>
