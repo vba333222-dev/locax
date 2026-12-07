@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { count, eq, inArray } from "drizzle-orm";
-import { can, getSetting, orders, withdrawals } from "@locax/db";
+import { can, countNewTransfers, getSetting, orders, withdrawals } from "@locax/db";
 import { Logo } from "@/components/brand/Logo";
 import { currentAdmin } from "@/lib/server/admin";
 import { fontClass } from "@/lib/fonts";
@@ -18,18 +18,20 @@ export const dynamic = "force-dynamic";
 /** Admin shell: the same night as the public site. Sidebar on wide screens, a scrolling bar of sections on phones. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const a = await currentAdmin();
-  const [waiting, switchOn, wdWaiting] = a
+  const [waiting, switchOn, wdWaiting, newDeposits] = a
     ? await Promise.all([
         a.db.select({ n: count() }).from(orders).where(inArray(orders.status, ATTENTION)).then((r) => r[0]?.n ?? 0),
         getSetting(a.db, "orders_enabled"),
         a.db.select({ n: count() }).from(withdrawals).where(eq(withdrawals.status, "REQUESTED")).then((r) => r[0]?.n ?? 0),
+        countNewTransfers(a.db),
       ])
-    : [0, false, 0];
+    : [0, false, 0, 0];
   const open = switchOn && process.env.ORDERS_ENABLED === "true";
   const items: NavItem[] = a
     ? [
         { href: "/admin", label: "Dashboard", icon: "dashboard" },
         { href: "/admin/orders", label: "Orders", icon: "orders", badge: waiting },
+        { href: "/admin/deposits", label: "Deposits", icon: "deposits", badge: newDeposits },
         { href: "/admin/withdrawals", label: "Withdrawals", icon: "withdrawals", badge: wdWaiting },
         { href: "/admin/customers", label: "Customers", icon: "customers" },
         { href: "/admin/promos", label: "Promos", icon: "promos" },

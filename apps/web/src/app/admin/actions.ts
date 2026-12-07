@@ -6,14 +6,14 @@ import {
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle,
   addCashEntry, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, recordDeposit, requoteOrder, setSetting, SettingError, transitionOrder,
-  validateDepositAddress, type OrderStatus, ORDER_STATUSES,
+  validateDepositAddress, type OrderStatus, ORDER_STATUSES, recordTransferDeposit, dismissTransfer,
 } from "@locax/db";
 import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { allow } from "@/lib/rate-server";
+import { allow, WORKER_URL } from "@/lib/rate-server";
 import { parseIdrInput } from "./idr-input";
 import { witaRange } from "./finance/period";
 import { getDb, liveRate, orderDeps } from "@/lib/server/app";
@@ -411,4 +411,65 @@ export async function createReportAction(f: FormData): Promise<void> {
   }
   revalidatePath("/admin/finance/reports");
   redirect(flash("/admin/finance/reports", "msg", `Report ${number} created.`));
+}
+
+// ---------- deposit watch ----------
+const DEPOSITS = "/admin/deposits";
+const transferId = z.string().uuid();
+
+/** Confirm which order a chain transfer belongs to. Only the choice is typed; every deposit fact comes from the stored transfer. */
+export async function recordTransferAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  const id = transferId.parse(str(f, "transferId"));
+  const reference = ref.parse(str(f, "reference"));
+  let to: OrderStatus;
+  try {
+    to = await recordTransferDeposit(db, id, reference, user.email, { rateIdr: await liveRate() });
+  } catch (e) {
+    orderErr(DEPOSITS, e);
+  }
+  revalidatePath(DEPOSITS);
+  revalidatePath(`/admin/orders/${reference}`);
+  redirect(flash(DEPOSITS, "msg", `Deposit recorded on ${reference}: ${to}.`));
+}
+
+export async function dismissTransferAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  const id = transferId.parse(str(f, "transferId"));
+  try {
+    await dismissTransfer(db, id, user.email, str(f, "note").slice(0, 500));
+  } catch (e) {
+    orderErr(DEPOSITS, e);
+  }
+  revalidatePath(DEPOSITS);
+  redirect(flash(DEPOSITS, "msg", "Transfer dismissed."));
+}
+
+/** Ask the worker to read one transaction from the chain. The hash is only a pointer: what gets stored is what the chain says. */
+export async function lookupTransferAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("orders.write");
+  const raw = str(f, "txHash");
+  if (!/^(0x)?[0-9a-fA-F]{64}$/.test(raw)) redirect(flash(DEPOSITS, "err", "That is not a transaction hash."));
+  const txHash = raw.replace(/^0x/i, "").toLowerCase();
+  const token = process.env.MARKET_WORKER_TOKEN;
+  const down = flash(DEPOSITS, "err", "Deposit monitoring is not reachable.");
+  if (!token) redirect(down);
+  let res: Response;
+  try {
+    res = await fetch(`${WORKER_URL}/v1/deposits/lookup`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ txHash }), signal: AbortSignal.timeout(20_000), cache: "no-store" });
+  } catch {
+    redirect(down);
+  }
+  if (res.status === 502) {
+    const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+    redirect(flash(DEPOSITS, "err", body?.error === "LOOKUP_FAILED" && body.message ? `Lookup failed: ${body.message}` : "Deposit monitoring is not reachable."));
+  }
+  if (!res.ok) redirect(down);
+  const out = (await res.json().catch(() => null)) as { stored?: number; found?: number } | null;
+  if (!out || typeof out.stored !== "number" || typeof out.found !== "number") redirect(down);
+  await audit(db, user.email, "deposit.lookup", txHash, { found: out.found, stored: out.stored });
+  revalidatePath(DEPOSITS);
+  if (out.stored > 0) redirect(flash(DEPOSITS, "msg", `Found and stored ${out.stored} transfer(s).`));
+  if (out.found > 0) redirect(flash(DEPOSITS, "msg", "Already recorded: that transfer is in the list."));
+  redirect(flash(DEPOSITS, "err", "No confirmed USDT transfer to our addresses in that transaction."));
 }
