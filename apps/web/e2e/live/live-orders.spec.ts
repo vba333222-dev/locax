@@ -120,7 +120,7 @@ test("config endpoint exposes no deposit addresses", async ({ request }) => {
   const r = await request.get("/api/config");
   expect(r.status()).toBe(200);
   const text = JSON.stringify(await r.json());
-  expect(text).not.toMatch(/TE2ETest|depositAddress|deposit_address/);
+  expect(text).not.toMatch(/TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV|depositAddress|deposit_address/);
   expect(JSON.parse(text)).toMatchObject({ ordersOpen: true });
 });
 

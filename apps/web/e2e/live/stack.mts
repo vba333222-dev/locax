@@ -27,7 +27,9 @@ await migrate(drizzle(pool), { migrationsFolder: fileURLToPath(new URL("../../..
 await pool.end();
 const { db } = createDb(databaseUrl);
 await seed(db, "e2e");
-await db.update(networks).set({ enabled: true, depositAddress: "TE2ETestAddressNotRealFunds0000000000" }).where(eq(networks.id, "trc20"));
+// a valid TRON address (tronHexToBase58("0x" + "11".repeat(20))) so the watcher can read it; a test address that holds no funds
+const E2E_DEPOSIT_ADDRESS = "TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV";
+await db.update(networks).set({ enabled: true, depositAddress: E2E_DEPOSIT_ADDRESS }).where(eq(networks.id, "trc20"));
 await setSetting(db, "orders_enabled", true, "e2e");
 // Test staff accounts. Passwords/secrets exist only in this throwaway database and the test control API.
 const ENC_KEY = parseKey(process.env.DATA_ENCRYPTION_KEY);
@@ -44,7 +46,7 @@ const ix = await startMockIndodax({ bid: 16500 });
 const tk = await startMockTokocrypto({ bid: 16498 });
 const mocks = { indodax: ix, tokocrypto: tk } as const;
 
-// Hermetic chain RPC for the deposit watch: a fixed height and no transfers, so the live tests never call public endpoints and monitoring reads "watching".
+// Hermetic chain RPC for the deposit watch: a fixed height and no transfers, so the live tests never call public endpoints and the watch state reads "watching".
 const rpcUrl = `http://127.0.0.1:${controlPort}/rpc`;
 
 const worker = spawn("node", [fileURLToPath(new URL("../../../market-worker/dist/main.mjs", import.meta.url))], {
@@ -111,10 +113,24 @@ const control = createServer((req, res) => {
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", async () => {
-      const b = JSON.parse(raw) as { networkId: string; toAddress: string; amountUsdt: string };
-      const txHash = randomBytes(32).toString("hex");
-      const stored = await saveIncomingTransfers(db, b.networkId, [{ txHash, logIndex: 0, fromAddress: "TE2ESenderNotRealFunds00000000000000", toAddress: b.toAddress, amountUsdt: b.amountUsdt, rawValue: String(Math.round(Number(b.amountUsdt) * 1e6)), decimals: 6, blockTime: new Date(), blockNumber: null }]);
-      send(200, { stored, txHash });
+      let b: { networkId?: unknown; toAddress?: unknown; amountUsdt?: unknown };
+      try {
+        b = JSON.parse(raw);
+      } catch {
+        return send(400, { error: "bad_json" });
+      }
+      const { networkId, toAddress, amountUsdt } = b ?? {};
+      if (typeof networkId !== "string" || !/^[a-z0-9-]{1,20}$/.test(networkId) || typeof toAddress !== "string" || !toAddress || typeof amountUsdt !== "string" || !/^\d{1,12}(\.\d{1,6})?$/.test(amountUsdt)) {
+        return send(400, { error: "bad_body", expected: "{ networkId, toAddress, amountUsdt: up to 6 decimals }" });
+      }
+      try {
+        const [int, frac = ""] = amountUsdt.split(".");
+        const txHash = randomBytes(32).toString("hex");
+        const stored = await saveIncomingTransfers(db, networkId, [{ txHash, logIndex: 0, fromAddress: "TE2ESenderNotRealFunds00000000000000", toAddress, amountUsdt, rawValue: BigInt(int + frac.padEnd(6, "0")).toString(), decimals: 6, blockTime: new Date(), blockNumber: null }]);
+        send(200, { stored, txHash });
+      } catch (e) {
+        send(500, { error: e instanceof Error ? e.message : "insert failed" });
+      }
     });
     return;
   }
