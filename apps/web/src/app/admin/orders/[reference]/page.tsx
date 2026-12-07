@@ -9,7 +9,7 @@ import { ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/server/admin";
 import { explorerTxUrl } from "../../deposits/explorer";
 import { recordTransferAction, requoteAction, transitionAction } from "../../actions";
-import { ago, btnCls, btnDangerCls, btnGhostCls, Field, Flash, inputCls, METHOD_LABEL, money, Panel, STATUS_LABEL, StatusBadge, when } from "../../_ui";
+import { ago, btnCls, btnDangerCls, btnGhostCls, Field, Flash, inputCls, METHOD_LABEL, money, usdt, Panel, STATUS_LABEL, StatusBadge, when } from "../../_ui";
 import { ConfirmSubmit, CopyButton } from "./Client";
 import { RevealPayout } from "./RevealPayout";
 
@@ -95,7 +95,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
                 const url = net ? explorerTxUrl(net.standard, t.txHash) : null;
                 return (
                   <li key={t.id} data-testid="order-incoming" className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <span className="font-dusk-display text-lg font-semibold tabular-nums text-mist-50">{money(t.amountUsdt)} USDT</span>
+                    <span className="font-dusk-display text-lg font-semibold tabular-nums text-mist-50">{usdt(t.amountUsdt)} USDT</span>
                     <span className="text-sm text-mist-200">{o.networkId.toUpperCase()}</span>
                     <span className="text-sm text-mist-300">{when(t.blockTime)}</span>
                     {url && (

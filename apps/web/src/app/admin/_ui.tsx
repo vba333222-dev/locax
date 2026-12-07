@@ -116,7 +116,15 @@ export function StatusBadge({ status, testId }: { status: OrderStatus; testId?: 
 
 export const METHOD_LABEL: Record<string, string> = { cash: "Cash delivery", bank: "Bank transfer", ewallet: "E-wallet", atm: "ATM cardless" };
 
-export const money = (n: string) => n.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+/** Thousands separators on the integer part only; a fraction is left exactly as stored. */
+export const money = (n: string) => {
+  const [int = "", frac] = n.split(".");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return frac === undefined ? grouped : `${grouped}.${frac}`;
+};
+
+/** A stored USDT amount (8 decimals) without the zeros that carry no information: 100.00000000 -> 100. */
+export const usdt = (n: string) => money(n.includes(".") ? n.replace(/\.?0+$/, "") : n);
 
 // Operators work in Bali: times are shown in WITA (UTC+8), the zone named so nobody has to guess.
 const witaFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });

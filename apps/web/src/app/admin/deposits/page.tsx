@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { can, countNewTransfers, incomingTransfers, listIncomingTransfers, listWatchStates, networks, orders, suggestOrders, type IncomingTransfer } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
-import { ago, btnCls, btnGhostCls, Field, Flash, inputCls, money, PageTitle, Panel, selectCls, STATUS_LABEL, when } from "../_ui";
+import { ago, btnCls, btnGhostCls, Field, Flash, inputCls, money, usdt, PageTitle, Panel, selectCls, STATUS_LABEL, when } from "../_ui";
 import { dismissTransferAction, lookupTransferAction, recordTransferAction } from "../actions";
 import { explorerTxUrl } from "./explorer";
 
@@ -73,7 +73,7 @@ export default async function DepositsPage({ searchParams }: { searchParams: Pro
           <ul className="divide-y divide-mist-50/10 text-sm">
             {handled.map(({ t, reference }) => (
               <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-                <span className="font-semibold tabular-nums text-mist-50">{money(t.amountUsdt)} USDT</span>
+                <span className="font-semibold tabular-nums text-mist-50">{usdt(t.amountUsdt)} USDT</span>
                 <span className="text-mist-300">{net.get(t.networkId)?.label ?? t.networkId}</span>
                 <span className="text-mist-300">{when(t.blockTime)}</span>
                 {t.status === "RECORDED" && reference ? (
@@ -109,7 +109,7 @@ function TransferRow({ t, network, picks, canAct }: { t: IncomingTransfer; netwo
   return (
     <li data-testid="transfer-row" className="rounded-2xl p-4 ring-1 ring-inset ring-mist-50/10">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-dusk-display text-xl font-semibold tabular-nums text-mist-50">{money(t.amountUsdt)} USDT</span>
+        <span className="font-dusk-display text-xl font-semibold tabular-nums text-mist-50">{usdt(t.amountUsdt)} USDT</span>
         <span className="text-sm text-mist-200">{network?.label ?? t.networkId}</span>
         <span className="text-sm text-mist-300">{when(t.blockTime)}</span>
         <span className="font-mono text-sm text-mist-300" title={t.fromAddress}>from {short(t.fromAddress)}</span>
@@ -131,7 +131,7 @@ function TransferRow({ t, network, picks, canAct }: { t: IncomingTransfer; netwo
                     <form action={recordTransferAction} className="flex flex-wrap items-center gap-3">
                       <input type="hidden" name="transferId" value={t.id} />
                       <button name="reference" value={o.reference} className={btnCls}>Record for {o.reference}</button>
-                      <span className="text-sm text-mist-300">{o.customerName} · {money(o.usdtToSend)} USDT · {STATUS_LABEL[o.status]} · {when(o.createdAt)}</span>
+                      <span className="text-sm text-mist-300">{o.customerName} · {usdt(o.usdtToSend)} USDT · {STATUS_LABEL[o.status]} · {when(o.createdAt)}</span>
                     </form>
                   </li>
                 ))}
@@ -145,7 +145,7 @@ function TransferRow({ t, network, picks, canAct }: { t: IncomingTransfer; netwo
                 <select name="reference" required defaultValue="" className={selectCls}>
                   <option value="" disabled>Select an order…</option>
                   {picks.others.map((o) => (
-                    <option key={o.reference} value={o.reference}>{o.reference} · {o.customerName} · {money(o.usdtToSend)} USDT · {STATUS_LABEL[o.status]}</option>
+                    <option key={o.reference} value={o.reference}>{o.reference} · {o.customerName} · {usdt(o.usdtToSend)} USDT · {STATUS_LABEL[o.status]}</option>
                   ))}
                 </select>
               </Field>
