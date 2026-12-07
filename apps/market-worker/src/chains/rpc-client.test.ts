@@ -123,6 +123,42 @@ describe("rpcLogClient.fetchSince", () => {
     }
   });
 
+  it("fills a missing blockTimestamp from the block, once per block", async () => {
+    const { blockTimestamp, ...bare } = tronLogs[0]!;
+    handler = (c) => ({ body: { result: c.method === "eth_blockNumber" ? hex(HEAD) : c.method === "eth_getBlockByNumber" ? { timestamp: blockTimestamp } : [bare, { ...bare, logIndex: "0x9" }] } });
+    const c = rpcLogClient({ spec: CHAINS["TRC-20"], urls: [`${base}/a`] });
+    const r = await c.fetchSince(tronTarget, { since: new Date(), scannedToBlock: HEAD - 30 });
+    expect(r.items).toHaveLength(2);
+    expect(r.items[0]!.blockTime).toEqual(new Date(Number(blockTimestamp) * 1000));
+    const blk = calls.filter((x) => x.method === "eth_getBlockByNumber");
+    expect(blk.map((x) => x.params)).toEqual([[bare.blockNumber, false]]);
+  });
+
+  it("throws, and does not mark the window scanned, when the block time cannot be read", async () => {
+    const { blockTimestamp, ...bare } = tronLogs[0]!;
+    handler = (c) => (c.method === "eth_getBlockByNumber" ? { body: { result: null } } : { body: { result: c.method === "eth_blockNumber" ? hex(HEAD) : [bare] } });
+    const c = rpcLogClient({ spec: CHAINS["TRC-20"], urls: [`${base}/a`] });
+    await expect(c.fetchSince(tronTarget, { since: new Date(), scannedToBlock: HEAD - 30 })).rejects.toThrow(/^TRC-20 rpc:/);
+  });
+
+  it("uses the next URL when the first answers a null or garbage head", async () => {
+    for (const bad of [null, "0xzz", "0x0"]) {
+      calls = [];
+      handler = (c) => (c.path === "/a" && c.method === "eth_blockNumber" ? { body: { result: bad } } : happy(c));
+      const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`, `${base}/b`] });
+      const r = await c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: null });
+      expect(r.scannedToBlock).toBeGreaterThan(0);
+      expect(Number.isInteger(r.scannedToBlock)).toBe(true);
+      expect(calls.some((x) => x.path === "/b" && x.method === "eth_blockNumber")).toBe(true);
+    }
+  });
+
+  it("throws when every URL answers a bad head", async () => {
+    handler = () => ({ body: { result: "0xzz" } });
+    const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`, `${base}/b`] });
+    await expect(c.fetchSince(bscTarget, { since: new Date(), scannedToBlock: null })).rejects.toThrow(/^BEP-20 rpc:/);
+  });
+
   it("throws with the reason when every URL fails", async () => {
     handler = () => ({ status: 503, raw: "down" });
     const c = rpcLogClient({ spec: CHAINS["BEP-20"], urls: [`${base}/a`, `${base}/b`] });
@@ -161,6 +197,16 @@ describe("rpcLogClient.lookup", () => {
   it("drops a log whose block number is missing instead of treating it as confirmed", async () => {
     serve(receipt({ logs: bscReceipt.logs.map((l) => ({ ...l, blockNumber: null })) }));
     expect(await client().lookup(TX, [bscTarget])).toEqual([]);
+  });
+
+  it("fills a missing blockTimestamp from the block, and throws when it cannot", async () => {
+    const bare = { ...receipt(), logs: bscReceipt.logs.map(({ blockTimestamp, ...l }) => l) };
+    handler = (c) => ({ body: { result: c.method === "eth_blockNumber" ? hex(0x838ee00 + 14) : c.method === "eth_getBlockByNumber" ? { timestamp: "0x6b169b8b" } : bare } });
+    const ok = await client().lookup(TX, [bscTarget]);
+    expect(ok).toHaveLength(1);
+    expect(ok[0]!.blockTime).toEqual(new Date(0x6b169b8b * 1000));
+    handler = (c) => ({ body: { result: c.method === "eth_blockNumber" ? hex(0x838ee00 + 14) : c.method === "eth_getBlockByNumber" ? null : bare } });
+    await expect(client().lookup(TX, [bscTarget])).rejects.toThrow(/^BEP-20 rpc:/);
   });
 
   it("uses the matching target's own confirmations", async () => {

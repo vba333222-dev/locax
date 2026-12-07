@@ -1,6 +1,8 @@
 import { canonicalTxHash, type ChainTransfer, type WatchTarget } from "@locax/db";
 import { addressTopic, parseTransferLogs, TRANSFER_TOPIC, type ChainSpec } from "./logs";
 
+const HEXINT = /^0x[0-9a-fA-F]+$/;
+
 export type ChainClient = {
   fetchSince(target: WatchTarget, state: { since: Date; scannedToBlock: number | null }): Promise<{ items: ChainTransfer[]; scannedToBlock: number }>;
   lookup(txHash: string, targets: WatchTarget[]): Promise<ChainTransfer[]>;
@@ -13,7 +15,7 @@ export function rpcLogClient(opts: { spec: ChainSpec; urls: string[]; fetch?: ty
   const { spec, urls, fetch: doFetch = fetch, windowBlocks = 1000, maxWindows = 20, timeoutMs = 10_000 } = opts;
   let nextId = 1;
 
-  async function call(method: string, params: unknown[]): Promise<unknown> {
+  async function call<T = unknown>(method: string, params: unknown[], check?: (result: unknown) => T): Promise<T> {
     let reason = "no url configured";
     for (const url of urls) {
       try {
@@ -27,7 +29,7 @@ export function rpcLogClient(opts: { spec: ChainSpec; urls: string[]; fetch?: ty
         const j = (await res.json()) as { result?: unknown; error?: { message?: unknown } };
         if (j.error) throw new Error(`${method}: ${String(j.error.message ?? "rpc error")}`);
         if (!("result" in j)) throw new Error("no result");
-        return j.result;
+        return check ? check(j.result) : (j.result as T);
       } catch (e) {
         reason = e instanceof Error && e.name === "TimeoutError" ? "timeout" : e instanceof SyntaxError ? "malformed JSON" : e instanceof Error ? e.message : "failed";
       }
@@ -35,7 +37,40 @@ export function rpcLogClient(opts: { spec: ChainSpec; urls: string[]; fetch?: ty
     throw new Error(`${spec.standard} rpc: ${reason}`);
   }
 
-  const head = async () => Number(await call("eth_blockNumber", []));
+  // a null or garbage head fails that URL; it must never become a persisted scan position
+  const head = () =>
+    call("eth_blockNumber", [], (r) => {
+      const n = typeof r === "string" && HEXINT.test(r) ? Number(r) : NaN;
+      if (!Number.isSafeInteger(n) || n <= 0) throw new Error("bad block height");
+      return n;
+    });
+
+  /** Gives every matching log a `blockTimestamp` (some nodes omit it) from its block; throws rather than let the parser skip a deposit. */
+  async function withTimestamps(logs: unknown, targets: Array<{ topic: string }>): Promise<unknown> {
+    if (!Array.isArray(logs)) return logs;
+    const times = new Map<string, string>();
+    const out: unknown[] = [];
+    for (const l of logs) {
+      const r = l as Record<string, any> | null;
+      const topics = r?.topics;
+      const ours =
+        r && typeof r === "object" && r.removed !== true && !(typeof r.blockTimestamp === "string" && HEXINT.test(r.blockTimestamp)) &&
+        typeof r.address === "string" && r.address.toLowerCase() === spec.contract &&
+        Array.isArray(topics) && String(topics[0]).toLowerCase() === TRANSFER_TOPIC && targets.some((t) => t.topic === String(topics[2]).toLowerCase());
+      if (!ours) { out.push(l); continue; }
+      const bn = r.blockNumber;
+      if (typeof bn !== "string" || !HEXINT.test(bn)) throw new Error(`${spec.standard} rpc: log without block number or time`);
+      if (!times.has(bn)) {
+        times.set(bn, await call("eth_getBlockByNumber", [bn, false], (b) => {
+          const ts = (b as { timestamp?: unknown } | null)?.timestamp;
+          if (typeof ts !== "string" || !HEXINT.test(ts)) throw new Error("block has no timestamp");
+          return ts;
+        }));
+      }
+      out.push({ ...r, blockTimestamp: times.get(bn) });
+    }
+    return out;
+  }
 
   return {
     async fetchSince(target, state) {
@@ -48,17 +83,21 @@ export function rpcLogClient(opts: { spec: ChainSpec; urls: string[]; fetch?: ty
         const to = Math.min(from + windowBlocks - 1, confirmedHead);
         const logs = await call("eth_getLogs", [{ fromBlock: hex(from), toBlock: hex(to), address: spec.contract, topics: [TRANSFER_TOPIC, null, topic] }]);
         // the range is already bounded by the confirmed head; a log without a block number is dropped anyway
-        items.push(...parseTransferLogs(logs, spec, [{ address: target.address, topic }]).filter((t) => t.blockNumber !== null));
+        const ts = [{ address: target.address, topic }];
+        items.push(...parseTransferLogs(await withTimestamps(logs, ts), spec, ts).filter((t) => t.blockNumber !== null));
         from = to + 1;
       }
-      return { items, scannedToBlock: from - 1 };
+      const scannedToBlock = from - 1;
+      if (!Number.isSafeInteger(scannedToBlock) || scannedToBlock < 0) throw new Error(`${spec.standard} rpc: bad scan position`);
+      return { items, scannedToBlock };
     },
 
     async lookup(txHash, targets) {
       const receipt = (await call("eth_getTransactionReceipt", [`0x${canonicalTxHash(txHash)}`])) as { status?: unknown; logs?: unknown } | null;
       if (!receipt || receipt.status !== "0x1") return [];
       const h = await head();
-      const parsed = parseTransferLogs(receipt.logs, spec, targets.map((t) => ({ address: t.address, topic: addressTopic(spec.standard, t.address) })));
+      const ts = targets.map((t) => ({ address: t.address, topic: addressTopic(spec.standard, t.address) }));
+      const parsed = parseTransferLogs(await withTimestamps(receipt.logs, ts), spec, ts);
       // each log must satisfy the confirmations of the target it paid (the strictest one if an address is listed twice)
       return parsed.filter((t) => {
         if (t.blockNumber === null) return false;
