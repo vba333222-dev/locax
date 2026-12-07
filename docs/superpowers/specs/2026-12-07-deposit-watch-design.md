@@ -6,6 +6,10 @@ amount into the order page (`recordDeposit`, manual "until chain monitoring exis
 Goal: every incoming USDT transfer to a LocaX deposit address is **recorded automatically** and **shown in the admin
 as a notification**, with the likely order suggested so the operator confirms it in one click.
 
+## Owner's rule (2026-12-07)
+**No deposit data is ever typed by hand.** Tx hash, amount, sender, receiving address and time always come from the
+chain. People only *confirm* (which order a transfer belongs to, dismiss, approve). This removes input errors.
+
 ## Goals
 - Watch each enabled network's `depositAddress` for incoming USDT and store every transfer (chain facts only).
 - Notify in the admin: a "Deposits" nav badge (count of unhandled transfers) and a dashboard banner; open admin
@@ -100,11 +104,20 @@ Both handled actions write an audit entry.
   handled ones. Each row: amount, network, time, from-address, tx link to the explorer, and the suggestion:
   - one match → "Record for LX-…" button;
   - several → one button per order, with "same amount: check the customer";
-  - none → reference input to pick an order manually, or "Dismiss" with a reason.
+  - none → pick the order from a list (PENDING_DEPOSIT or EXPIRED orders on that network and address, newest first;
+    no typing), or "Dismiss" with a reason.
 - Nav item "Deposits" with badge = count of NEW. Dashboard banner when NEW > 0 ("2 new USDT deposits").
 - Live: a small client component in the admin layout polls `GET /api/admin/deposits/count` (admin session, 20 s); when
   the count rises it calls `router.refresh()` and prefixes the tab title with `(n)`. No sound.
-- Order page: when a NEW transfer suggests this order, show it above the manual form with the one-click button.
+- Order page: when a NEW transfer suggests this order, show it with the one-click confirm button.
+- **The manual "Record deposit" form (typed tx hash + amount) is removed** when the watcher ships. Until then it stays,
+  as today, so deposits are not blocked in between.
+- **Missed transfer fallback, still no typed data:** "Look up a transaction": the operator pastes a tx hash; the system
+  fetches it from the chain and stores it as a normal incoming transfer only if it is a confirmed USDT transfer to one of
+  our deposit addresses. Amount and time come from the chain; a wrong hash simply finds nothing.
+- **Monitoring down:** red banner on every admin page ("Deposit monitoring stopped since …") when a watched network has
+  had no successful check for 5 minutes.
+- *Builder's call:* a network can be enabled for orders only if it is watched (TRC-20, BEP-20); the Networks page says why.
 - Monitoring status per network on the Deposits page (watched / no key / not supported, last successful check).
 
 ## Constraints

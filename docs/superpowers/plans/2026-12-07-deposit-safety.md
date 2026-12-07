@@ -4,7 +4,7 @@
 
 **Goal:** One blockchain transaction can never be recorded to two orders, and a customer who paid before the quote expired keeps the locked rate even when the operator records the deposit late.
 
-**Architecture:** All rules live in `packages/db/src/orders.ts` (`recordDeposit`, `expireDueOrders`) and are enforced again by the database (migration 0011). The admin manual-deposit form gains an optional "transfer time" so the manual flow benefits now; the deposit watcher (separate plan) will pass the chain time automatically.
+**Architecture:** All rules live in `packages/db/src/orders.ts` (`recordDeposit`, `expireDueOrders`) and are enforced again by the database (migration 0011). The deposit watcher (separate plan) passes the chain time as `receivedAt`; nothing here adds manual input (owner's rule: deposit data is never typed by hand).
 
 **Tech Stack:** TypeScript, Drizzle ORM + PostgreSQL (tests via `createTestDb` in `packages/db/src/testing.ts`), Next.js server actions, Vitest.
 
@@ -17,6 +17,7 @@
 - Expiry grace: `expireDueOrders` expires an order only when `quote_expires_at < now - 3 minutes`. *Planner's call:* a constant `EXPIRY_GRACE_MS = 180_000`, not the env var the spec mentions (no one needs to tune it yet).
 - An EXPIRED order is never revived: an on-time deposit on it goes to `REQUOTE_REQUIRED` with the note `paid on time per chain at <ISO time>`.
 - Money stays strings / `numeric`. No floats.
+- Owner's rule: no new manual input fields. The existing manual deposit form is left as is until the watcher plan removes it.
 - *Planner's call:* the spec's "hold expiry while a NEW incoming transfer exists" needs the `incoming_transfers` table and moves to the deposit-watch plan; the grace covers the gap until then.
 
 ## Review Focus
@@ -25,7 +26,7 @@
 2. Two operators recording the same tx at the same moment for two orders: exactly one succeeds, the other gets `CONFLICT` (Task 1 test `concurrent record of one tx`).
 3. `receivedAt` exactly equal to `quote_expires_at`: on time (Task 3 test `boundary is on time`).
 4. Customer pays during the grace window, after the quote expired: still late by chain time → `REQUOTE_REQUIRED`, never the old price (Task 3 test `paid inside grace but after expiry is late`).
-5. The admin leaves the transfer-time field empty: behaves exactly as today (Task 5 test `empty is null`).
+5. A deposit recorded through today's manual form (no `receivedAt`): behaves exactly as before (Task 3 keeps the existing test "an on-time deposit that is also past expiry by timestamp (job not yet run) is treated as late").
 
 ---
 
@@ -102,7 +103,7 @@ it("the database refuses a non-canonical deposit tx hash", async () => {
 - Test: `packages/db/src/orders.test.ts`
 
 **Interfaces:**
-- Produces: `recordDeposit(db, reference, p: { txHash: string; amountUsdt: string; actor: string; rateIdr?: string | null; receivedAt?: Date | null }, now?: Date): Promise<OrderStatus>` — `receivedAt` is the time the transfer was confirmed on chain. Consumed by Task 5 and the deposit-watch plan.
+- Produces: `recordDeposit(db, reference, p: { txHash: string; amountUsdt: string; actor: string; rateIdr?: string | null; receivedAt?: Date | null }, now?: Date): Promise<OrderStatus>` — `receivedAt` is the time the transfer was confirmed on chain. Consumed by the deposit-watch plan.
 
 - [ ] **Step 1: Write the failing tests** (quote window 10:00–10:05, from the file's `t0`)
 
@@ -143,35 +144,11 @@ it("refuses a transfer time in the future or before the order", async () => {
 - [ ] **Step 4: Run** `npx vitest run` in `packages/db` → all green.
 - [ ] **Step 5: Commit** — `fix(db): orders expire 3 minutes after the quote, so an on-time payment is not swept away before it is recorded`
 
-### Task 5: Admin form — optional transfer time
-
-**Files:**
-- Create: `apps/web/src/app/admin/wita-time.ts`, `apps/web/src/app/admin/wita-time.test.ts`
-- Modify: `apps/web/src/app/admin/actions.ts` (`recordDepositAction`, ~line 72), `apps/web/src/app/admin/orders/[reference]/page.tsx` (deposit form, ~line 80)
-
-**Interfaces:**
-- Consumes: `recordDeposit(..., { receivedAt })` from Task 3.
-- Produces: `parseWitaLocal(s: string): Date | null` — parses a `datetime-local` value (`YYYY-MM-DDTHH:mm` or with `:ss`) as WITA (UTC+8); empty → `null`; malformed → throws `Error("Transfer time is not a valid date.")`.
-
-- [ ] **Step 1: Write the failing tests**
-
-```ts
-it("parses WITA local time to UTC", () => { expect(parseWitaLocal("2026-12-01T18:03")?.toISOString()).toBe("2026-12-01T10:03:00.000Z"); });
-it("keeps seconds", () => { expect(parseWitaLocal("2026-12-01T18:03:07")?.toISOString()).toBe("2026-12-01T10:03:07.000Z"); });
-it("empty is null", () => { expect(parseWitaLocal("")).toBeNull(); expect(parseWitaLocal("  ")).toBeNull(); });
-it("rejects garbage", () => { expect(() => parseWitaLocal("yesterday")).toThrow("Transfer time is not a valid date."); });
-```
-
-- [ ] **Step 2: Run, expect FAIL** — `cd apps/web && npx vitest run src/app/admin/wita-time.test.ts`.
-- [ ] **Step 3: Implement** `parseWitaLocal`; in `recordDepositAction` pass `receivedAt: parseWitaLocal(str(f, "receivedAt"))` (a thrown parse error flashes like other input errors via `orderErr`). Form: add `<Field label="Transfer time on chain (WITA, optional)"><input type="datetime-local" step="1" name="receivedAt" … /></Field>` and change the hint to: `Copy the time from the explorer: an on-time payment keeps its rate even if you record it later. Without it, the time you record counts.`
-- [ ] **Step 4: Run** the unit test, `npx tsc --noEmit -p apps/web`, and the full web vitest → green.
-- [ ] **Step 5: Commit** — `feat(admin): record a deposit with its on-chain time so a late click keeps the customer's rate`
-
-### Task 6: Verify and ship
+### Task 5: Verify and ship
 
 - [ ] **Step 1:** `npm test --workspaces --if-present` → all green; `cd apps/web && npx playwright test` → no new failures (report any by name).
 - [ ] **Step 2: Production pre-check (owner runs on the server, read-only):**
   `select lower(regexp_replace(btrim(deposit_tx_hash),'^0[xX]','')) h, count(*) from orders where deposit_tx_hash is not null group by 1 having count(*) > 1;`
   Expected: 0 rows. Any row = a transfer already recorded twice: stop and resolve by hand before migrating.
 - [ ] **Step 3:** Owner runs `bash deploy/server/deploy.sh` (applies migration 0011), then `git push origin master:main`.
-- [ ] **Step 4:** On the live admin, open an order page: the transfer-time field is there; `/api/health` is 200.
+- [ ] **Step 4:** `/api/health` is 200 and an admin order page loads.
