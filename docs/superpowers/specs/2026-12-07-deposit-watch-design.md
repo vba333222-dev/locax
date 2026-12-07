@@ -111,7 +111,7 @@ Both handled actions write an audit entry.
   - none → pick the order from a list (PENDING_DEPOSIT or EXPIRED orders on that network and address, newest first;
     no typing), or "Dismiss" with a reason.
 - Nav item "Deposits" with badge = count of NEW. Dashboard banner when NEW > 0 ("2 new USDT deposits").
-- Live: a small client component in the admin layout polls `GET /api/admin/deposits/count` (admin session, 20 s); when
+- Live: a small client component in the admin layout polls `GET /admin/deposits/count` (under `/admin` because the admin session cookie has `path=/admin`) (admin session, 20 s); when
   the count rises it calls `router.refresh()` and prefixes the tab title with `(n)`. No sound.
 - Order page: when a NEW transfer suggests this order, show it with the one-click confirm button.
 - **The manual "Record deposit" form (typed tx hash + amount) is removed** when the watcher ships. Until then it stays,
@@ -119,6 +119,10 @@ Both handled actions write an audit entry.
 - **Missed transfer fallback, still no typed data:** "Look up a transaction": the operator pastes a tx hash; the system
   fetches it from the chain and stores it as a normal incoming transfer only if it is a confirmed USDT transfer to one of
   our deposit addresses. Amount and time come from the chain; a wrong hash simply finds nothing.
+- **Reopen:** a DISMISSED transfer can be reopened (back to NEW) with a required reason, audited as `deposit.reopen`, so a
+  payment dismissed by mistake is never stranded now that the typed form is gone.
+- **Scan overlap:** each scan re-reads about 5 minutes of blocks (TRON 100, BSC 400) before the stored cursor, so a lagging
+  node cannot make blocks count as scanned; the cursor never moves backwards.
 - **Monitoring down:** red banner on every admin page ("Deposit monitoring stopped since …") when a watched network has
   had no successful check for 5 minutes.
 - *Builder's call:* a network can be enabled for orders only if it is watched (TRC-20, BEP-20); the Networks page says why.
