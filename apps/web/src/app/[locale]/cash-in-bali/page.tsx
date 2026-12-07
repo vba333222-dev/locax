@@ -125,7 +125,7 @@ export default async function CashInBaliPage({ params }: LocaleParams) {
         <section data-glow="0.55" data-warm="0.5" className="py-20 lg:py-28">
           <Container>
             <SplitText as="h2" text={t.matrixTitle} locale={locale} className="section-display max-w-3xl" />
-            <div data-reveal="fade" className="mt-12">
+            <div data-reveal="fade" className="matrix mt-12">
               <table className="w-full table-fixed border-separate border-spacing-0 text-center">
                 <thead>
                   <tr>
@@ -145,13 +145,15 @@ export default async function CashInBaliPage({ params }: LocaleParams) {
                 </thead>
                 <tbody>
                   {t.criteria.map((c, r) => (
-                    <tr key={c}>
+                    <tr key={c} className="matrix-row">
                       <th scope="row" className="border-t border-mist-50/10 py-4 pr-2 text-left text-sm font-medium text-mist-100 sm:py-5 sm:pr-4 sm:text-lg">{c}</th>
-                      {ORDER.map((i) => {
+                      {ORDER.map((i, col) => {
                         const mark = MATRIX[r]![i]!;
                         return (
-                        <td key={i} className={clsx("border-t border-mist-50/10 px-1 py-4 sm:px-2 sm:py-5", i === LOCAX && "bg-ember-500/[0.1]", i === LOCAX && r === MATRIX.length - 1 && "rounded-b-[1.5rem]")}>
-                          <MarkIcon mark={mark} hero={i === LOCAX} label={markLabel[mark]} />
+                        <td key={i} className={clsx("border-t border-mist-50/10 px-1 py-4 sm:px-2 sm:py-5", i === LOCAX && "is-locax bg-ember-500/[0.1]", i === LOCAX && r === MATRIX.length - 1 && "rounded-b-[1.5rem]")}>
+                          <span className="matrix-mark inline-block" style={{ "--r": r, "--c": col } as React.CSSProperties}>
+                            <MarkIcon mark={mark} hero={i === LOCAX} label={markLabel[mark]} />
+                          </span>
                         </td>
                         );
                       })}
@@ -161,32 +163,60 @@ export default async function CashInBaliPage({ params }: LocaleParams) {
               </table>
             </div>
 
-            <details className="group mt-10">
+            <details className="details-smooth group mt-10">
               <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium text-mist-100 transition-colors hover:text-ember-300 [&::-webkit-details-marker]:hidden">
                 {t.detailsSummary}
                 <ChevronDown aria-hidden className="size-5 transition-transform duration-300 group-open:rotate-180" />
               </summary>
-              <div className="mt-6 overflow-x-auto rounded-[1.5rem] bg-night-900/70 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl">
-                <table className="w-full min-w-[56rem] text-left">
-                  <thead className="text-sm text-mist-300">
-                    <tr>
-                      <th scope="col" className="p-5 font-medium">{t.cols.way}</th>
-                      {cols.map((c) => (
-                        <th key={c} scope="col" className="p-5 font-medium">{t.cols[c]}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="align-top text-mist-200">
-                    {t.rows.map((row) => (
-                      <tr key={row.name} className="border-t border-mist-50/10">
-                        <th scope="row" className="p-5 font-dusk-display text-lg font-semibold text-mist-50">{row.name}</th>
+              <div className="details-body mt-6">
+                {/* phones: one card per way, so nothing scrolls sideways */}
+                <ul className="grid gap-4 sm:hidden">
+                  {ORDER.map((i) => {
+                    const row = t.rows[i]!;
+                    return (
+                      <li key={row.name} className={clsx("rounded-[1.5rem] p-5 ring-1 ring-inset backdrop-blur-xl", i === LOCAX ? "bg-ember-500/[0.08] ring-ember-500/30" : "bg-night-900/70 ring-mist-50/10")}>
+                        {i === LOCAX && <span className="mb-2 inline-block rounded-full bg-ember-500 px-2.5 py-1 text-[0.6875rem] font-bold leading-tight text-night-950">{t.best}</span>}
+                        <h3 className="font-dusk-display text-lg font-semibold text-mist-50">{row.name}</h3>
+                        <dl className="mt-3 grid gap-3 text-sm">
+                          {cols.map((c) => (
+                            <div key={c}>
+                              <dt className="text-mist-300">{t.cols[c]}</dt>
+                              <dd className="mt-0.5 text-pretty text-mist-100">{row[c]}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="hidden overflow-x-auto rounded-[1.5rem] bg-night-900/70 ring-1 ring-inset ring-mist-50/10 backdrop-blur-xl sm:block">
+                  <table className="w-full min-w-[48rem] text-left">
+                    <thead className="text-sm text-mist-300">
+                      <tr>
+                        <th scope="col" className="w-[13rem] p-5 font-medium">{t.cols.way}</th>
                         {cols.map((c) => (
-                          <td key={c} className="p-5 text-pretty">{row[c]}</td>
+                          <th key={c} scope="col" className="p-5 font-medium">{t.cols[c]}</th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="align-top text-mist-200">
+                      {ORDER.map((i) => {
+                        const row = t.rows[i]!;
+                        return (
+                          <tr key={row.name} className={clsx("matrix-row border-t border-mist-50/10", i === LOCAX && "bg-ember-500/[0.07]")}>
+                            <th scope="row" className="p-5 font-dusk-display text-lg font-semibold text-mist-50">
+                              {i === LOCAX && <span className="mb-2 block w-fit rounded-full bg-ember-500 px-2.5 py-1 font-dusk-sans text-[0.6875rem] font-bold leading-tight text-night-950">{t.best}</span>}
+                              {row.name}
+                            </th>
+                            {cols.map((c) => (
+                              <td key={c} className={clsx("p-5 text-pretty", i === LOCAX && "text-mist-100")}>{row[c]}</td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </details>
           </Container>

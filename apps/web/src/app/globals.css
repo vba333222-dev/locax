@@ -170,6 +170,19 @@ html.lenis { scroll-behavior: auto; }
 }
 @keyframes split-rise { from { transform: translateY(105%); } }
 @keyframes fade-rise { from { opacity: 0; transform: translateY(1.5rem); } }
+/* Cash page comparison: marks pop in as a wave (row, then column) once the matrix reveals; details open smoothly. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .matrix .matrix-mark { transition: opacity 0.5s var(--ease-out-expo), transform 0.7s var(--ease-out-expo); transition-delay: calc(0.25s + var(--r, 0) * 90ms + var(--c, 0) * 45ms); }
+  .js .matrix:not([data-revealed]) .matrix-mark { opacity: 0; transform: scale(0.4); }
+  details[open] > .details-body { animation: fade-rise 0.6s var(--ease-out-expo) both; }
+  .details-smooth { interpolate-size: allow-keywords; }
+  .details-smooth::details-content { height: 0; overflow: clip; transition: height 0.5s var(--ease-out-expo), content-visibility 0.5s allow-discrete; }
+  .details-smooth[open]::details-content { height: auto; }
+}
+@media (hover: hover) {
+  .matrix-row > * { transition: background-color var(--duration-fast) ease; }
+  .matrix-row:hover > :not(.is-locax) { background-color: rgb(244 241 234 / 0.03); }
+}
 /* Each word clips its own rise. The padding keeps descenders and CJK glyphs from being cut. */
 .split-word { display: inline-block; overflow: clip; padding-block: 0.08em; margin-block: -0.08em; vertical-align: top; }
 .split-inner { display: inline-block; }
