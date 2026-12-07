@@ -350,7 +350,7 @@ export function canonicalTxHash(raw: string): string {
  * On time and exact -> DEPOSIT_RECEIVED. Late (expired) -> REQUOTE_REQUIRED, never silently repriced.
  * Amount differs from the quote -> goes to review with a note instead of being auto-accepted.
  */
-export async function recordDeposit(db: Db, reference: string, p: { txHash: string; amountUsdt: string; actor: string; rateIdr?: string | null }, now: Date = new Date()): Promise<OrderStatus> {
+export async function recordDeposit(db: Db, reference: string, p: { txHash: string; amountUsdt: string; actor: string; rateIdr?: string | null; receivedAt?: Date | null }, now: Date = new Date()): Promise<OrderStatus> {
   const txHash = canonicalTxHash(p.txHash);
   if (!/^[a-z0-9]{16,128}$/.test(txHash)) throw new OrderError("INVALID_INPUT", "Transaction hash looks invalid.");
   if (!/^\d+(\.\d{1,8})?$/.test(p.amountUsdt)) throw new OrderError("INVALID_INPUT", "Amount must be a plain decimal.");
@@ -359,7 +359,12 @@ export async function recordDeposit(db: Db, reference: string, p: { txHash: stri
     if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
     const dup = await tx.select({ id: orders.id }).from(orders).where(and(eq(orders.depositTxHash, txHash)));
     if (dup.length) throw new OrderError("CONFLICT", "This transaction hash is already linked to an order.");
-    const late = row.status === "EXPIRED" || (row.status === "PENDING_DEPOSIT" && row.quoteExpiresAt.getTime() < now.getTime());
+    // Lateness follows the chain time when we have it: a late click must never cost an on-time customer their rate.
+    const at = p.receivedAt ?? now;
+    if (at.getTime() > now.getTime() + 60_000 || at.getTime() < row.createdAt.getTime() - 60_000) throw new OrderError("INVALID_INPUT", "Transfer time is outside this order's life.");
+    const onTime = at.getTime() <= row.quoteExpiresAt.getTime();
+    // An EXPIRED order already released its promo and balance, so it is never revived: requote, with the chain time noted.
+    const late = row.status === "EXPIRED" || (row.status === "PENDING_DEPOSIT" && !onTime);
     const to: OrderStatus = late ? "REQUOTE_REQUIRED" : "DEPOSIT_RECEIVED";
     if (row.status !== "PENDING_DEPOSIT" && row.status !== "EXPIRED") throw new OrderError("INVALID_TRANSITION", `Cannot record a deposit in ${row.status}.`);
     const mismatch = !sameDecimal(row.usdtToSend, p.amountUsdt);
@@ -369,7 +374,7 @@ export async function recordDeposit(db: Db, reference: string, p: { txHash: stri
       if (/orders_deposit_tx_unique|duplicate key/i.test(String((e as Error).message) + String((e as { cause?: Error }).cause?.message))) throw new OrderError("CONFLICT", "This transaction hash is already linked to an order.");
       throw e;
     }
-    const notes = [late ? "deposit after quote expiry: requote required" : "deposit confirmed", mismatch ? `AMOUNT MISMATCH: expected ${row.usdtToSend}, received ${p.amountUsdt}` : null].filter(Boolean).join("; ");
+    const notes = [row.status === "EXPIRED" && p.receivedAt && onTime ? `paid on time per chain at ${p.receivedAt.toISOString()}` : null, late ? "deposit after quote expiry: requote required" : "deposit confirmed", mismatch ? `AMOUNT MISMATCH: expected ${row.usdtToSend}, received ${p.amountUsdt}` : null].filter(Boolean).join("; ");
     await tx.insert(orderEvents).values({ orderId: row.id, fromStatus: row.status, toStatus: to, actor: p.actor, note: notes, createdAt: now });
     return to;
   });

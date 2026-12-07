@@ -199,6 +199,36 @@ describe("lifecycle", () => {
     expect((await orderHistory(db, o.reference)).at(-1)!.note).toBe("deposit confirmed");
   });
 
+  it("paid on time, recorded late: keeps the locked rate", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(await recordDeposit(db, o.reference, { txHash: "e1".repeat(32), amountUsdt: "1000", actor: "op", receivedAt: new Date("2026-12-01T10:03:00Z") }, new Date("2026-12-01T10:07:00Z"))).toBe("DEPOSIT_RECEIVED");
+  });
+
+  it("boundary is on time: paid at the exact second the quote expires", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(await recordDeposit(db, o.reference, { txHash: "e2".repeat(32), amountUsdt: "1000", actor: "op", receivedAt: new Date("2026-12-01T10:05:00.000Z") }, new Date("2026-12-01T10:06:00Z"))).toBe("DEPOSIT_RECEIVED");
+  });
+
+  it("paid inside grace but after expiry is late: never the old price", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(await recordDeposit(db, o.reference, { txHash: "e3".repeat(32), amountUsdt: "1000", actor: "op", receivedAt: new Date("2026-12-01T10:06:00Z") }, new Date("2026-12-01T10:06:30Z"))).toBe("REQUOTE_REQUIRED");
+  });
+
+  it("an expired order paid on time goes to requote with a note", async () => {
+    const o = await createOrder(db, deps(), input);
+    await expireDueOrders(db, new Date("2026-12-01T10:09:00Z"));
+    expect(await recordDeposit(db, o.reference, { txHash: "e4".repeat(32), amountUsdt: "1000", actor: "op", receivedAt: new Date("2026-12-01T10:03:00Z") }, new Date("2026-12-01T10:10:00Z"))).toBe("REQUOTE_REQUIRED");
+    expect((await orderHistory(db, o.reference)).at(-1)!.note).toMatch(/paid on time per chain at 2026-12-01T10:03:00\.000Z/);
+  });
+
+  it("refuses a transfer time in the future or before the order", async () => {
+    const o = await createOrder(db, deps(), input);
+    const now = new Date("2026-12-01T10:02:00Z");
+    expect(await code(recordDeposit(db, o.reference, { txHash: "e5".repeat(32), amountUsdt: "1000", actor: "op", receivedAt: new Date("2026-12-01T10:04:00Z") }, now))).toBe("INVALID_INPUT");
+    expect(await code(recordDeposit(db, o.reference, { txHash: "e5".repeat(32), amountUsdt: "1000", actor: "op", receivedAt: new Date("2026-12-01T09:58:00Z") }, now))).toBe("INVALID_INPUT");
+    expect((await getPublicOrder(db, o.reference)).status).toBe("PENDING_DEPOSIT");
+  });
+
   it("the database refuses a non-canonical deposit tx hash", async () => {
     const o = await createOrder(db, deps(), input);
     const err = await db.update(orders).set({ depositTxHash: "0xAB" + "c".repeat(62) }).where(eq(orders.reference, o.reference)).then(() => null, (e: Error & { cause?: Error }) => e);
