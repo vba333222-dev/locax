@@ -8,7 +8,7 @@ export { parseKey, encryptJson, decryptJson } from "./crypto";
 export { seed } from "./seed";
 export * from "./admin";
 export { otpauthUri, newTotpSecret, verifyTotp, hotp, totpStep } from "./totp";
-export { isValidTronAddress, isValidEvmAddress, validateDepositAddress } from "./address";
+export { isValidTronAddress, isValidEvmAddress, validateDepositAddress, tronToHex, tronHexToBase58 } from "./address";
 export * from "./balance";
 export * from "./withdrawals";
 export * from "./finance";

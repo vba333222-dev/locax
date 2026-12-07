@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidEvmAddress, isValidTronAddress, validateDepositAddress } from "./address";
+import { isValidEvmAddress, isValidTronAddress, tronHexToBase58, tronToHex, validateDepositAddress } from "./address";
 
 describe("deposit address validation", () => {
   // USDT-TRC20 contract and the TRON foundation burn address are public, well-known valid addresses (not wallets we use).
@@ -24,5 +24,23 @@ describe("deposit address validation", () => {
     expect(validateDepositAddress("BEP-20", VALID_TRON[0]!)).toBe(false);
     expect(validateDepositAddress("TRC-20", "0x55d398326f99059fF775485246999027B3197955")).toBe(false);
     expect(validateDepositAddress("SOLANA", "anything")).toBe(false);
+  });
+});
+
+describe("TRON address <-> hex", () => {
+  const B58 = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+  const HEX = "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c";
+  it("round-trips base58 <-> hex", () => {
+    expect(tronToHex(B58)).toBe(HEX);
+    expect(tronHexToBase58(`41${HEX.slice(2)}`)).toBe(B58);
+    expect(tronHexToBase58(HEX)).toBe(B58);
+    expect(tronHexToBase58(HEX.toUpperCase().replace("0X", "0x"))).toBe(B58);
+    expect(tronHexToBase58(tronToHex("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb"))).toBe("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb");
+  });
+  it("throws on invalid input", () => {
+    expect(() => tronToHex("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6u")).toThrow();
+    expect(() => tronToHex("0xa614f803b6fd780986a42c78ec9c7f77e6ded13c")).toThrow();
+    expect(() => tronHexToBase58("0x1234")).toThrow();
+    expect(() => tronHexToBase58("42a614f803b6fd780986a42c78ec9c7f77e6ded13c")).toThrow();
   });
 });
