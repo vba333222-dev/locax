@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, check, date, index, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, bigserial, boolean, check, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /**
  * Money columns are `numeric` and are read/written as strings. Nothing here ever becomes a JS float.
@@ -190,6 +190,52 @@ export const orders = pgTable(
     check("orders_amounts_pos", sql`${t.usdtAmount} > 0 and ${t.usdtToSend} >= ${t.usdtAmount} and ${t.rateIdr} > 0`),
     check("orders_idr_nonneg", sql`${t.grossIdr} >= 0 and ${t.spreadIdr} >= 0 and ${t.serviceFeeIdr} >= 0 and ${t.networkFeeIdr} >= 0 and ${t.courierFeeIdr} >= 0 and ${t.payoutIdr} > 0`),
   ],
+);
+
+/** A USDT transfer read from the chain to a deposit address. Never typed by hand; an admin only confirms which order it pays. */
+export const incomingTransfers = pgTable(
+  "incoming_transfers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    networkId: text("network_id").notNull().references(() => networks.id),
+    txHash: text("tx_hash").notNull(),
+    logIndex: integer("log_index").notNull().default(0),
+    fromAddress: text("from_address").notNull(),
+    toAddress: text("to_address").notNull(),
+    amountUsdt: numeric("amount_usdt", { precision: 28, scale: 8 }).notNull(),
+    /** The exact on-chain integer value and its decimals; amountUsdt is derived from them. */
+    rawValue: text("raw_value").notNull(),
+    decimals: integer("decimals").notNull(),
+    blockTime: ts("block_time").notNull(),
+    blockNumber: bigint("block_number", { mode: "number" }),
+    status: text("status").notNull().default("NEW"),
+    orderId: uuid("order_id").references(() => orders.id),
+    handledBy: text("handled_by"),
+    handledAt: ts("handled_at"),
+    note: text("note"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("incoming_tx_unique").on(t.networkId, t.txHash, t.logIndex),
+    index("incoming_status_idx").on(t.status, t.blockTime),
+    check("incoming_tx_canonical", sql`${t.txHash} = lower(${t.txHash}) and ${t.txHash} !~ '^0x'`),
+    check("incoming_status", sql`${t.status} in ('NEW','RECORDED','DISMISSED')`),
+  ],
+);
+
+/** Per watched (network, address): whether the last chain read worked, and how far it got. */
+export const depositWatchState = pgTable(
+  "deposit_watch_state",
+  {
+    networkId: text("network_id").notNull().references(() => networks.id),
+    address: text("address").notNull(),
+    state: text("state").notNull(),
+    lastOkAt: ts("last_ok_at"),
+    lastError: text("last_error"),
+    scannedToBlock: bigint("scanned_to_block", { mode: "number" }),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.networkId, t.address] }), check("watch_state", sql`${t.state} in ('watching','error')`)],
 );
 
 export const withdrawals = pgTable(

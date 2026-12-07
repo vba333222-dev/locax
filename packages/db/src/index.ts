@@ -2,6 +2,7 @@ export { createDb, type Db } from "./client";
 export * from "./schema";
 export * from "./settings";
 export * from "./orders";
+export * from "./deposits";
 export * from "./promos";
 export { parseKey, encryptJson, decryptJson } from "./crypto";
 export { seed } from "./seed";

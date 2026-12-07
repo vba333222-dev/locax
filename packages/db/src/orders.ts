@@ -1,13 +1,13 @@
 import { atmSplit, calculateQuote, type QuoteBreakdown } from "@locax/pricing";
 import Decimal from "decimal.js";
-import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, notExists, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import type { Db } from "./client";
 import { decryptJson, encryptJson } from "./crypto";
 import { getSetting } from "./settings";
 import { checkPromo, PROMO_RELEASED, type PromoCheck, type Tx } from "./promos";
 import { addEntry, lockBalance } from "./balance";
-import { balanceEntries, locations, networks, orderEvents, orders, type OrderStatus } from "./schema";
+import { balanceEntries, incomingTransfers, locations, networks, orderEvents, orders, type OrderStatus } from "./schema";
 
 /** Allowed status transitions. Anything not listed is refused. */
 export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -345,7 +345,14 @@ export async function expireDueOrders(db: Db, now: Date = new Date()): Promise<n
     const due = await tx
       .update(orders)
       .set({ status: "EXPIRED", updatedAt: now })
-      .where(and(eq(orders.status, "PENDING_DEPOSIT"), lt(orders.quoteExpiresAt, new Date(now.getTime() - EXPIRY_GRACE_MS))))
+      .where(
+        and(
+          eq(orders.status, "PENDING_DEPOSIT"),
+          lt(orders.quoteExpiresAt, new Date(now.getTime() - EXPIRY_GRACE_MS)),
+          // A transfer seen on time but not yet confirmed by an admin holds the order: expiring it would force a requote on an on-time customer.
+          notExists(tx.select({ one: sql`1` }).from(incomingTransfers).where(and(eq(incomingTransfers.status, "NEW"), eq(incomingTransfers.networkId, orders.networkId), eq(incomingTransfers.toAddress, orders.depositAddress), gte(incomingTransfers.blockTime, orders.createdAt), lte(incomingTransfers.blockTime, orders.quoteExpiresAt)))),
+        ),
+      )
       .returning({ id: orders.id, customerId: orders.customerId, remainderIdr: orders.remainderIdr, balanceUsedIdr: orders.balanceUsedIdr, reference: orders.reference });
     for (const d of due) await ledgerOnStatus(tx, d, "EXPIRED");
     if (due.length) await tx.insert(orderEvents).values(due.map((d) => ({ orderId: d.id, fromStatus: "PENDING_DEPOSIT", toStatus: "EXPIRED", actor: "system", note: "quote validity elapsed", createdAt: now })));
@@ -393,7 +400,7 @@ export async function recordDeposit(db: Db, reference: string, p: { txHash: stri
   });
 }
 
-function sameDecimal(a: string, b: string): boolean {
+export function sameDecimal(a: string, b: string): boolean {
   const norm = (s: string) => (s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s);
   return norm(a) === norm(b);
 }
