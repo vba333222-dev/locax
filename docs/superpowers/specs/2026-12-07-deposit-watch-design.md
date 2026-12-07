@@ -86,16 +86,20 @@ Both handled actions write an audit entry.
 
 ### Watcher: `apps/market-worker/src/deposit-watch.ts`
 - Runs only when `DATABASE_URL` is set; every 30 s (env `DEPOSIT_WATCH_MS`). Reads enabled networks with an address.
-- TRC-20: TronGrid `GET /v1/accounts/{address}/transactions/trc20?only_to=true&only_confirmed=true&contract_address=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&min_timestamp=…`, header `TRON-PRO-API-KEY` (`TRONGRID_API_KEY`). Amount = value / 10^6.
-- BEP-20: BSC JSON-RPC (`BSC_RPC_URL`, a public endpoint by default): `eth_getLogs` for the USDT contract
-  `0x55d398326f99059fF775485246999027B3197955`, topic0 = `Transfer`, topic2 = the deposit address, in block windows of at
-  most 5 000; `eth_blockNumber` for confirmations (keep logs with `head - block + 1 >= network.minConfirmations`); block
-  time from `eth_getBlockByNumber`. Amount = value / 10^18. *Builder's call:* RPC instead of Etherscan, whose free API
-  tier may no longer cover BNB Chain (not verified); RPC needs no paid key.
+- **One reader for both chains (revised 2026-12-07):** TRON and BSC both expose an Ethereum-style JSON-RPC, so both are
+  read with `eth_getLogs` (USDT contract, topic0 = `Transfer`, topic2 = the deposit address as 32-byte hex) in block
+  windows, `eth_blockNumber` for confirmations (`head - block + 1 >= network.minConfirmations`), block time from each
+  log's `blockTimestamp`, and `eth_getTransactionReceipt` for the lookup. TRON addresses are converted base58 ↔ 20-byte hex.
+- **Free, no sign-up, no wallet:** default endpoints are the public `https://tron-rpc.publicnode.com/jsonrpc` and
+  `https://bsc-rpc.publicnode.com`, configurable as comma-separated fallback lists `TRON_RPC_URLS` / `BSC_RPC_URLS`.
+  Verified keyless on 2026-12-07: `eth_blockNumber`, `eth_getLogs` over 5 000 blocks with a to-address filter, and
+  `eth_getTransactionReceipt` (logs carry `blockTimestamp`) on both. TronGrid's keyless JSON-RPC failed on 1 000+ block
+  ranges, so it is not the default. Only public deposit addresses are read: no key, seed phrase or wallet access is ever
+  needed or stored.
 - Network → chain by `networks.standard` (`TRC-20`, `BEP-20`); anything else is skipped.
-- Cursor: the newest stored block_time (TRC-20) / block number (BEP-20) per network, re-read with overlap; the unique key
+- Cursor: the last scanned block per (network, address), kept in `deposit_watch_state`, re-read with overlap; the unique key
   makes re-reads harmless. **First run looks back 24 h only** (env `DEPOSIT_WATCH_LOOKBACK_H`).
-- Amounts are parsed as decimal strings (no floats). A missing key disables that chain with one warning. Errors are
+- Amounts are parsed as decimal strings (no floats). If every endpoint of a chain fails, that chain is marked `error` and retried next tick. Errors are
   logged and retried next tick; they never touch the aggregator.
 - Parsing of each API's JSON lives in pure functions tested against recorded fixtures.
 
@@ -118,14 +122,14 @@ Both handled actions write an audit entry.
 - **Monitoring down:** red banner on every admin page ("Deposit monitoring stopped since …") when a watched network has
   had no successful check for 5 minutes.
 - *Builder's call:* a network can be enabled for orders only if it is watched (TRC-20, BEP-20); the Networks page says why.
-- Monitoring status per network on the Deposits page (watched / no key / not supported, last successful check).
+- Monitoring status per network on the Deposits page (watching / error / not supported, last successful check).
 
 ## Constraints
 - Money as strings/`numeric`; never JS floats. Existing order rules stay in `recordDeposit`.
 - Worker and web deploy together through `deploy/server/deploy.sh`; the new env keys are a server change the owner sets.
 
 ## Needs the owner
-- A TronGrid API key (free sign-up at trongrid.io) set as `TRONGRID_API_KEY` on the server; optionally a private `BSC_RPC_URL`.
+- Nothing to sign up for. One small real USDT test deposit after release, to see it appear.
 
 ## Left to the builder
 - Exact UI copy and layout within the admin's existing `_ui` components.
