@@ -9,6 +9,26 @@ export interface WorkerServerOptions {
   ssePushMs?: number;
   keepaliveMs?: number;
   maxStreams?: number;
+  /** Reads one transaction from the chains and stores any USDT transfer to a watched address. Absent: the lookup endpoint is off. */
+  depositLookup?: (txHash: string) => Promise<{ stored: number; found: number }>;
+}
+
+const MAX_BODY = 4096;
+
+/** The JSON body, or null when it is too large or not JSON. */
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of req) {
+    size += (c as Buffer).length;
+    if (size > MAX_BODY) return null;
+    chunks.push(c as Buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    return null;
+  }
 }
 
 const NO_STORE = { "cache-control": "no-store" } as const;
@@ -57,8 +77,22 @@ export function createWorkerServer(opts: WorkerServerOptions): { server: Server;
     for (const r of streams) r.write(": keepalive\n\n");
   }, keepMs);
 
+  const lookup = async (req: IncomingMessage, res: ServerResponse) => {
+    if (!opts.depositLookup || !opts.statusToken) return json(res, 404, { error: "not_found" });
+    if (!tokenOk(req, opts.statusToken)) return json(res, 401, { error: "unauthorized" });
+    const body = (await readJson(req)) as { txHash?: unknown } | null;
+    const txHash = typeof body?.txHash === "string" ? body.txHash.trim() : "";
+    if (txHash.length < 16 || txHash.length > 130) return json(res, 400, { error: "bad_request" });
+    try {
+      return json(res, 200, await opts.depositLookup(txHash));
+    } catch (e) {
+      return json(res, 502, { error: "LOOKUP_FAILED", message: e instanceof Error ? e.message : "failed" });
+    }
+  };
+
   const server = createServer((req, res) => {
     const path = (req.url ?? "").split("?")[0];
+    if (req.method === "POST" && path === "/v1/deposits/lookup") return void lookup(req, res);
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { error: "method_not_allowed" });
 
     if (path === "/healthz") return json(res, 200, { ok: true });

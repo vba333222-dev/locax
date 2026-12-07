@@ -27,6 +27,12 @@ const schema = z.object({
   /** How often the admin-managed rate settings are re-read from the database. */
   CONFIG_SYNC_MS: int(10_000, 1000, 600_000),
 
+  /** Comma-separated public JSON-RPC endpoints, tried in order. No key needed. */
+  TRON_RPC_URLS: z.string().default("https://tron-rpc.publicnode.com/jsonrpc"),
+  BSC_RPC_URLS: z.string().default("https://bsc-rpc.publicnode.com"),
+  DEPOSIT_WATCH_MS: int(30_000, 5000, 3_600_000),
+  DEPOSIT_WATCH_LOOKBACK_H: int(24, 1, 168),
+
   /** Public token printed in the Indodax docs. Config, not code, so a doc change needs no release. */
   INDODAX_WS_TOKEN: z.string().min(1, "set INDODAX_WS_TOKEN from the Indodax docs"),
   INDODAX_WS_URL: z.string().url().optional(),
@@ -45,6 +51,7 @@ export interface WorkerConfig {
   restPollMs: number;
   restFallback: boolean;
   aggregator: AggregatorConfig;
+  depositWatch: { tronUrls: string[]; bscUrls: string[]; intervalMs: number; lookbackMs: number };
   indodax: { token: string; wsUrl?: string; restBase?: string };
   tokocrypto: { wsUrl?: string; restBase?: string; metaBase?: string };
 }
@@ -60,6 +67,13 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const priority = e.RATE_SOURCE_PRIORITY.split(",").map((s) => s.trim()).filter(Boolean);
   const bad = priority.filter((s) => !source.safeParse(s).success);
   if (priority.length === 0 || bad.length) throw new Error(`Invalid RATE_SOURCE_PRIORITY: unknown source(s) ${bad.join(", ") || "(empty)"}`);
+
+  const urls = (name: string, v: string) => {
+    const list = v.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!list.length || list.some((u) => !z.string().url().safeParse(u).success)) throw new Error(`Invalid ${name}: use comma-separated http(s) URLs`);
+    return list;
+  };
+  const depositWatch = { tronUrls: urls("TRON_RPC_URLS", e.TRON_RPC_URLS), bscUrls: urls("BSC_RPC_URLS", e.BSC_RPC_URLS), intervalMs: e.DEPOSIT_WATCH_MS, lookbackMs: e.DEPOSIT_WATCH_LOOKBACK_H * 3_600_000 };
 
   let mode: AggregatorConfig["mode"] = { type: "auto" };
   if (e.RATE_SOURCE_MODE !== "auto") {
@@ -77,6 +91,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     configSyncMs: e.CONFIG_SYNC_MS,
     restPollMs: e.REST_POLL_MS,
     restFallback: e.REST_FALLBACK === "true",
+    depositWatch,
     aggregator: {
       ...defaultAggregatorConfig,
       priority: priority as SourceId[],
