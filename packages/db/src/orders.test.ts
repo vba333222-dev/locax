@@ -135,13 +135,21 @@ describe("quote is never silently changed", () => {
 });
 
 describe("lifecycle", () => {
-  it("expires overdue orders exactly once and records it", async () => {
+  it("expires overdue orders exactly once, 3 minutes after the quote, and records it", async () => {
     const o = await createOrder(db, deps(), input);
     expect(await expireDueOrders(db, new Date("2026-12-01T10:04:59Z"))).toBe(0);
-    expect(await expireDueOrders(db, new Date("2026-12-01T10:05:01Z"))).toBe(1);
-    expect(await expireDueOrders(db, new Date("2026-12-01T10:06:00Z"))).toBe(0);
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:05:01Z"))).toBe(0); // inside the grace
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:07:59Z"))).toBe(0);
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:08:01Z"))).toBe(1);
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:09:00Z"))).toBe(0);
     expect((await getPublicOrder(db, o.reference)).status).toBe("EXPIRED");
     expect((await orderHistory(db, o.reference)).map((e) => e.toStatus)).toEqual(["PENDING_DEPOSIT", "EXPIRED"]);
+  });
+
+  it("the dashboard visit right after expiry does not expire a paid order", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(await expireDueOrders(db, new Date("2026-12-01T10:06:00Z"))).toBe(0);
+    expect((await getPublicOrder(db, o.reference)).status).toBe("PENDING_DEPOSIT");
   });
 
   it("on-time deposit -> DEPOSIT_RECEIVED, then the normal path to COMPLETED", async () => {
@@ -157,7 +165,7 @@ describe("lifecycle", () => {
 
   it("late deposit (after expiry) is never auto-accepted at the old price: requote required, then explicit requote", async () => {
     const o = await createOrder(db, deps(), input);
-    await expireDueOrders(db, new Date("2026-12-01T10:06:00Z"));
+    await expireDueOrders(db, new Date("2026-12-01T10:09:00Z"));
     expect(await recordDeposit(db, o.reference, { txHash: "b".repeat(64), amountUsdt: "1000", actor: "op1" }, new Date("2026-12-01T10:30:00Z"))).toBe("REQUOTE_REQUIRED");
     rate = { ...good, rate: "16300" };
     const q = await requoteOrder(db, deps({ now: () => new Date("2026-12-01T10:31:00Z") }), o.reference, "op1");
@@ -172,7 +180,7 @@ describe("lifecycle", () => {
 
   it("a late deposit cannot move on to review without an explicit requote", async () => {
     const o = await createOrder(db, deps(), input);
-    await expireDueOrders(db, new Date("2026-12-01T10:06:00Z"));
+    await expireDueOrders(db, new Date("2026-12-01T10:09:00Z"));
     await recordDeposit(db, o.reference, { txHash: "7".repeat(64), amountUsdt: "1000", actor: "op1" }, new Date("2026-12-01T10:30:00Z"));
     expect(await code(transitionOrder(db, o.reference, "UNDER_REVIEW", "op1"))).toBe("INVALID_TRANSITION");
     await transitionOrder(db, o.reference, "REJECTED", "op1", "customer declined new rate");

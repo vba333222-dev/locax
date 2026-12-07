@@ -326,13 +326,16 @@ export async function transitionOrder(db: Db, reference: string, to: OrderStatus
   });
 }
 
-/** Marks overdue PENDING_DEPOSIT orders EXPIRED. Safe to run often and concurrently. */
+/** How long past its quote an unpaid order waits before it expires: time for an on-time payment to be seen and recorded. */
+export const EXPIRY_GRACE_MS = 180_000;
+
+/** Marks PENDING_DEPOSIT orders EXPIRED once their quote is EXPIRY_GRACE_MS overdue. Safe to run often and concurrently. */
 export async function expireDueOrders(db: Db, now: Date = new Date()): Promise<number> {
   return db.transaction(async (tx) => {
     const due = await tx
       .update(orders)
       .set({ status: "EXPIRED", updatedAt: now })
-      .where(and(eq(orders.status, "PENDING_DEPOSIT"), lt(orders.quoteExpiresAt, now)))
+      .where(and(eq(orders.status, "PENDING_DEPOSIT"), lt(orders.quoteExpiresAt, new Date(now.getTime() - EXPIRY_GRACE_MS))))
       .returning({ id: orders.id, customerId: orders.customerId, remainderIdr: orders.remainderIdr, balanceUsedIdr: orders.balanceUsedIdr, reference: orders.reference });
     for (const d of due) await ledgerOnStatus(tx, d, "EXPIRED");
     if (due.length) await tx.insert(orderEvents).values(due.map((d) => ({ orderId: d.id, fromStatus: "PENDING_DEPOSIT", toStatus: "EXPIRED", actor: "system", note: "quote validity elapsed", createdAt: now })));
