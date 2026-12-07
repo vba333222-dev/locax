@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
 import { decryptJson } from "./crypto";
-import { canonicalTxHash, snapshotRate, createOrder, expireDueOrders, getPublicOrder, newReference, orderHistory, OrderError, readPayoutDetails, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
+import { canonicalTxHash, cancelByCustomer, snapshotRate, createOrder, expireDueOrders, getPublicOrder, newReference, orderHistory, OrderError, readPayoutDetails, recordDeposit, requoteOrder, transitionOrder, type OrderDeps, type RateInput } from "./orders";
 import { auditLog, networks, orders, settings } from "./schema";
 import { seed } from "./seed";
 import { getSetting, setSetting, SettingError } from "./settings";
@@ -144,6 +144,21 @@ describe("lifecycle", () => {
     expect(await expireDueOrders(db, new Date("2026-12-01T10:09:00Z"))).toBe(0);
     expect((await getPublicOrder(db, o.reference)).status).toBe("EXPIRED");
     expect((await orderHistory(db, o.reference)).map((e) => e.toStatus)).toEqual(["PENDING_DEPOSIT", "EXPIRED"]);
+  });
+
+  it("the deposit address disappears at the quote time even inside the grace", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect((await getPublicOrder(db, o.reference, new Date("2026-12-01T10:04:00Z"))).depositAddress).toBe(ADDR);
+    const late = await getPublicOrder(db, o.reference, new Date("2026-12-01T10:06:00Z"));
+    expect(late.status).toBe("PENDING_DEPOSIT");
+    expect(late.depositAddress).toBeNull();
+  });
+
+  it("a customer can cancel before the quote expires, not after (a payment may be on its way)", async () => {
+    const o = await createOrder(db, deps(), input);
+    expect(await code(cancelByCustomer(db, o.reference, new Date("2026-12-01T10:06:00Z")))).toBe("INVALID_TRANSITION");
+    expect((await getPublicOrder(db, o.reference)).status).toBe("PENDING_DEPOSIT");
+    expect(await cancelByCustomer(db, o.reference, new Date("2026-12-01T10:04:00Z"))).toBe("CANCELLED");
   });
 
   it("the dashboard visit right after expiry does not expire a paid order", async () => {

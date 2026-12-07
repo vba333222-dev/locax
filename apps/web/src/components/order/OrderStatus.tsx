@@ -278,7 +278,8 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
         )}
         </AnimatePresence>
 
-        {pending && (
+        {/* only while the quote is open: after it a payment may be on its way, and the server refuses the cancel */}
+        {live && (
           <div>
             <Button variant="ghost" onClick={() => dialog.current?.showModal()} className="px-6">
               {t.cancel}

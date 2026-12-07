@@ -139,7 +139,7 @@ async function ledgerOnStatus(tx: Tx, row: Pick<OrderRow, "id" | "customerId" | 
     await addEntry(tx, { customerId: row.customerId, amountIdr: row.balanceUsedIdr, kind: "order_use_return", orderId: row.id, note: `${row.reference} did not go ahead`, actor: "system" });
 }
 
-async function toPublic(db: Db, row: OrderRow): Promise<PublicOrder> {
+async function toPublic(db: Db, row: OrderRow, now: Date = new Date()): Promise<PublicOrder> {
   const [net] = await db.select().from(networks).where(eq(networks.id, row.networkId));
   const snap = row.quoteSnapshot as QuoteBreakdown;
   const { networkFeeOriginal, ...rest } = snap;
@@ -152,7 +152,8 @@ async function toPublic(db: Db, row: OrderRow): Promise<PublicOrder> {
     quote: { ...rest, networkFee: networkFeeOriginal, source: row.rateSource, transport: row.rateTransport },
     quoteExpiresAt: row.quoteExpiresAt.toISOString(),
     quoteVersion: row.quoteVersion,
-    depositAddress: row.status === "PENDING_DEPOSIT" ? row.depositAddress : null,
+    // The address goes at the quote time, not at expiry (which waits a grace): the server, not the device clock, decides.
+    depositAddress: row.status === "PENDING_DEPOSIT" && row.quoteExpiresAt.getTime() > now.getTime() ? row.depositAddress : null,
     promo: row.promoTitle && row.promoCode ? { title: row.promoTitle, code: row.promoCode } : null,
     balanceUsedIdr: row.balanceUsedIdr,
     totalPayoutIdr: row.payoutIdr,
@@ -274,7 +275,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
           .returning();
         if (balanceUsed !== "0") await addEntry(tx, { customerId: customerId!, amountIdr: `-${balanceUsed}`, kind: "order_use", orderId: row!.id, note: `used in ${reference}`, actor: "customer" });
         await tx.insert(orderEvents).values({ orderId: row!.id, fromStatus: null, toStatus: "PENDING_DEPOSIT", actor: "customer", note: `quote v1 locked, rate ${q.rate} (${r.source}, ${r.transport})`, createdAt: now });
-        return toPublic(tx as unknown as Db, row!);
+        return toPublic(tx as unknown as Db, row!, now);
       });
     } catch (e) {
       if (!/orders_reference_unique|duplicate key/i.test(String((e as Error).message) + String((e as { cause?: Error }).cause?.message))) throw e;
@@ -283,10 +284,19 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
   throw new OrderError("CONFLICT", "Could not allocate a reference, try again.");
 }
 
-export async function getPublicOrder(db: Db, reference: string): Promise<PublicOrder> {
+export async function getPublicOrder(db: Db, reference: string, now: Date = new Date()): Promise<PublicOrder> {
   const [row] = await db.select().from(orders).where(eq(orders.reference, reference));
   if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
-  return toPublic(db, row);
+  return toPublic(db, row, now);
+}
+
+/** The customer's own cancel: only while the quote is open. After it, a payment may already be on its way, so an operator decides. */
+export async function cancelByCustomer(db: Db, reference: string, now: Date = new Date()): Promise<OrderStatus> {
+  const [row] = await db.select({ quoteExpiresAt: orders.quoteExpiresAt }).from(orders).where(eq(orders.reference, reference));
+  if (!row) throw new OrderError("NOT_FOUND", "Order not found.");
+  if (row.quoteExpiresAt.getTime() <= now.getTime()) throw new OrderError("INVALID_TRANSITION", "This quote has ended. If you already sent USDT, we will match it to your order.");
+  await transitionOrder(db, reference, "CANCELLED", "customer", "cancelled by customer", now);
+  return "CANCELLED";
 }
 
 /** A market rate fit to lock for the books: present, not unavailable, not stale. Anything else is null (never blocks). */
@@ -427,7 +437,7 @@ export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "no
       .where(eq(orders.id, row.id))
       .returning();
     await tx.insert(orderEvents).values({ orderId: row.id, fromStatus: row.status, toStatus: "REQUOTE_REQUIRED", actor, note: `requoted v${row.quoteVersion}->v${row.quoteVersion + 1}: payout ${old.payoutIdr} -> ${q.payoutIdr} IDR at rate ${q.rate}`, createdAt: now });
-    return toPublic(tx as unknown as Db, upd!);
+    return toPublic(tx as unknown as Db, upd!, now);
   });
 }
 

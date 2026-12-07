@@ -1,4 +1,4 @@
-import { getPublicOrder, OrderError, transitionOrder } from "@locax/db";
+import { cancelByCustomer, getPublicOrder, OrderError } from "@locax/db";
 import { allow, clientKey } from "@/lib/rate-server";
 import { getDb } from "@/lib/server/app";
 import { errorResponse, json, sameOrigin } from "@/lib/server/http";
@@ -6,7 +6,7 @@ import { errorResponse, json, sameOrigin } from "@/lib/server/http";
 export const dynamic = "force-dynamic";
 const REFERENCE = /^LX-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/;
 
-/** Customers can cancel only before any deposit exists. Later changes go through an operator. */
+/** Customers can cancel only while the quote is open (no deposit can be on its way yet). Later changes go through an operator. */
 export async function POST(req: Request, ctx: { params: Promise<{ reference: string }> }) {
   const db = getDb();
   if (!db) return json({ error: "NOT_FOUND", message: "Order not found." }, 404);
@@ -15,7 +15,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ reference: str
   try {
     const { reference } = await ctx.params;
     if (!REFERENCE.test(reference)) throw new OrderError("NOT_FOUND", "Order not found.");
-    await transitionOrder(db, reference, "CANCELLED", "customer", "cancelled by customer");
+    await cancelByCustomer(db, reference);
     return json(await getPublicOrder(db, reference));
   } catch (e) {
     return errorResponse(e);
