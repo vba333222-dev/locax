@@ -178,14 +178,18 @@ export async function saveNetworkAction(f: FormData): Promise<void> {
   if (!net) redirect(flash("/admin/networks", "err", "Unknown network."));
   const fee = dec.safeParse(str(f, "feeAmount"));
   const conf = z.coerce.number().int().min(1).max(1000).safeParse(str(f, "minConfirmations"));
-  const address = str(f, "depositAddress");
+  const typed = str(f, "depositAddress");
   const enabled = f.get("enabled") === "on";
   if (!fee.success || !conf.success) redirect(flash("/admin/networks", "err", "Check the fee and confirmations."));
-  if (address && !validateDepositAddress(net.standard, address)) redirect(flash("/admin/networks", "err", `That is not a valid ${net.standard} address.`));
-  if (enabled && !address) redirect(flash("/admin/networks", "err", "A network cannot be enabled without a deposit address."));
+  if (typed && !validateDepositAddress(net.standard, typed)) redirect(flash("/admin/networks", "err", `That is not a valid ${net.standard} address.`));
+  if (enabled && !typed) redirect(flash("/admin/networks", "err", "A network cannot be enabled without a deposit address."));
   if (enabled && !WATCHED_STANDARDS.includes(net.standard)) redirect(flash("/admin/networks", "err", `Deposits on ${net.standard} are not monitored, so it cannot take orders.`));
-  const changedAddress = (net.depositAddress ?? "") !== address;
-  if (changedAddress && address && str(f, "confirmAddress") !== address.slice(-6)) redirect(flash("/admin/networks", "err", `Changing a deposit address needs confirmation: type the last 6 characters (${address.slice(-6)}).`));
+  // EVM addresses are case-insensitive: one spelling only, or a re-cased copy would be watched and matched as a second address
+  const evm = net.standard === "BEP-20";
+  const stored = net.depositAddress ?? "";
+  const changedAddress = evm ? stored.toLowerCase() !== typed.toLowerCase() : stored !== typed;
+  const address = !changedAddress ? stored : evm ? typed.toLowerCase() : typed;
+  if (changedAddress && typed && str(f, "confirmAddress") !== typed.slice(-6)) redirect(flash("/admin/networks", "err", `Changing a deposit address needs confirmation: type the last 6 characters (${typed.slice(-6)}).`));
   await db.update(networks).set({ feeAmount: fee.data, minConfirmations: conf.data, depositAddress: address || null, enabled }).where(eq(networks.id, id));
   await audit(db, user.email, "network.update", id, { feeAmount: fee.data, enabled, addressChanged: changedAddress, from: net.depositAddress, to: address || null });
   redirect(flash("/admin/networks", "msg", `${net.label} saved.`));
@@ -464,7 +468,7 @@ export async function lookupTransferAction(f: FormData): Promise<void> {
   }
   if (res.status === 502) {
     const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
-    redirect(flash(DEPOSITS, "err", body?.error === "LOOKUP_FAILED" && body.message ? `Lookup failed: ${body.message}` : "Deposit monitoring is not reachable."));
+    redirect(flash(DEPOSITS, "err", body?.error === "LOOKUP_FAILED" && body.message ? `Lookup failed: ${String(body.message).slice(0, 200)}` : "Deposit monitoring is not reachable."));
   }
   if (!res.ok) redirect(down);
   const out = (await res.json().catch(() => null)) as { stored?: number; found?: number } | null;
