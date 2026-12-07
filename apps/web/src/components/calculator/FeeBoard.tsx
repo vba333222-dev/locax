@@ -33,12 +33,12 @@ export function FeeBoard() {
   useEffect(() => write(scrollYProgress.get()), []);
 
   const dash = "—";
-  const lines: Array<{ name: string; note?: string; value: string; sign?: string; tone?: "payout" | "aside" }> = [
-    { name: c.gross, note: amount ? `${formatDecimal(amount, locale)} USDT × ${rate ? formatIdr(rate, locale) : dash}` : undefined, value: q ? formatIdr(q.grossIdr, locale) : dash },
+  const lines: Array<{ name: string; note?: string; value: string; sign?: string; gain?: boolean }> = [
+    { name: amount ? `${c.gross} (${formatDecimal(amount, locale)} USDT)` : c.gross, value: q ? formatIdr(q.grossIdr, locale) : dash },
     ...(q && q.spreadIdr !== "0" ? [{ name: `${c.spread} (${formatDecimal(q.spreadPercent, locale)}%)`, note: c.spreadNote, value: formatIdr(q.spreadIdr, locale), sign: "−" }] : []),
-    { name: q?.servicePercent ? `${c.serviceFee} (${formatDecimal(q.servicePercent, locale)}%)` : c.serviceFee, value: q ? formatIdr(q.serviceFeeIdr, locale) : dash, sign: mode === "ADD_PERCENT" ? "+" : "−" },
-    ...(q && q.promoIdr !== "0" && promo ? [{ name: promo.title, note: c.promo.label, value: formatIdr(q.promoIdr, locale), sign: "+" }] : []),
-    { name: network ? `${c.networkFee} (${network.standard})` : c.networkFee, note: network ? `${formatDecimal(network.fee.amount, locale)} ${network.fee.denomination}` : undefined, value: q ? formatIdr(q.networkFeeIdr, locale) : dash, sign: "−" },
+    { name: q?.servicePercent ? `${c.serviceFee} (${formatDecimal(q.servicePercent, locale)}%)` : c.serviceFee, note: c.serviceFeeNote, value: q ? formatIdr(q.serviceFeeIdr, locale) : dash, sign: mode === "ADD_PERCENT" ? "+" : "−" },
+    ...(q && q.promoIdr !== "0" && promo ? [{ name: c.promoLine, note: promo.title, value: formatIdr(q.promoIdr, locale), sign: "+", gain: true }] : []),
+    { name: network ? `${c.networkFee} (${network.standard})` : c.networkFee, note: network ? fmt(c.networkFeeNote, { amount: `${formatDecimal(network.fee.amount, locale)} ${network.fee.denomination}` }) : undefined, value: q ? formatIdr(q.networkFeeIdr, locale) : dash, sign: "−" },
   ];
 
   return (
@@ -61,7 +61,7 @@ export function FeeBoard() {
         </div>
 
         <div className="relative">
-          <h3 className="sr-only">{c.breakdown}</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-mist-300">{c.breakdown}</h3>
           {/* the current runs down the sum as it is read */}
           <span aria-hidden className="fees-rail absolute -left-5 top-2 bottom-2 w-px origin-top bg-gradient-to-b from-mist-50/40 to-ember-500 max-sm:hidden" />
           <dl className="fee-sum">
@@ -79,41 +79,44 @@ export function FeeBoard() {
                   {l.note && <span className="block text-sm tabular-nums text-mist-300">{l.note}</span>}
                 </dt>
                 {/* a new element per figure: iOS Safari did not re-measure a box whose text changed in place */}
-                <dd key={`${l.sign ?? ""}${l.value}`} className="text-right font-dusk-display text-[clamp(1.5rem,3vw,2.25rem)] font-medium leading-none tracking-[-0.02em] tabular-nums text-mist-50">
+                <dd key={`${l.sign ?? ""}${l.value}`} className={`text-right font-dusk-display text-[clamp(1.5rem,3vw,2.25rem)] font-medium leading-none tracking-[-0.02em] tabular-nums ${l.gain ? "text-dusk-300" : "text-mist-50"}`}>
                   {l.sign && q ? `${l.sign}${l.value}` : l.value}
                 </dd>
               </div>
             ))}
-            <div aria-hidden className="fee-rule" style={{ "--k": 4 } as React.CSSProperties} />
-            <div className="fee-line fee-total" style={{ "--k": 5 } as React.CSSProperties}>
-              <dt className="text-lg font-semibold text-mist-50">{c.estimatedPayout}</dt>
+            <div aria-hidden className="fee-rule" style={{ "--k": lines.length + 1 } as React.CSSProperties} />
+            <div className="fee-line fee-total" style={{ "--k": lines.length + 2 } as React.CSSProperties}>
+              <dt className="text-lg font-semibold text-mist-50">{c.youReceive}</dt>
               <dd key={q?.payoutIdr ?? dash} className="text-right font-dusk-display text-[clamp(2.5rem,6vw,4.75rem)] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ember-500">
                 {q ? formatIdr(q.payoutIdr, locale) : dash}
               </dd>
             </div>
             {atm && atm.atmIdr !== "0" && (
-              <div data-testid="fee-atm-split" className="fee-line" style={{ "--k": 6 } as React.CSSProperties}>
+              <div data-testid="fee-atm-split" className="fee-line" style={{ "--k": lines.length + 3 } as React.CSSProperties}>
                 <dt className="text-mist-100">{c.methods.atm}</dt>
                 <dd key={atm.atmIdr} style={{ whiteSpace: "normal" }} className="text-right text-sm tabular-nums text-mist-200">{fmt(c.atmSplit, { atm: formatIdr(atm.atmIdr, locale), rest: formatIdr(atm.remainderIdr, locale) })}</dd>
               </div>
             )}
-            {method === "cash" && (
-              <div className="fee-line" style={{ "--k": 6 } as React.CSSProperties}>
-                <dt className="text-mist-100">
-                  {c.courierFee}
-                  {location && ` (${areaName(location.slug, location.name)})`}
-                  <span className="block text-sm text-mist-300">{c.courierNote}</span>
-                </dt>
-                <dd key={q?.courierFeeIdr ?? dash} className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-50">{q ? formatIdr(q.courierFeeIdr, locale) : dash}</dd>
-              </div>
-            )}
             {q && q.usdtToSend !== q.usdt && (
-              <div className="fee-line" style={{ "--k": 6 } as React.CSSProperties}>
+              <div className="fee-line" style={{ "--k": lines.length + 3 } as React.CSSProperties}>
                 <dt className="text-mist-100">{c.youWillSend}</dt>
                 <dd key={q.usdtToSend} className="text-right font-dusk-display text-xl font-medium tabular-nums text-mist-50">{formatDecimal(q.usdtToSend, locale)} USDT</dd>
               </div>
             )}
           </dl>
+          {/* what is NOT taken from the payout: kept out of the sum so it never reads as a LocaX charge */}
+          <ul className="mt-6 space-y-2 rounded-lg border border-mist-50/10 bg-mist-50/[0.03] px-4 py-3 text-sm text-pretty text-mist-300">
+            {method === "cash" && (
+              <li>
+                <span className="text-mist-100">
+                  {c.courierFee}
+                  {location && ` (${areaName(location.slug, location.name)})`}
+                </span>{" "}
+                <span className="tabular-nums text-mist-100">{q ? formatIdr(q.courierFeeIdr, locale) : dash}</span> — {c.courierNote}
+              </li>
+            )}
+            <li>{c.senderFeeNote}</li>
+          </ul>
         </div>
       </div>
     </section>
