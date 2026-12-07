@@ -122,7 +122,7 @@ function TransferRow({ t, network, picks, canAct }: { t: IncomingTransfer; netwo
 
       {canAct && (
         <div className="mt-4 grid gap-4">
-          {picks.matches.length > 0 ? (
+          {picks.matches.length > 0 && (
             <div>
               {picks.matches.length > 1 && <p className="mb-2 text-sm font-medium text-ember-300">Same amount on {picks.matches.length} orders: check the customer before choosing.</p>}
               <ul className="grid gap-2">
@@ -137,10 +137,11 @@ function TransferRow({ t, network, picks, canAct }: { t: IncomingTransfer; netwo
                 ))}
               </ul>
             </div>
-          ) : picks.others.length > 0 ? (
+          )}
+          {picks.others.length > 0 ? (
             <form action={recordTransferAction} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="transferId" value={t.id} />
-              <Field label="No order has this amount. Choose the order" className="min-w-0 flex-1 basis-72">
+              <Field label={picks.matches.length > 0 ? "Or another order" : "No order has this amount. Choose the order"} className="min-w-0 flex-1 basis-72">
                 <select name="reference" required defaultValue="" className={selectCls}>
                   <option value="" disabled>Select an order…</option>
                   {picks.others.map((o) => (
@@ -151,7 +152,7 @@ function TransferRow({ t, network, picks, canAct }: { t: IncomingTransfer; netwo
               <button className={btnCls}>Record</button>
             </form>
           ) : (
-            <p className="text-sm text-mist-300">No order is waiting for a deposit on this network.</p>
+            picks.matches.length === 0 && <p className="text-sm text-mist-300">No order is waiting for a deposit on this network.</p>
           )}
 
           <form action={dismissTransferAction} className="flex flex-wrap items-end gap-3">
