@@ -35,11 +35,21 @@ export function AccountView({ locale, t, f, statuses }: Props) {
     if (state.status === "signedOut") router.replace(`${localeHref(locale, "/sign-in")}?redirect=${encodeURIComponent(localeHref(locale, "/account"))}`);
   }, [state.status, router, locale]);
 
+  const signOutButton = (
+    <Button type="button" variant="ghost" size="sm" onClick={() => void signOut({ redirectUrl: localeHref(locale) })}>
+      <LogOut aria-hidden className="size-4" /> {t.signOut}
+    </Button>
+  );
+
   if (state.status !== "ready")
     return (
-      <p role="status" className="mt-10 text-mist-300">
-        {state.status === "error" ? t.errors.generic : t.loading}
-      </p>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        <p role="status" className="text-mist-300">
+          {state.status === "error" ? t.errors.generic : t.loading}
+        </p>
+        {/* a customer whose account fails to load can still leave */}
+        {state.status === "error" ? signOutButton : null}
+      </div>
     );
 
   const d = state.data;
@@ -52,9 +62,7 @@ export function AccountView({ locale, t, f, statuses }: Props) {
     <div className="mt-8 grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-mist-300">
         <span className="min-w-0 break-all">{d.email}</span>
-        <button type="button" onClick={() => void signOut({ redirectUrl: localeHref(locale) })} className="inline-flex min-h-11 items-center gap-2 font-medium text-mist-200 hover:text-mist-50">
-          <LogOut aria-hidden className="size-4" /> {t.signOut}
-        </button>
+        {signOutButton}
       </div>
 
       <ProfileCard locale={locale} t={t.profile} profile={d.profile} memberSince={d.memberSince} />
