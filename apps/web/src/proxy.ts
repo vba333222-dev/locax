@@ -15,11 +15,12 @@ export function adminGate(req: NextRequest) {
   return res;
 }
 
-// Clerk only when customer accounts are configured; the admin never uses Clerk, it only passes through it.
-const withClerk = accountsConfigured(process.env) ? clerkMiddleware((_auth, req) => adminGate(req)) : null;
+// Clerk only when customer accounts are configured, and never on the admin: on a full page load Clerk may bounce the browser
+// through its own site, and the SameSite=Strict admin cookie is not sent on the way back, which signs the operator out.
+const withClerk = accountsConfigured(process.env) ? clerkMiddleware() : null;
 
 export function proxy(req: NextRequest, ev: NextFetchEvent) {
-  return withClerk ? withClerk(req, ev) : adminGate(req);
+  return withClerk && !req.nextUrl.pathname.startsWith("/admin") ? withClerk(req, ev) : adminGate(req);
 }
 
 export const config = {
