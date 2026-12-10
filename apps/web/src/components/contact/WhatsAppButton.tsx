@@ -24,7 +24,8 @@ export function WhatsAppButton({ live, label }: { live: boolean; label: string }
   const [peek, setPeek] = useState(false);
   useEffect(() => {
     if (!shown) return;
-    const open = setTimeout(() => setPeek(true), 3500);
+    // not while it is pointed at: the label is already open, and the dots would sit on top of its text
+    const open = setTimeout(() => setPeek(!document.querySelector(".wa-fab:is(:hover, :focus-within)")), 3500);
     const close = setTimeout(() => setPeek(false), 8500);
     return () => {
       clearTimeout(open);

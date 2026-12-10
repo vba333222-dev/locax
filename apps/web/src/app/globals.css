@@ -561,9 +561,6 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
   .wa-fab[data-peek] .wa-dots i { animation: wa-dot 0.65s ease-in-out infinite alternate; }
   .wa-fab[data-peek] .wa-dots i:nth-child(2) { animation-delay: 0.15s; }
   .wa-fab[data-peek] .wa-dots i:nth-child(3) { animation-delay: 0.3s; }
-  /* pointed at during the greeting: straight to the text, or the dots would sit on top of it */
-  .wa-fab .wa-link:is(:hover, :focus-visible) .wa-dots { animation: none; }
-  .wa-fab .wa-link:is(:hover, :focus-visible) .wa-text { transition-delay: 0s; }
   /* pointed at, it holds still to be pressed; the handset rings */
   .wa-link:is(:hover, :focus-visible) .wa-float, .wa-link:is(:hover, :focus-visible) .wa-float::before, .wa-link:is(:hover, :focus-visible) .wa-float::after { animation-play-state: paused; }
   .wa-link:is(:hover, :focus-visible) .wa-handset { animation: wa-call-now 0.7s ease-in-out; }
