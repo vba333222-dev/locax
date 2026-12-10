@@ -299,6 +299,33 @@ test("support Telegram set in Admin shows on the home panel, footer and order pa
   await page.close();
 });
 
+test("WhatsApp button: opens the number set in Admin without showing it; removing it hides the button", async ({ browser }) => {
+  const page = await owner.newPage();
+  await page.goto("/admin/settings");
+  const form = page.getByRole("form", { name: "WhatsApp button" });
+  await form.getByLabel("WhatsApp number").fill("0771891854");
+  await form.getByRole("button", { name: "Save WhatsApp" }).click();
+  await expect(page.getByText("That is not a WhatsApp number")).toBeVisible();
+  await form.getByLabel("WhatsApp number").fill("+62 812-3456-7890");
+  await form.getByRole("button", { name: "Save WhatsApp" }).click();
+  await expect(page.getByTestId("support-whatsapp")).toContainText("+6281234567890");
+
+  const visitor = await browser.newPage({ baseURL: BASE });
+  await visitor.goto("/en");
+  await expect(visitor.getByRole("link", { name: "Chat on WhatsApp" })).toHaveAttribute("href", "/api/whatsapp");
+  expect(await visitor.content()).not.toContain("6281234567890");
+  const r = await visitor.request.get("/api/whatsapp", { maxRedirects: 0 });
+  expect(r.status()).toBe(302);
+  expect(r.headers().location).toBe("https://wa.me/6281234567890");
+
+  await page.getByRole("form", { name: "WhatsApp button" }).getByRole("button", { name: "Remove button" }).click();
+  await expect(page.getByTestId("support-whatsapp")).toContainText("No WhatsApp button");
+  await visitor.reload();
+  await expect(visitor.getByRole("link", { name: "Chat on WhatsApp" })).toHaveCount(0);
+  await visitor.close();
+  await page.close();
+});
+
 test("promos: owner creates one, a visitor applies it in the calculator and orders; once per contact; batch codes and CSV", async ({ browser }) => {
   const page = await owner.newPage();
   await page.goto("/admin/promos");
@@ -374,7 +401,7 @@ test("customers: owner adjusts a balance with a reason (audited); a viewer only 
   await expect(page).toHaveURL(new RegExp(`/admin/customers/${id}`));
   await page.getByRole("radio", { name: /Compensation/ }).check();
   await page.getByLabel("Amount (IDR, use - to take away)").fill("12050");
-  await page.getByLabel("Reason").fill("goodwill for a slow payout");
+  await page.getByRole("textbox", { name: "Reason" }).fill("goodwill for a slow payout");
   await page.getByRole("button", { name: "Save adjustment" }).click();
   await expect(page.getByTestId("customer-balance")).toHaveText("Rp12,050");
   await expect(page.getByTestId("customer-ledger")).toContainText("goodwill for a slow payout");

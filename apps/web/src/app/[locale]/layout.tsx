@@ -4,6 +4,7 @@ import { LiveSeedProvider } from "@/hooks/liveSeed";
 import { liveSeed } from "@/lib/server/public-config";
 import { getRateMode } from "@/lib/rate-server";
 import type { Metadata, Viewport } from "next";
+import { WhatsAppButton } from "@/components/contact/WhatsAppButton";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { MotionRoot } from "@/components/motion/MotionRoot";
@@ -62,6 +63,7 @@ export default async function LocaleLayout({ children, params }: LocaleParams & 
               <Navbar locale={locale} dict={dict.nav} />
               <main id="main" className="grow">{children}</main>
               <Footer locale={locale} dict={dict} live={getRateMode() === "live"} />
+              <WhatsAppButton live={getRateMode() === "live"} label={dict.contact.whatsapp} />
             </MotionRoot>
           </OrderingStatusProvider>
           </LiveSeedProvider>

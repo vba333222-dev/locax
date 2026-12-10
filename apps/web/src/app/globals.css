@@ -481,3 +481,96 @@ body:has(.mobile-menu:popover-open) { overflow: hidden; }
 }
 @keyframes heat-in { from { opacity: 0; transform: scale(0.6); } }
 @keyframes grow-in { from { transform: scaleX(0); } }
+
+/* WhatsApp button (components/contact/WhatsAppButton): a green glass orb in an aurora of the site's teal and ember. It leans
+   towards the pointer (--x/--y, -1 to 1), and the label slides out from behind it. Transform, opacity and clip-path only. */
+.wa-fab {
+  --x: 0; --y: 0; --wa: 3.75rem;
+  position: fixed; z-index: 30; inline-size: var(--wa); block-size: var(--wa);
+  right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
+  transition: translate 600ms var(--ease-out-expo), opacity 200ms, visibility 200ms;
+  view-transition-name: wa-fab;
+}
+::view-transition-group(wa-fab) { animation: none; z-index: 90; }
+::view-transition-old(wa-fab) { display: none; }
+::view-transition-new(wa-fab) { animation: none; }
+@media (min-width: 1024px) { .wa-fab { --wa: 4.25rem; right: 2rem; bottom: 2rem; } }
+@media (max-width: 1023.98px) {
+  /* rides above the bottom pill (StickyCta, GuideRail) and steps aside while someone types */
+  body:has([data-bottom-bar]) .wa-fab { translate: 0 -4.25rem; }
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) .wa-fab { opacity: 0; visibility: hidden; }
+}
+.wa-link { position: relative; display: block; block-size: 100%; border-radius: 9999px; color: #fff; isolation: isolate; transition: translate 400ms var(--ease-out-expo), scale 250ms var(--ease-out-expo); }
+.wa-link:focus-visible { border-radius: 9999px; outline-offset: 8px; }
+.wa-link:active { scale: 0.92; }
+.wa-float, .wa-orb { position: absolute; inset: 0; border-radius: inherit; }
+.wa-orb {
+  display: grid; place-items: center; overflow: hidden;
+  background:
+    radial-gradient(circle at calc(32% + var(--x) * 22%) calc(14% + var(--y) * 18%), rgb(190 255 214 / 0.75), transparent 34%),
+    radial-gradient(circle at 50% 110%, #25d366, transparent 55%),
+    linear-gradient(160deg, #189a50, #075e54);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.5), inset 0 -8px 16px rgb(0 0 0 / 0.25), 0 14px 34px -10px rgb(0 0 0 / 0.75);
+  transition: transform 400ms var(--ease-out-expo);
+}
+/* the gleam that crosses the glass on hover */
+.wa-orb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%); transform: translateX(-110%); }
+.wa-glyph { inline-size: 52%; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3)); }
+.wa-handset { transform-box: fill-box; transform-origin: center; }
+.wa-ring, .wa-halo {
+  position: absolute; border-radius: 9999px; pointer-events: none;
+  background: conic-gradient(#25d366, var(--color-dusk-300), transparent 40%, var(--color-ember-300), var(--color-ember-500) 70%, transparent 80%, #25d366);
+  transition: opacity var(--duration-base) var(--ease-out-expo), scale var(--duration-base) var(--ease-out-expo);
+}
+.wa-ring { inset: -5px; -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); }
+.wa-halo { inset: -10px; filter: blur(14px); opacity: 0.4; }
+.wa-link:focus-visible .wa-halo { opacity: 0.9; }
+.wa-float::before, .wa-float::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px #25d366; opacity: 0; pointer-events: none; }
+
+.wa-label {
+  position: absolute; inset-block: 4px; right: 4px; display: flex; align-items: center; padding: 0 calc(var(--wa) + 1rem) 0 1.5rem;
+  border-radius: 9999px; background: var(--color-night-900); box-shadow: inset 0 0 0 1px rgb(244 241 234 / 0.16);
+  color: var(--color-mist-50); font-weight: 600; white-space: nowrap; pointer-events: none;
+  clip-path: inset(0 0 0 calc(100% - var(--wa) + 8px) round 9999px);
+  transition: clip-path 500ms var(--ease-out-expo);
+}
+.wa-text { opacity: 0; transform: translateX(0.75rem); transition: opacity 250ms, transform 500ms var(--ease-out-expo); }
+.wa-dots { position: absolute; left: 1.5rem; display: flex; gap: 0.3rem; opacity: 0; }
+.wa-dots i { inline-size: 0.45rem; block-size: 0.45rem; border-radius: 9999px; background: var(--color-mist-200); }
+:is(.wa-fab[data-peek] .wa-label, .wa-link:focus-visible .wa-label) { clip-path: inset(0 round 9999px); pointer-events: auto; }
+:is(.wa-fab[data-peek] .wa-text, .wa-link:focus-visible .wa-text) { opacity: 1; transform: none; }
+/* touch keeps :hover after a tap, so only a real pointer opens the label */
+@media (hover: hover) {
+  .wa-link:hover .wa-label { clip-path: inset(0 round 9999px); pointer-events: auto; }
+  .wa-link:hover .wa-text { opacity: 1; transform: none; }
+  .wa-link:hover .wa-halo { opacity: 0.9; scale: 1.15; }
+  .wa-link:hover .wa-ring { scale: 1.06; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wa-link { translate: calc(var(--x) * 8px) calc(var(--y) * 8px); animation: wa-in 1.1s linear(0, 0.35 12%, 0.94 26%, 1.14 36%, 1.1 44%, 0.98 60%, 1.01 78%, 1) 0.6s backwards; }
+  .wa-orb { transform: perspective(18rem) rotateX(calc(var(--y) * -20deg)) rotateY(calc(var(--x) * 20deg)); }
+  .wa-glyph { translate: calc(var(--x) * 3px) calc(var(--y) * 3px); transition: translate 400ms var(--ease-out-expo); }
+  .wa-float { animation: wa-float 2.6s ease-in-out infinite alternate; }
+  .wa-ring, .wa-halo { animation: wa-spin 7s linear infinite; }
+  .wa-float::before, .wa-float::after { animation: wa-ripple 7s var(--ease-out-expo) 2s infinite; }
+  .wa-float::after { animation-delay: 2.3s; }
+  .wa-handset { animation: wa-call 7s ease-in-out 2s infinite; }
+  .wa-fab[data-peek] .wa-text { transition-delay: 1.2s; }
+  .wa-fab[data-peek] .wa-dots { animation: wa-typing 1.3s both; }
+  .wa-fab[data-peek] .wa-dots i { animation: wa-dot 0.65s ease-in-out infinite alternate; }
+  .wa-fab[data-peek] .wa-dots i:nth-child(2) { animation-delay: 0.15s; }
+  .wa-fab[data-peek] .wa-dots i:nth-child(3) { animation-delay: 0.3s; }
+  /* pointed at, it holds still to be pressed; the handset rings */
+  .wa-link:is(:hover, :focus-visible) .wa-float, .wa-link:is(:hover, :focus-visible) .wa-float::before, .wa-link:is(:hover, :focus-visible) .wa-float::after { animation-play-state: paused; }
+  .wa-link:is(:hover, :focus-visible) .wa-handset { animation: wa-call-now 0.7s ease-in-out; }
+  .wa-link:hover .wa-orb::after { transform: translateX(110%); transition: transform 900ms var(--ease-out-expo); }
+}
+@keyframes wa-in { from { opacity: 0; scale: 0; rotate: -120deg; } }
+@keyframes wa-float { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+@keyframes wa-spin { to { rotate: 1turn; } }
+@keyframes wa-ripple { 0% { opacity: 0.7; transform: scale(1); } 22%, 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes wa-call { 0%, 12%, 100% { transform: rotate(0); } 2%, 6%, 10% { transform: rotate(-14deg); } 4%, 8% { transform: rotate(14deg); } }
+@keyframes wa-call-now { 0%, 100% { transform: rotate(0); } 15%, 45%, 75% { transform: rotate(-16deg); } 30%, 60% { transform: rotate(16deg); } }
+@keyframes wa-typing { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes wa-dot { from { transform: translateY(2px); opacity: 0.4; } to { transform: translateY(-3px); } }

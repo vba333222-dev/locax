@@ -36,6 +36,15 @@ export function parseTelegramHandle(input: string): string | null {
   return m && telegramName.safeParse(m[1]).success ? m[1]! : null;
 }
 
+/** A phone number in international form. The "+" also keeps jsonb from reading it back as a number. */
+const whatsappNumber = z.string().regex(/^\+[1-9]\d{7,14}$/, "WhatsApp number: + and the country code, 8 to 15 digits");
+
+/** "+40 771-891-854" → "+40771891854"; null without a country code, so a local number never reaches a stranger abroad. */
+export function parseWhatsAppNumber(input: string): string | null {
+  const s = input.replace(/[\s\-().]/g, "");
+  return whatsappNumber.safeParse(s).success ? s : null;
+}
+
 /** Whole rupiah from Rp1,000 to Rp10,000,000, as a string (money is never a float). */
 // a numeric string can come back from jsonb as a number (PGlite), so read either and keep the string
 const wholeIdr = z.preprocess((v) => (typeof v === "number" ? String(v) : v), z.string().regex(/^\d+$/, "whole IDR").refine((v) => Number(v) >= 1000 && Number(v) <= 10_000_000, "Rp1,000 to Rp10,000,000"));
@@ -52,6 +61,7 @@ const schemas = {
   orders_enabled: z.boolean(),
   rate_config: rateConfigSchema.nullable(),
   support_telegram: telegramName.nullable(),
+  support_whatsapp: z.union([whatsappNumber, z.literal("")]),
   atm_note_idr: wholeIdr,
   withdraw_min_idr: wholeIdr,
   payout_methods: payoutMethodsSchema,
@@ -66,6 +76,8 @@ export interface SettingValues {
   rate_config: RateConfigSetting | null;
   /** Public support contact shown on the site; null = no contact shown. */
   support_telegram: string | null;
+  /** Number behind the floating WhatsApp button; "" = no button (null would bring the default back). */
+  support_whatsapp: string;
   /** Banknote multiple a cardless ATM pays; the rest of an ATM payout goes to the customer's balance. */
   atm_note_idr: string;
   /** Smallest balance withdrawal a customer can request. */
@@ -81,6 +93,7 @@ export const settingDefaults: SettingValues = {
   orders_enabled: false,
   rate_config: null,
   support_telegram: null,
+  support_whatsapp: "+40771891854",
   atm_note_idr: "100000",
   withdraw_min_idr: "10000",
   payout_methods: { cash: true, bank: true, ewallet: true, atm: true },

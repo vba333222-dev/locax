@@ -9,8 +9,8 @@ export interface PublicConfig {
   pricing: PricingConfig;
   networks: { id: string; label: string; standard: string; fee: NetworkFee; orderable: boolean }[];
   locations: { slug: string; name: string; delivery: boolean; courierFeeIdr: string }[];
-  /** Public support contact set in Admin; null = none shown. */
-  support?: { telegram: string | null };
+  /** Public support contact set in Admin; null = none shown. WhatsApp is only on or off here: the number stays on the server (/api/whatsapp). */
+  support?: { telegram: string | null; whatsapp?: boolean };
   /** Customer accounts are on: ATM pays whole notes and the remainder goes to the balance. */
   accounts?: boolean;
   /** Banknote multiple of a cardless ATM withdrawal. */

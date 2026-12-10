@@ -8,10 +8,11 @@ import { accountsEnabled } from "@/lib/server/customer";
 
 /** Public, non-secret configuration for the calculator. Deposit addresses are never included. */
 export async function loadPublicConfig(db: Db): Promise<PublicConfig> {
-  const [pricing, ordersSetting, telegram, atmNoteIdr, payoutMethods, nets, locs] = await Promise.all([
+  const [pricing, ordersSetting, telegram, whatsapp, atmNoteIdr, payoutMethods, nets, locs] = await Promise.all([
     getSetting(db, "pricing"),
     getSetting(db, "orders_enabled"),
     getSetting(db, "support_telegram"),
+    getSetting(db, "support_whatsapp"),
     getSetting(db, "atm_note_idr"),
     getSetting(db, "payout_methods"),
     db.select().from(networks).where(eq(networks.enabled, true)),
@@ -22,7 +23,7 @@ export async function loadPublicConfig(db: Db): Promise<PublicConfig> {
     pricing,
     networks: nets.map((n) => ({ id: n.id, label: n.label, standard: n.standard, fee: { amount: n.feeAmount.replace(/\.?0+$/, ""), denomination: n.feeDenomination as "USDT" | "IDR" }, orderable: !!n.depositAddress })),
     locations: locs.map((l) => ({ slug: l.slug, name: l.name, delivery: l.delivery, courierFeeIdr: l.courierFeeIdr })),
-    support: { telegram },
+    support: { telegram, whatsapp: whatsapp !== "" },
     accounts: accountsEnabled(),
     atmNoteIdr,
     payoutMethods,

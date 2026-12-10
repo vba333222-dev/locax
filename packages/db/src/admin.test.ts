@@ -5,7 +5,7 @@ import { can, createAdmin, disableAdmin, getSession, hashPassword, login, logout
 import type { Db } from "./client";
 import { decryptJson } from "./crypto";
 import { adminSessions, adminUsers, auditLog } from "./schema";
-import { getSetting, parseTelegramHandle, setSetting, SettingError } from "./settings";
+import { getSetting, parseTelegramHandle, parseWhatsAppNumber, setSetting, SettingError } from "./settings";
 import { createTestDb } from "./testing";
 import { base32Decode, base32Encode, hotp, totpStep, verifyTotp } from "./totp";
 
@@ -187,5 +187,20 @@ describe("support_telegram setting", () => {
     expect(await getSetting(db, "support_telegram")).toBe("locax_cs");
     await setSetting(db, "support_telegram", null, "o");
     expect(await getSetting(db, "support_telegram")).toBeNull();
+  });
+});
+
+describe("support_whatsapp setting", () => {
+  it("reads an international number however it is spaced, and refuses one without a country code", () => {
+    expect(parseWhatsAppNumber(" +40 771-891.854 ")).toBe("+40771891854");
+    for (const bad of ["", "0771891854", "40771891854", "+0771891854", "+40 abc", "+123"]) expect(parseWhatsAppNumber(bad)).toBeNull();
+  });
+  it("starts with the LocaX number, stores another, refuses junk, and empty removes the button", async () => {
+    expect(await getSetting(db, "support_whatsapp")).toBe("+40771891854");
+    await expect(setSetting(db, "support_whatsapp", "12", "o")).rejects.toThrow(SettingError);
+    await setSetting(db, "support_whatsapp", "+6281234567890", "o");
+    expect(await getSetting(db, "support_whatsapp")).toBe("+6281234567890");
+    await setSetting(db, "support_whatsapp", "", "o");
+    expect(await getSetting(db, "support_whatsapp")).toBe("");
   });
 });

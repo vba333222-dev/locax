@@ -62,6 +62,7 @@ export function StickyCta() {
         {show && (
           <MotionLink
             data-testid="sticky-cta"
+            data-bottom-bar
             href={target}
             initial={reduce ? { opacity: 0 } : { y: "120%", opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}

@@ -1,6 +1,6 @@
 import { getSetting } from "@locax/db";
 import { requireAdmin } from "@/lib/server/admin";
-import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, saveSupportTelegramAction, setOrdersEnabledAction, saveBalanceSettingsAction, savePayoutMethodsAction } from "../actions";
+import { saveQuoteValidityAction, saveRateConfigAction, savePricingAction, saveSupportTelegramAction, saveSupportWhatsAppAction, setOrdersEnabledAction, saveBalanceSettingsAction, savePayoutMethodsAction } from "../actions";
 import { btnCls, btnGhostCls, checkCls, Field, Flash, inputCls, METHOD_LABEL, PageTitle, Panel, selectCls } from "../_ui";
 
 export const metadata = { title: "Settings" };
@@ -8,7 +8,7 @@ export const metadata = { title: "Settings" };
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string; err?: string }> }) {
   const { db } = await requireAdmin("settings.write");
   const sp = await searchParams;
-  const [p, validity, enabled, rc, tg] = await Promise.all([getSetting(db, "pricing"), getSetting(db, "quote_validity_seconds"), getSetting(db, "orders_enabled"), getSetting(db, "rate_config"), getSetting(db, "support_telegram")]);
+  const [p, validity, enabled, rc, tg, wa] = await Promise.all([getSetting(db, "pricing"), getSetting(db, "quote_validity_seconds"), getSetting(db, "orders_enabled"), getSetting(db, "rate_config"), getSetting(db, "support_telegram"), getSetting(db, "support_whatsapp")]);
   const [atmNote, withdrawMin, methods] = await Promise.all([getSetting(db, "atm_note_idr"), getSetting(db, "withdraw_min_idr"), getSetting(db, "payout_methods")]);
   const num = (name: string, label: string, v: string, hint?: string) => <Field label={label} hint={hint}><input name={name} defaultValue={v} required inputMode="decimal" className={inputCls} /></Field>;
   return (
@@ -90,6 +90,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <Field label="Telegram username" hint="@name, name or a t.me link"><input name="telegram" defaultValue={tg ? `@${tg}` : ""} autoComplete="off" spellCheck={false} className={inputCls} /></Field>
           <button className={btnCls}>Save Telegram</button>
           {tg && <button name="clear" value="1" formNoValidate className={btnGhostCls}>Remove from site</button>}
+        </form>
+      </Panel>
+
+      <Panel title="WhatsApp button">
+        <p className="mb-4 text-pretty text-mist-200" data-testid="support-whatsapp">{wa ? <>The floating button on every page opens a chat with <strong>{wa}</strong>. The number itself is not shown on the site.</> : "No WhatsApp button is shown on the site."}</p>
+        <form action={saveSupportWhatsAppAction} className="flex flex-wrap items-end gap-3" aria-label="WhatsApp button">
+          <Field label="WhatsApp number" hint="Start with + and the country code"><input name="whatsapp" type="tel" inputMode="tel" defaultValue={wa} placeholder="+62 812 3456 7890…" autoComplete="off" className={inputCls} /></Field>
+          <button className={btnCls}>Save WhatsApp</button>
+          {wa && <button name="clear" value="1" formNoValidate className={btnGhostCls}>Remove button</button>}
         </form>
       </Panel>
 

@@ -85,6 +85,7 @@ export function GuideRail({ items, contents, target }: { items: Item[]; contents
           {!atEnd && (
             <m.a
               data-testid="chapter-pill"
+              data-bottom-bar
               href={`#${active}`}
               initial={reduce ? { opacity: 0 } : { y: "120%", opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}

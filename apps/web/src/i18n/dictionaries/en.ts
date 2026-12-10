@@ -648,6 +648,7 @@ export const en = {
     support: "Support",
     telegram: "Telegram",
     orderHelp: "Need help with this order? Message us on Telegram and mention your reference.",
+    whatsapp: "Chat on WhatsApp",
   },
   signIn: {
     metaTitle: "Sign in",

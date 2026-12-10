@@ -646,6 +646,7 @@ export const ja: Dictionary = {
     support: "サポート",
     telegram: "Telegram",
     orderHelp: "この注文でお困りですか？Telegramで参照番号を添えてご連絡ください。",
+    whatsapp: "WhatsAppで相談",
   },
   signIn: {
     metaTitle: "ログイン",

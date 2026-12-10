@@ -4,7 +4,7 @@ import {
   ADJUSTMENT_TYPES,
   addPromoCodes, createPromo, PromoError, setPromoActive,
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
-  parseTelegramHandle,
+  parseTelegramHandle, parseWhatsAppNumber,
   addCashEntry, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES, recordTransferDeposit, dismissTransfer, reopenTransfer,
 } from "@locax/db";
@@ -131,6 +131,18 @@ export async function saveSupportTelegramAction(f: FormData): Promise<void> {
     orderErr("/admin/settings", e);
   }
   redirect(flash("/admin/settings", "msg", name ? `Support Telegram set to @${name}.` : "Support Telegram removed from the site."));
+}
+
+export async function saveSupportWhatsAppAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("settings.write");
+  const number = str(f, "clear") === "1" ? "" : parseWhatsAppNumber(str(f, "whatsapp"));
+  if (number === null) redirect(flash("/admin/settings", "err", "That is not a WhatsApp number. Start with + and the country code, e.g. +62 812 3456 7890."));
+  try {
+    await setSetting(db, "support_whatsapp", number, user.email);
+  } catch (e) {
+    orderErr("/admin/settings", e);
+  }
+  redirect(flash("/admin/settings", "msg", number ? `WhatsApp button now opens a chat with ${number}.` : "WhatsApp button removed from the site."));
 }
 
 export async function setOrdersEnabledAction(f: FormData): Promise<void> {
