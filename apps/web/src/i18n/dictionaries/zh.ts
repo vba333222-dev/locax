@@ -647,6 +647,7 @@ export const zh: Dictionary = {
     telegram: "Telegram",
     orderHelp: "这笔订单需要帮助？请在 Telegram 上联系我们并附上订单编号。",
     whatsapp: "WhatsApp 咨询",
+    telegramChat: "Telegram 咨询",
   },
   signIn: {
     metaTitle: "登录",

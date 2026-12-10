@@ -288,13 +288,14 @@ test("support Telegram set in Admin shows on the home panel, footer and order pa
   await visitor.goto("/en");
   await expect(visitor.getByTestId("cta-panel").getByRole("link", { name: /Open Telegram/ })).toHaveAttribute("href", "https://t.me/locax_support");
   await expect(visitor.locator("footer").getByRole("link", { name: "Telegram" })).toHaveAttribute("href", "https://t.me/locax_support");
+  await expect(visitor.getByRole("link", { name: "Chat on Telegram" })).toHaveAttribute("href", "https://t.me/locax_support");
 
   await page.goto("/admin/settings");
   await page.getByRole("form", { name: "Support contact" }).getByRole("button", { name: "Remove from site" }).click();
   await expect(page.getByTestId("support-telegram")).toContainText("No support contact");
   await visitor.reload();
   await expect(visitor.getByTestId("cta-panel")).toBeVisible();
-  await expect(visitor.getByRole("link", { name: /Open Telegram/ })).toHaveCount(0);
+  await expect(visitor.getByRole("link", { name: /(Open|Chat on) Telegram/ })).toHaveCount(0);
   await visitor.close();
   await page.close();
 });

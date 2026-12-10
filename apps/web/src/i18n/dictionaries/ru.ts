@@ -647,6 +647,7 @@ export const ru: Dictionary = {
     telegram: "Telegram",
     orderHelp: "Нужна помощь с заказом? Напишите нам в Telegram и укажите номер заказа.",
     whatsapp: "Написать в WhatsApp",
+    telegramChat: "Написать в Telegram",
   },
   signIn: {
     metaTitle: "Вход",

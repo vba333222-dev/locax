@@ -85,7 +85,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </Panel>
 
       <Panel title="Support contact">
-        <p className="mb-4 text-mist-200" data-testid="support-telegram">{tg ? <>Customers see <strong>@{tg}</strong> on the home page, in the footer and on their order page.</> : "No support contact is shown on the site."}</p>
+        <p className="mb-4 text-mist-200" data-testid="support-telegram">{tg ? <>Customers see <strong>@{tg}</strong> on the home page, in the footer and on their order page, and a floating Telegram button on every page.</> : "No support contact is shown on the site."}</p>
         <form action={saveSupportTelegramAction} className="flex flex-wrap items-end gap-3" aria-label="Support contact">
           <Field label="Telegram username" hint="@name, name or a t.me link"><input name="telegram" defaultValue={tg ? `@${tg}` : ""} autoComplete="off" spellCheck={false} className={inputCls} /></Field>
           <button className={btnCls}>Save Telegram</button>
