@@ -4,8 +4,8 @@ import { btnCls, Field, Flash, inputCls } from "../_ui";
 
 export const metadata = { title: "Sign in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
-  const { err } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ err?: string; msg?: string }> }) {
+  const { err, msg } = await searchParams;
   return (
     <div className="w-full max-w-sm">
       <div className="mb-8 flex flex-col items-center text-center">
@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="mt-1.5 text-sm text-mist-300">LocaX admin. Staff only.</p>
       </div>
       <div className="rounded-[1.75rem] bg-night-900 p-6 ring-1 ring-inset ring-mist-50/10">
-        <Flash err={err} />
+        <Flash err={err} msg={msg} />
         <form action={loginAction} className="space-y-4">
           <Field label="Email"><input name="email" type="email" autoComplete="username" spellCheck={false} required className={inputCls} /></Field>
           <Field label="Password"><input name="password" type="password" autoComplete="current-password" required className={inputCls} /></Field>

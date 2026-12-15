@@ -5,7 +5,7 @@ import {
   addPromoCodes, createPromo, PromoError, setPromoActive,
   adjustBalance, BalanceError, markWithdrawalPaid, readWithdrawalDetails, rejectWithdrawal,
   parseTelegramHandle, parseWhatsAppNumber,
-  addCashEntry, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, requoteOrder, setSetting, SettingError, transitionOrder,
+  addCashEntry, setAdminPassword, setAdminRole, FinanceError, voidCashEntry, createFinanceReport, ReportError, audit, logout, login, OrderError, orders, networks, locations, readPayoutDetails, requoteOrder, setSetting, SettingError, transitionOrder,
   validateDepositAddress, type OrderStatus, ORDER_STATUSES, recordTransferDeposit, dismissTransfer, reopenTransfer,
 } from "@locax/db";
 import { eq } from "drizzle-orm";
@@ -43,6 +43,35 @@ export async function logoutAction(): Promise<void> {
   if (db) await logout(db, jar.get(ADMIN_COOKIE)?.value);
   jar.set(ADMIN_COOKIE, "", { ...cookieOptions(new Date(0)), maxAge: 0 });
   redirect("/admin/login");
+}
+
+// ---------- admin users (owner only) ----------
+export async function changeAdminPasswordAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("users.write");
+  const email = str(f, "email");
+  const password = String(f.get("password") ?? "");
+  if (password !== String(f.get("confirm") ?? "")) redirect(flash("/admin/users", "err", "The two passwords do not match."));
+  try {
+    await setAdminPassword(db, email, password, user.email);
+  } catch (e) {
+    redirect(flash("/admin/users", "err", e instanceof Error ? e.message : "Could not change the password."));
+  }
+  // Changing your own password ends your own session too.
+  if (email.toLowerCase() === user.email) redirect(flash("/admin/login", "msg", "Password changed. Sign in again."));
+  redirect(flash("/admin/users", "msg", `Password changed for ${email}. Their sessions were ended.`));
+}
+
+export async function changeAdminRoleAction(f: FormData): Promise<void> {
+  const { user, db } = await requireAdmin("users.write");
+  const email = str(f, "email");
+  // An owner cannot change their own role, so the last owner cannot lock everyone out.
+  if (email.toLowerCase() === user.email) redirect(flash("/admin/users", "err", "You cannot change your own role."));
+  try {
+    await setAdminRole(db, email, str(f, "role") as "owner", user.email);
+  } catch (e) {
+    redirect(flash("/admin/users", "err", e instanceof Error ? e.message : "Could not change the role."));
+  }
+  redirect(flash("/admin/users", "msg", `Role changed for ${email}. Their sessions were ended.`));
 }
 
 // ---------- orders ----------

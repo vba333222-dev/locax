@@ -169,3 +169,7 @@ export async function setAdminRole(db: Db, email: string, role: AdminRole, actor
   const ended = await revokeAdminSessions(db, u.id);
   await audit(db, actor, "admin.role", normEmail(email), { role, sessionsEnded: ended });
 }
+
+export async function listAdmins(db: Db) {
+  return db.select({ id: adminUsers.id, email: adminUsers.email, role: adminUsers.role, disabled: adminUsers.disabled, createdAt: adminUsers.createdAt }).from(adminUsers).orderBy(adminUsers.email);
+}

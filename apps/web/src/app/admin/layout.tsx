@@ -44,6 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               { href: "/admin/settings", label: "Settings", icon: "settings" },
               { href: "/admin/networks", label: "Networks", icon: "networks" },
               { href: "/admin/locations", label: "Locations", icon: "locations" },
+              { href: "/admin/users", label: "Admins", icon: "admins" },
             ] as NavItem[])
           : []),
         { href: "/admin/audit", label: "Audit", icon: "audit" },
