@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { AddressQr } from "./AddressQr";
 import { localeHref, type Locale } from "@/i18n/config";
 import { rememberOrder } from "@/lib/device-orders";
 import { TelegramLink } from "@/components/contact/Telegram";
@@ -268,6 +269,7 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
               <div>
                 <dt className="mb-2 text-sm font-medium text-mist-200">{t.toAddress}</dt>
                 <Address value={order.depositAddress} />
+                <div className="mt-4"><AddressQr value={order.depositAddress} label={t.qrLabel} /></div>
               </div>
             </dl>
             <CopyButton value={order.depositAddress} label={t.copy} copiedLabel={t.copied} className="justify-self-start" />

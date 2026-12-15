@@ -255,6 +255,7 @@ export const en = {
     deposit: "Send your USDT",
     sendExactly: "Send exactly",
     toAddress: "To this address",
+    qrLabel: "QR code of the deposit address",
     onNetwork: "On this network",
     copy: "Copy address",
     copied: "Copied",

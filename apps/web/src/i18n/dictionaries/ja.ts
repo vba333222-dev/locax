@@ -253,6 +253,7 @@ export const ja: Dictionary = {
     deposit: "USDTを送金してください",
     sendExactly: "正確にこの額を送金",
     toAddress: "送金先アドレス",
+    qrLabel: "入金アドレスのQRコード",
     onNetwork: "ネットワーク",
     copy: "アドレスをコピー",
     copied: "コピーしました",

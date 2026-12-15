@@ -253,6 +253,7 @@ export const zh: Dictionary = {
     deposit: "发送您的 USDT",
     sendExactly: "请发送准确金额",
     toAddress: "收款地址",
+    qrLabel: "充值地址二维码",
     onNetwork: "使用网络",
     copy: "复制地址",
     copied: "已复制",

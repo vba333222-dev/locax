@@ -253,6 +253,7 @@ export const ru: Dictionary = {
     deposit: "Отправьте ваши USDT",
     sendExactly: "Отправьте ровно",
     toAddress: "На этот адрес",
+    qrLabel: "QR-код адреса для депозита",
     onNetwork: "В этой сети",
     copy: "Скопировать адрес",
     copied: "Скопировано",
