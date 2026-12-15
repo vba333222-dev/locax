@@ -604,3 +604,58 @@ test("dashboard insights: the owner sees growth, busy times, outcomes and the se
   await expect(op.getByRole("region", { name: "Business insights" })).toHaveCount(0);
   await op.close();
 });
+
+test("admins page: the owner changes a password or role and that admin is signed out; operators cannot open it; the owner cannot change their own role", async ({ browser }) => {
+  const s = await secrets();
+  // A TOTP code works once per 30 s step and the finance reports test used this step's code: wait for the next one.
+  await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 500));
+  const fin = await signIn(browser, "finance@locax.test", s.totp.finance);
+  const finPage = await fin.newPage();
+  await finPage.goto("/admin");
+  await expect(finPage).toHaveURL(/\/admin$/);
+
+  const op = await ops.newPage();
+  await op.goto("/admin/users");
+  await expect(op).toHaveURL(/denied=1/);
+  await op.close();
+
+  const page = await owner.newPage();
+  await page.goto("/admin/users");
+  await expect(page.getByRole("heading", { name: "Admins" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Role of owner@locax.test" }).getByRole("combobox")).toBeDisabled();
+
+  const pwForm = () => page.getByRole("form", { name: "Password of finance@locax.test" });
+  const setPassword = async (pw: string, again = pw) => {
+    await pwForm().getByLabel("New password").fill(pw);
+    await pwForm().getByLabel("Repeat it").fill(again);
+    await pwForm().getByRole("button", { name: /Change password/ }).click();
+  };
+
+  await setPassword("a brand new passphrase", "a different passphrase");
+  await expect(page.getByTestId("flash-error")).toContainText("do not match");
+  await finPage.goto("/admin");
+  await expect(finPage).toHaveURL(/\/admin$/); // a failed change signs nobody out
+
+  await setPassword("a brand new passphrase");
+  await expect(page.getByTestId("flash-msg")).toContainText("Password changed for finance@locax.test");
+  await finPage.goto("/admin");
+  await expect(finPage).toHaveURL(/\/admin\/login$/);
+
+  // put the shared test password back for the other specs
+  await setPassword(s.password);
+  await expect(page.getByTestId("flash-msg")).toContainText("Password changed");
+
+  const roleForm = () => page.getByRole("form", { name: "Role of finance@locax.test" });
+  await roleForm().getByRole("combobox").selectOption("viewer");
+  await roleForm().getByRole("button", { name: "Change role" }).click();
+  await expect(page.getByTestId("flash-msg")).toContainText("Role changed for finance@locax.test");
+  await roleForm().getByRole("combobox").selectOption("finance");
+  await roleForm().getByRole("button", { name: "Change role" }).click();
+  await expect(page.getByTestId("flash-msg")).toContainText("Role changed");
+
+  await page.goto("/admin/audit");
+  await expect(page.getByText("admin.password").first()).toBeVisible();
+  await expect(page.getByText("admin.role").first()).toBeVisible();
+  await page.close();
+  await fin.close();
+});
