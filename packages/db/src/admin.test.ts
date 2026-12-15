@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { can, createAdmin, disableAdmin, getSession, hashPassword, login, logout, LOCK_MS, SESSION_MS, verifyPassword } from "./admin";
+import { can, createAdmin, disableAdmin, getSession, hashPassword, login, logout, LOCK_MS, revokeAdminSessions, SESSION_MS, setAdminPassword, setAdminRole, verifyPassword } from "./admin";
 import type { Db } from "./client";
 import { decryptJson } from "./crypto";
 import { adminSessions, adminUsers, auditLog } from "./schema";
@@ -86,6 +86,24 @@ describe("login and sessions", () => {
     await disableAdmin(db, "owner@locax.test", "root");
     expect(await getSession(db, r.token, t0)).toBeNull();
     expect(await login(db, L())).toEqual({ ok: false, reason: "INVALID" });
+  });
+  it("ends every session when the password or role changes, and only for that admin", async () => {
+    await createAdmin(db, { email: "owner@locax.test", password: PW, role: "owner" });
+    await createAdmin(db, { email: "other@locax.test", password: PW, role: "viewer" });
+    const a = await login(db, L());
+    const a2 = await login(db, L());
+    const o = await login(db, { ...L(), email: "other@locax.test" });
+    if (!a.ok || !a2.ok || !o.ok) throw new Error("x");
+    await setAdminPassword(db, "owner@locax.test", "a brand new passphrase", "root");
+    expect(await getSession(db, a.token, t0)).toBeNull();
+    expect(await getSession(db, a2.token, t0)).toBeNull();
+    expect(await getSession(db, o.token, t0)).not.toBeNull();
+    const b = await login(db, { ...L(), password: "a brand new passphrase" });
+    if (!b.ok) throw new Error("x");
+    await setAdminRole(db, "owner@locax.test", "viewer", "root");
+    expect(await getSession(db, b.token, t0)).toBeNull();
+    expect(await revokeAdminSessions(db, o.user.id)).toBe(1);
+    await expect(setAdminPassword(db, "owner@locax.test", "short", "root")).rejects.toThrow();
   });
   it("rejects junk session tokens", async () => {
     for (const t of [undefined, "", "short", "x".repeat(200)]) expect(await getSession(db, t)).toBeNull();

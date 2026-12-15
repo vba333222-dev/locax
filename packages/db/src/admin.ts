@@ -135,10 +135,37 @@ export async function audit(db: Db, actor: string, action: string, target?: stri
   await db.insert(auditLog).values({ actor, action, target: target ?? null, detail: detail ?? null });
 }
 
+/** Ends every session of one admin (password or role changed, or a token is suspected leaked). Returns how many were ended. */
+export async function revokeAdminSessions(db: Db, userId: string): Promise<number> {
+  return (await db.delete(adminSessions).where(eq(adminSessions.userId, userId)).returning({ id: adminSessions.idHash })).length;
+}
+
+async function adminByEmail(db: Db, email: string) {
+  const [u] = await db.select({ id: adminUsers.id }).from(adminUsers).where(eq(adminUsers.email, normEmail(email)));
+  if (!u) throw new Error("no such admin");
+  return u;
+}
+
 export async function disableAdmin(db: Db, email: string, actor: string): Promise<void> {
   const e = normEmail(email);
   await db.update(adminUsers).set({ disabled: true }).where(eq(adminUsers.email, e));
   const [u] = await db.select({ id: adminUsers.id }).from(adminUsers).where(eq(adminUsers.email, e));
-  if (u) await db.delete(adminSessions).where(and(eq(adminSessions.userId, u.id)));
+  if (u) await revokeAdminSessions(db, u.id);
   await audit(db, actor, "admin.disable", e);
+}
+
+export async function setAdminPassword(db: Db, email: string, password: string, actor: string): Promise<void> {
+  if (password.length < 12) throw new Error("password must be at least 12 characters");
+  const u = await adminByEmail(db, email);
+  await db.update(adminUsers).set({ passwordHash: await hashPassword(password), failedAttempts: 0, lockedUntil: null }).where(eq(adminUsers.id, u.id));
+  const ended = await revokeAdminSessions(db, u.id);
+  await audit(db, actor, "admin.password", normEmail(email), { sessionsEnded: ended });
+}
+
+export async function setAdminRole(db: Db, email: string, role: AdminRole, actor: string): Promise<void> {
+  if (!ADMIN_ROLES.includes(role)) throw new Error("invalid role");
+  const u = await adminByEmail(db, email);
+  await db.update(adminUsers).set({ role }).where(eq(adminUsers.id, u.id));
+  const ended = await revokeAdminSessions(db, u.id);
+  await audit(db, actor, "admin.role", normEmail(email), { role, sessionsEnded: ended });
 }
