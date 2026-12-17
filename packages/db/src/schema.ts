@@ -309,6 +309,8 @@ export const orderEvents = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
     /** When the customer's email about this step was handled; only steps that email anything are ever set. */
     customerNotifiedAt: ts("customer_notified_at"),
+    /** When the independent copy of this step went out; only steps taken by staff are ever set. */
+    opsNotifiedAt: ts("ops_notified_at"),
   },
   (t) => [index("order_events_order_idx").on(t.orderId, t.createdAt)],
 );
@@ -353,7 +355,7 @@ export const auditLog = pgTable(
     target: text("target"),
     detail: jsonb("detail"),
     createdAt: ts("created_at").notNull().defaultNow(),
-    /** When the email about this entry went out; only admin sign-ins and lockouts are ever emailed. */
+    /** When the email about this entry went out; entries that change nothing are never emailed. */
     alertedAt: ts("alerted_at"),
   },
   (t) => [index("audit_created_idx").on(t.createdAt)],

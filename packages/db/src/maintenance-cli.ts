@@ -19,9 +19,11 @@ try {
   const key = process.env.RESEND_API_KEY;
   if (key) {
     const send = resendSender(key, process.env.EMAIL_FROM ?? "LocaX <login@loca.exchange>");
-    const owner = await notifyOwner(db, send);
+    const opsEmail = process.env.OPS_EMAIL;
+    // whoever looks after the system gets the owner's emails too, as a copy nobody using the admin can change
+    const owner = await notifyOwner(db, (m) => send({ ...m, bcc: opsEmail || undefined }));
     const customer = await notifyCustomers(db, send);
-    const ops = await notifyOps(db, send, process.env.OPS_EMAIL || OWNER_EMAIL);
+    const ops = await notifyOps(db, send, opsEmail || OWNER_EMAIL);
     if (owner || customer || ops) console.log(JSON.stringify({ level: "info", msg: "emails sent", owner, customer, ops }));
   }
   await markMaintenanceRun(db);

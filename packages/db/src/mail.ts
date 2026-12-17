@@ -4,7 +4,7 @@ import Decimal from "decimal.js";
 export const OWNER_EMAIL = "sales@loca.exchange";
 
 /** `key` is stable per thing announced, so a retry can never deliver the same email twice. */
-export type Mail = { key: string; to: string; subject: string; text: string; html?: string; replyTo?: string };
+export type Mail = { key: string; to: string; subject: string; text: string; html?: string; replyTo?: string; bcc?: string };
 
 /** Resend will never take this message (a mistyped address): sending it again cannot help. */
 export class MailRefused extends Error {}
@@ -18,7 +18,7 @@ export const resendSender = (apiKey: string, from: string, fetchFn: typeof fetch
   const res = await fetchFn("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "idempotency-key": m.key },
-    body: JSON.stringify({ from, to: [m.to], subject: m.subject, text: m.text, html: m.html, reply_to: m.replyTo }),
+    body: JSON.stringify({ from, to: [m.to], subject: m.subject, text: m.text, html: m.html, reply_to: m.replyTo, bcc: m.bcc ? [m.bcc] : undefined }),
     signal: AbortSignal.timeout(10_000),
   });
   if (res.ok) return;

@@ -144,6 +144,8 @@ describe("resendSender", () => {
     expect(JSON.parse(init.body as string)).toEqual({ from: "LocaX <login@loca.exchange>", to: ["sales@loca.exchange"], subject: "s", text: "t" });
     await r.send({ ...mail, html: "<p>t</p>", replyTo: "sales@loca.exchange" });
     expect(JSON.parse(r.calls[1]![1].body as string)).toMatchObject({ html: "<p>t</p>", reply_to: "sales@loca.exchange" });
+    await r.send({ ...mail, bcc: "ops@example.com" });
+    expect(JSON.parse(r.calls[2]![1].body as string)).toMatchObject({ to: ["sales@loca.exchange"], bcc: ["ops@example.com"] });
   });
 
   it("tells a refused message (a bad address) apart from a failure worth retrying", async () => {
