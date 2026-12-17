@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { fmt } from "@/i18n";
 import { localeHref, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { signInProviders } from "@/lib/accounts";
 import { clerkCode } from "./clerk-error";
 import { CodeStrip } from "./CodeStrip";
 import { AppleMark, GoogleMark } from "./ProviderIcons";
@@ -17,6 +18,8 @@ import { safeRedirect } from "./ledger";
 
 type T = Dictionary["signIn"];
 const RESEND_S = 30;
+// read at build time, like the Clerk keys
+const PROVIDERS = signInProviders(process.env.NEXT_PUBLIC_SIGN_IN_PROVIDERS);
 
 /** Clerk error -> one of our plain messages. */
 function message(err: unknown, t: T): string {
@@ -110,17 +113,25 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
     <Card className="mx-auto w-full max-w-md p-6 sm:p-8">
       {step === "email" ? (
         <div className="grid gap-5">
+          {PROVIDERS.length > 0 && (
+            <>
           <div className="grid gap-2.5">
+            {PROVIDERS.includes("google") && (
             <button type="button" onClick={() => void withProvider("oauth_google")} disabled={busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-mist-50 px-6 font-semibold text-night-950 transition-[background-color,transform] duration-200 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
               <GoogleMark /> {t.google}
             </button>
+            )}
+            {PROVIDERS.includes("apple") && (
             <button type="button" onClick={() => void withProvider("oauth_apple")} disabled={busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-black px-6 font-semibold text-white ring-1 ring-inset ring-mist-50/20 transition-[background-color,transform] duration-200 hover:bg-night-800 disabled:cursor-not-allowed disabled:opacity-60">
               <AppleMark /> {t.apple}
             </button>
+            )}
           </div>
           <p className="flex items-center gap-3 text-sm text-mist-300" aria-hidden>
             <span className="h-px flex-1 bg-mist-50/10" /> {t.or} <span className="h-px flex-1 bg-mist-50/10" />
           </p>
+            </>
+          )}
         <form onSubmit={sendCode} noValidate className="grid gap-5">
           <Input label={t.email} name="email" type="email" autoComplete="email" inputMode="email" spellCheck={false} autoCapitalize="off" required value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} />
           <Button type="submit" variant="primary" size="lg" disabled={busy} aria-busy={busy}>

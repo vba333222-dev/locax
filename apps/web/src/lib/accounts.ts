@@ -22,3 +22,9 @@ export function clerkCsp(origin: string | null): { script: string[]; connect: st
   // fraud protection runs on ports other than 443, hence ":*" for connections
   return { script: [origin, TURNSTILE, PROTECT], connect: [origin, `${PROTECT}:*`], img: [origin, "https://img.clerk.com"], frame: [TURNSTILE, PROTECT] };
 }
+
+/** Sign-in buttons to show besides the email code. A production Clerk instance needs our own credentials for each, or its button fails. */
+export function signInProviders(list: string | undefined): ("google" | "apple")[] {
+  const on = (list ?? "google,apple").split(",").map((s) => s.trim());
+  return (["google", "apple"] as const).filter((p) => on.includes(p));
+}

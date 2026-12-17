@@ -75,18 +75,13 @@ RESEND_API_KEY=re_...
 EMAIL_FROM="LocaX <login@loca.exchange>"   # quoted: the build reads this file with bash
 ```
 
-### Clerk Dashboard (production instance)
+### Clerk (production instance, since 2026-12-18)
 
-1. **Domains:** add `loca.exchange` and create the DNS records Clerk lists, including the CNAME for `clerk.loca.exchange`. The site's CSP allows exactly that origin.
-2. **User & authentication:**
-   - email address on, used for sign-in;
-   - verification by **email code**;
-   - password off;
-   - social connections off.
-3. **Emails:** open the **Verification code** templates (sign-in and sign-up) and switch **Delivered by Clerk** off. LocaX then sends them through Resend.
-4. **Webhooks:**
-   - endpoint `https://loca.exchange/api/webhooks/clerk`, events `email.created` (sign-in codes) and `user.updated` (keeps a customer's email current in Admin);
-   - copy the signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`.
+- Domain `loca.exchange`: five CNAMEs at Hostinger (`clerk`, `accounts`, `clkmail`, `clk._domainkey`, `clk2._domainkey`). The site's CSP allows `clerk.loca.exchange`.
+- Sign-in by **email code**, sent by Clerk. To send the codes through Resend in our own design instead: add a webhook to `https://loca.exchange/api/webhooks/clerk` (events `email.created`, `user.updated`), put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`, and only then switch **Delivered by Clerk** off on the Verification code templates. Until the webhook exists, a customer who changes their email keeps the old one in Admin.
+- **Google and Apple** need our own credentials in production (redirect `https://clerk.loca.exchange/v1/oauth_callback`). `NEXT_PUBLIC_SIGN_IN_PROVIDERS` in `web.env` lists the buttons to show: empty = none, `google`, or `google,apple`. Set the credentials in Clerk first, then the list, then deploy.
+- The inactivity sign-out needs a paid Clerk plan and is off; every session ends after 7 days.
+- Back to the development instance: restore `/etc/locax/web.env.dev-clerk` as `web.env` and deploy.
 
 ### Resend
 

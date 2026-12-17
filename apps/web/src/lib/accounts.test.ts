@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountsConfigured, clerkCsp, clerkOrigin } from "./accounts";
+import { accountsConfigured, clerkCsp, clerkOrigin, signInProviders } from "./accounts";
 
 const full = { DATABASE_URL: "postgres://x", RATE_MODE: "live", NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_Zm9vLmNsZXJrLmFjY291bnRzLmRldiQ", CLERK_SECRET_KEY: "sk_test_x" };
 
@@ -27,4 +27,13 @@ describe("CSP sources for Clerk", () => {
     expect(c.frame).toEqual(["https://challenges.cloudflare.com", "https://*.protect.clerk.com"]);
   });
   it("adds nothing without Clerk", () => expect(clerkCsp(null)).toEqual({ script: [], connect: [], img: [], frame: [] }));
+});
+
+describe("signInProviders", () => {
+  it("offers both unless the server names the ones that have credentials", () => {
+    expect(signInProviders(undefined)).toEqual(["google", "apple"]);
+    expect(signInProviders("google")).toEqual(["google"]);
+    expect(signInProviders("")).toEqual([]);
+    expect(signInProviders("apple, google, facebook")).toEqual(["google", "apple"]);
+  });
 });
