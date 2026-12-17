@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Runs ON THE SERVER as root:  [ALIASES="www.example.com old.host"] [ADMIN_HOST=control.example.com] bash enable-site.sh <host> <admin-ip> [<admin-ip> ...]
+# Runs ON THE SERVER as root:  [ALIASES="www.example.com old.host"] [ADMIN_HOST=control.example.com] bash enable-site.sh <host> [<admin-ip> ...]
 # ALIASES: other names that redirect to <host>; they share its certificate.
 # ADMIN_HOST (default control.<host>): the only name /admin answers on; it gets its own certificate.
+# Without an admin IP the admin host is reachable from anywhere (staff travel and change networks; login and TOTP guard it). With one or more, only from those.
 # Puts LocaX's vhost into aaPanel's nginx, gets a Let's Encrypt certificate, and reloads nginx only if the config tests clean.
 set -euo pipefail
-HOST="${1:?usage: enable-site.sh <host> <admin-ip>...}"; shift
-[ $# -ge 1 ] || { echo "give at least one admin IP for the /admin allowlist" >&2; exit 1; }
+HOST="${1:?usage: enable-site.sh <host> [<admin-ip>...]}"; shift
 DIR="$(dirname "$0")/nginx"
 VHOST=/www/server/panel/vhost/nginx/locax.conf
 NGINX=/www/server/nginx/sbin/nginx
-ALLOW=$(printf '    allow %s;\n' "$@")
+ALLOW=''
+[ $# -eq 0 ] || ALLOW=$(printf '  allow %s;\n' "$@"; echo '  deny all;')
 
 ALIASES="${ALIASES:-}"
 ADMIN_HOST="${ADMIN_HOST:-control.$HOST}"
@@ -45,4 +46,4 @@ if ! reload; then
   $NGINX -s reload || true
   echo "nginx test failed; previous LocaX vhost restored" >&2; exit 1
 fi
-echo "LocaX is served at https://$HOST${ALIASES:+ (redirects: $ALIASES)} (admin: https://$ADMIN_HOST, allowed from: $*)"
+echo "LocaX is served at https://$HOST${ALIASES:+ (redirects: $ALIASES)} (admin: https://$ADMIN_HOST, allowed from: ${*:-anywhere})"

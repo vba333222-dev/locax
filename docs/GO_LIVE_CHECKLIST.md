@@ -20,7 +20,7 @@ Real-money ordering stays OFF until every item is checked by a human who is acco
 - [ ] `npm run probe` passes against the live exchanges from the production network; fixtures reviewed.
 - [ ] Observed several hours of live rates in Admin > Dashboard without unexplained UNAVAILABLE or discrepancy flags.
 - [ ] `RATE_MODE=live` build; `npm run test`, `npm run typecheck`, `npm run e2e`, `npm run e2e:live` green on the release commit.
-- [ ] Admin reachable only via VPN/IP allowlist at the proxy; all staff have TOTP.
+- [ ] All staff have TOTP. (No IP allowlist: the owner chose access from any network on 2026-12-18.)
 - [ ] `ADMIN_REQUIRE_TOTP` is not `false`; `ADMIN_COOKIE_INSECURE` is unset; TLS valid.
 - [ ] Russian, Chinese and Japanese copy reviewed by native speakers.
 - [ ] Owner decisions in RISKS.md confirmed (quote validity, networks, limits, fee).

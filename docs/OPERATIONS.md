@@ -59,6 +59,4 @@ UptimeRobot (the owner's account, free plan, every 5 minutes, alerts by email) w
 - `https://loca.exchange/api/health?all`: 503 when the database, market rate, maintenance job (emails included) or deposit watch is not working. Open it in a browser to see which part.
 - `https://loca.exchange/en`: the site itself.
 
-Do not monitor the admin host: it answers 403 to unknown addresses when its allowlist is on.
-
 Without `?all`, `/api/health` answers 503 only when the database is down (the deploy check uses this). Both show `jobs.maintenance` and `jobs.deposits`: `late` means no full run, or no successful chain read, for 10 minutes. Also watch by hand: orders stuck in DEPOSIT_RECEIVED/UNDER_REVIEW, disk and DB size.

@@ -49,10 +49,10 @@ Live on `loca.exchange`; `www.loca.exchange` and the old `147.79.18.155.sslip.io
 ```sh
 ssh locax 'sed -i "s|^NEXT_PUBLIC_SITE_URL=.*|NEXT_PUBLIC_SITE_URL=https://loca.exchange|" /etc/locax/web.env'
 bash deploy/server/deploy.sh
-ssh locax 'ALIASES="www.loca.exchange 147.79.18.155.sslip.io" bash /opt/locax/app/deploy/server/enable-site.sh loca.exchange <your-ip>'
+ssh locax 'ALIASES="www.loca.exchange 147.79.18.155.sslip.io" bash /opt/locax/app/deploy/server/enable-site.sh loca.exchange'
 ```
 
-The admin is served only at `https://control.loca.exchange` (its own certificate; `loca.exchange/admin` answers 404). Set `ADMIN_HOST` to use another name. Rerun the last line when your IP changes: the allowlist covers the whole admin host.
+The admin is served only at `https://control.loca.exchange` (its own certificate; `loca.exchange/admin` answers 404). Set `ADMIN_HOST` to use another name. It is reachable from any network, because staff travel and switch between Wi-Fi and mobile data: the guards are the password, a mandatory authenticator code, a 15-minute lock after 5 wrong tries, 10 tries per 15 minutes per address, and 8-hour sessions. To limit it to fixed addresses instead, add them to the end of the last line.
 
 Real-money ordering stays off (`ORDERS_ENABLED=false`, and the switch in Admin) until `docs/GO_LIVE_CHECKLIST.md` is complete.
 
