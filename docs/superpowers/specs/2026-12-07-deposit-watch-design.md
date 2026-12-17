@@ -19,7 +19,7 @@ chain. People only *confirm* (which order a transfer belongs to, dismiss, approv
 
 ## Non-goals
 - No automatic crediting of an order (approach B). An order changes status only when an operator clicks.
-- No Telegram / email / push notifications. No outgoing-transfer tracking. No per-order deposit addresses.
+- No Telegram / push notifications. (Email to the owner was added on 2026-12-17: `packages/db/src/owner-notify.ts`. Since then the admin lists only transfers with a LocaX order in the day before them; all are still stored.) No outgoing-transfer tracking. No per-order deposit addresses.
 - Networks other than TRC-20 and BEP-20 are not watched in this version (shown as "not monitored").
 
 ## Anti-goals (failure even if it "works")

@@ -54,7 +54,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   const awaitingDeposit = status === "PENDING_DEPOSIT" || status === "EXPIRED";
   const incoming = awaitingDeposit
     ? (await Promise.all(
-        (await listIncomingTransfers(db, { status: "NEW", limit: 100 }))
+        (await listIncomingTransfers(db, { status: "NEW", locaxOnly: true, limit: 100 }))
           .filter((t) => t.networkId === o.networkId && t.toAddress === o.depositAddress)
           .map(async (t) => {
             const p = await suggestOrders(db, t);

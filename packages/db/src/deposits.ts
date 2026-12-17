@@ -14,7 +14,7 @@ export type TransferStatus = "NEW" | "RECORDED" | "DISMISSED";
 /** One USDT transfer as read from the chain. amountUsdt is rawValue / 10^decimals, as a plain decimal string. */
 export type ChainTransfer = { txHash: string; logIndex: number; fromAddress: string; toAddress: string; amountUsdt: string; rawValue: string; decimals: number; blockTime: Date; blockNumber: number | null };
 export type WatchTarget = { networkId: string; standard: string; address: string; minConfirmations: number };
-export type OrderPick = { reference: string; status: OrderStatus; usdtToSend: string; createdAt: Date; customerName: string };
+export type OrderPick = { reference: string; status: OrderStatus; usdtToSend: string; createdAt: Date; customerName: string; customerContact: string };
 
 /** Stores what the chain showed; reading the same range again changes nothing. Returns how many rows were new. */
 export async function saveIncomingTransfers(db: Db, networkId: string, items: ChainTransfer[]): Promise<number> {
@@ -68,17 +68,24 @@ export async function latestBlockTime(db: Db, networkId: string, address: string
   return row?.t ? new Date(row.t) : null;
 }
 
-export async function listIncomingTransfers(db: Db, opts: { status?: TransferStatus; limit?: number }): Promise<IncomingTransfer[]> {
+/**
+ * True for a transfer some LocaX order can explain: same network and address, order created in the day before it (any status, so a
+ * second payment or one on a cancelled order still counts). The wallet's other income matches no order and stays out of sight.
+ */
+export const fromLocaxOrder = sql<boolean>`exists (select 1 from ${orders} where ${orders.networkId} = ${incomingTransfers.networkId} and ${orders.depositAddress} = ${incomingTransfers.toAddress} and ${orders.createdAt} between ${incomingTransfers.blockTime} - interval '1 day' and ${incomingTransfers.blockTime} + interval '1 minute')`;
+
+export async function listIncomingTransfers(db: Db, opts: { status?: TransferStatus; locaxOnly?: boolean; limit?: number }): Promise<IncomingTransfer[]> {
   return db
     .select()
     .from(incomingTransfers)
-    .where(opts.status ? eq(incomingTransfers.status, opts.status) : undefined)
+    .where(and(opts.status ? eq(incomingTransfers.status, opts.status) : undefined, opts.locaxOnly ? fromLocaxOrder : undefined))
     .orderBy(desc(incomingTransfers.blockTime))
     .limit(opts.limit ?? 100);
 }
 
+/** New transfers that belong to LocaX orders: the admin's badge and banner. */
 export async function countNewTransfers(db: Db): Promise<number> {
-  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(incomingTransfers).where(eq(incomingTransfers.status, "NEW"));
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(incomingTransfers).where(and(eq(incomingTransfers.status, "NEW"), fromLocaxOrder));
   return row?.n ?? 0;
 }
 
@@ -90,7 +97,7 @@ export async function getIncomingTransfer(db: Db, id: string): Promise<IncomingT
 /** Orders this transfer could be paying: same network and address, open or just expired, created just before it. Equal amounts come first. */
 export async function suggestOrders(db: Db, t: IncomingTransfer): Promise<{ matches: OrderPick[]; others: OrderPick[] }> {
   const rows: OrderPick[] = await db
-    .select({ reference: orders.reference, status: orders.status, usdtToSend: orders.usdtToSend, createdAt: orders.createdAt, customerName: orders.customerName })
+    .select({ reference: orders.reference, status: orders.status, usdtToSend: orders.usdtToSend, createdAt: orders.createdAt, customerName: orders.customerName, customerContact: orders.customerContact })
     .from(orders)
     .where(and(eq(orders.networkId, t.networkId), eq(orders.depositAddress, t.toAddress), inArray(orders.status, ["PENDING_DEPOSIT", "EXPIRED"]), lte(orders.createdAt, new Date(t.blockTime.getTime() + 60_000)), gte(orders.createdAt, new Date(t.blockTime.getTime() - DAY_MS))))
     .orderBy(desc(orders.createdAt))

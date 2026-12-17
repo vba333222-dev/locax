@@ -56,7 +56,7 @@ describe("incoming transfers", () => {
     expect(rows[0]).toMatchObject({ txHash: "ab" + "c".repeat(62), status: "NEW", amountUsdt: "1000.00000000", rawValue: "1000000000", decimals: 6, orderId: null });
     // a second transfer inside the same transaction is told apart by its log index
     expect(await saveIncomingTransfers(db, "trc20", [xfer({ logIndex: 1 })])).toBe(1);
-    expect(await countNewTransfers(db)).toBe(2);
+    expect(await listIncomingTransfers(db, { status: "NEW" })).toHaveLength(2);
     expect(await latestBlockTime(db, "trc20", ADDR)).toEqual(at("10:03"));
     expect(await latestBlockTime(db, "trc20", ADDR2)).toBeNull();
   });
@@ -76,6 +76,32 @@ describe("incoming transfers", () => {
   it("the database refuses a non-canonical transfer hash", async () => {
     const err = await db.insert(incomingTransfers).values({ networkId: "trc20", txHash: HASH, fromAddress: "a", toAddress: ADDR, amountUsdt: "1", rawValue: "1", decimals: 6, blockTime: t0 }).then(() => null, (e: Error & { cause?: Error }) => e);
     expect(err?.cause?.message ?? "insert was accepted").toMatch(/incoming_tx_canonical/);
+  });
+});
+
+describe("only LocaX transfers", () => {
+  const shown = async () => (await listIncomingTransfers(db, { status: "NEW", locaxOnly: true })).map((t) => t.txHash[0]);
+
+  it("leaves out wallet transfers no LocaX order can explain", async () => {
+    await saveIncomingTransfers(db, "trc20", [xfer()]);
+    expect(await shown()).toEqual([]);
+    expect(await countNewTransfers(db)).toBe(0);
+    await mk("1000"); // 10:00, three minutes before the transfer
+    expect(await shown()).toEqual(["a"]);
+    expect(await countNewTransfers(db)).toBe(1);
+  });
+
+  it("needs the order's own address and a time after the order, within a day", async () => {
+    await mk("1000");
+    await saveIncomingTransfers(db, "trc20", [xfer({ txHash: "1".repeat(64), toAddress: ADDR2 }), xfer({ txHash: "2".repeat(64), blockTime: at("09:50") }), xfer({ txHash: "3".repeat(64), blockTime: new Date("2026-12-02T10:01:00Z") }), xfer({ txHash: "4".repeat(64) })]);
+    expect(await shown()).toEqual(["4"]);
+  });
+
+  it("keeps a wrong amount and a payment on a cancelled order visible: that is a customer's money", async () => {
+    const o = await mk("1000");
+    await db.update(orders).set({ status: "CANCELLED" }).where(eq(orders.reference, o.reference));
+    await saveIncomingTransfers(db, "trc20", [xfer({ amountUsdt: "999" })]);
+    expect(await countNewTransfers(db)).toBe(1);
   });
 });
 

@@ -175,6 +175,8 @@ export const orders = pgTable(
     depositRateAt: ts("deposit_rate_at"),
     completeRateIdr: numeric("complete_rate_idr", { precision: 20, scale: 4 }),
     completeRateAt: ts("complete_rate_at"),
+    /** When the owner's email about this order went out; null = still to send. */
+    ownerNotifiedAt: ts("owner_notified_at"),
   },
   (t) => [
     index("orders_status_idx").on(t.status),
@@ -214,6 +216,8 @@ export const incomingTransfers = pgTable(
     handledAt: ts("handled_at"),
     note: text("note"),
     createdAt: ts("created_at").notNull().defaultNow(),
+    /** When the owner's email about this transfer went out; null = still to send, or too small to announce. */
+    ownerNotifiedAt: ts("owner_notified_at"),
   },
   (t) => [
     uniqueIndex("incoming_tx_unique").on(t.networkId, t.txHash, t.logIndex),

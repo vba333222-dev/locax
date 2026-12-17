@@ -6,7 +6,7 @@ Nothing here has been deployed. This is how to run LocaX once you decide to. Rea
 - **Postgres 16** (private network only).
 - **market-worker** (private; outbound to Indodax and Tokocrypto; listens on 127.0.0.1:4100).
 - **web** (Next.js, port 3000) behind an **nginx** reverse proxy that terminates TLS. See `deploy/`.
-- **maintenance job** every minute (`npm run maintenance -w packages/db`): expires overdue quotes, purges old admin sessions. Quotes also expire lazily when read, so a late job is not a correctness problem.
+- **maintenance job** every minute (`npm run maintenance -w packages/db`): expires overdue quotes, purges old admin sessions, and emails the owner (sales@loca.exchange) about each new order and each incoming USDT transfer of 1 USDT or more that a LocaX order can explain (needs `RESEND_API_KEY`; a failed send is retried every minute). Quotes also expire lazily when read, so a late job is not a correctness problem.
 
 ## Environment
 Copy the examples and fill them, outside git, `chmod 600`:

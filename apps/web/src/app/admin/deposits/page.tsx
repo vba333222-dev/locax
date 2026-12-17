@@ -18,7 +18,7 @@ export default async function DepositsPage({ searchParams }: { searchParams: Pro
   const [nets, states, fresh, newCount, handled] = await Promise.all([
     db.select({ id: networks.id, label: networks.label, standard: networks.standard }).from(networks),
     listWatchStates(db),
-    listIncomingTransfers(db, { status: "NEW", limit: 100 }),
+    listIncomingTransfers(db, { status: "NEW", locaxOnly: true, limit: 100 }),
     countNewTransfers(db),
     db
       .select({ t: incomingTransfers, reference: orders.reference })
@@ -34,7 +34,7 @@ export default async function DepositsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Flash err={sp.err} msg={sp.msg} />
-      <PageTitle title="Deposits" sub="USDT transfers seen on the chain. Confirm which order each belongs to, or dismiss it." />
+      <PageTitle title="Deposits" sub="USDT transfers that can belong to a LocaX order. Confirm which order each belongs to, or dismiss it. Other transfers to the wallet are not shown." />
 
       <Panel title="Monitoring" className="mb-5">
         {states.length === 0 ? (

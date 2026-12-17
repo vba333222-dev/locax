@@ -35,7 +35,7 @@
 4. Deposit addresses: one address per network, set by the owner in the admin (never seeded, never invented). Deposits are matched **manually** by an operator against the quoted amount; there is **no blockchain monitoring**. Shared addresses mean an operator must verify each transaction (right network, address, amount, confirmations) before recording it.
 5. Networks: TRC-20 and BEP-20 are seeded **disabled** and without addresses. ERC-20 and Polygon are not seeded.
 6. KYC thresholds: **not implemented.** Orders move through UNDER_REVIEW where an operator can hold or reject, but there is no automated limit, no document collection and no sanctions screening. This needs your compliance advisor before real money.
-7. Customer notifications: none in v1 beyond the on-screen order page (polling every 5 s). No email or WhatsApp sending.
+7. Customer notifications: none in v1 beyond the on-screen order page (polling every 5 s). No email or WhatsApp sending to customers about orders. The owner is emailed about new orders and incoming USDT (maintenance job, through Resend; these share the daily Resend quota with sign-in codes).
 8. Real money: **disabled by two independent switches** (server env `ORDERS_ENABLED` and the admin setting), both default OFF. See GO_LIVE_CHECKLIST.md.
 
 ## Residual technical risks (known, not fixed)
