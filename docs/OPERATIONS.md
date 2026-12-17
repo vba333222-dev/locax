@@ -6,7 +6,7 @@ Nothing here has been deployed. This is how to run LocaX once you decide to. Rea
 - **Postgres 16** (private network only).
 - **market-worker** (private; outbound to Indodax and Tokocrypto; listens on 127.0.0.1:4100).
 - **web** (Next.js, port 3000) behind an **nginx** reverse proxy that terminates TLS. See `deploy/`.
-- **maintenance job** every minute (`npm run maintenance -w packages/db`): expires overdue quotes, purges old admin sessions, and emails the owner (sales@loca.exchange) about each new order and each incoming USDT transfer of 1 USDT or more that a LocaX order can explain (needs `RESEND_API_KEY`; a failed send is retried every minute). Quotes also expire lazily when read, so a late job is not a correctness problem.
+- **maintenance job** every minute (`npm run maintenance -w packages/db`): expires overdue quotes, purges old admin sessions, and sends email through Resend (needs `RESEND_API_KEY`; a failed send is retried every minute). To the owner (sales@loca.exchange): each new order, each incoming USDT transfer of 1 USDT or more that a LocaX order can explain, and each balance withdrawal request. To the customer, if their contact is an email address or they were signed in: order received, USDT received (when an admin records the deposit), payout completed. An address Resend refuses is skipped and logged. Quotes also expire lazily when read, so a late job is not a correctness problem.
 
 ## Environment
 Copy the examples and fill them, outside git, `chmod 600`:
@@ -54,4 +54,6 @@ From a machine with normal internet: `INDODAX_WS_TOKEN=... npm run probe`. All c
 Nightly `pg_dump -Fc` to encrypted off-host storage, retention per your policy, and a **quarterly restore test**. Keep `DATA_ENCRYPTION_KEY` in a separate secret store.
 
 ## Monitoring
-Poll `GET /api/health` (200/503; db and rate status, no internals). Alert on: web 5xx, health 503, rate UNAVAILABLE for more than a few minutes, orders stuck in DEPOSIT_RECEIVED/UNDER_REVIEW, maintenance job not running, disk and DB size.
+`.github/workflows/uptime.yml` runs on GitHub, so it still works when the server is down. Every 10 minutes it checks the home page, the admin sign-in page and `GET /api/health`, and fails when the site, database, market rate, maintenance job (emails included) or deposit watch is not working. GitHub then emails the person who last changed the schedule (GitHub > Settings > Notifications > Actions must be on). GitHub can start a scheduled run late, and switches schedules off after 60 days without a commit: re-enable it under Actions > Uptime.
+
+`/api/health` answers 200 or 503 (503 = database down) with `jobs.maintenance` and `jobs.deposits`: `late` means no full run, or no successful chain read, for 10 minutes. Also watch by hand: orders stuck in DEPOSIT_RECEIVED/UNDER_REVIEW, disk and DB size.

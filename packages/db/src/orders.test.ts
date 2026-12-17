@@ -64,7 +64,8 @@ describe("createOrder", () => {
   it("locks the spec example quote and keeps fees separate", async () => {
     const o = await createOrder(db, deps(), input);
     expect(o.status).toBe("PENDING_DEPOSIT");
-    expect(o.quote).toMatchObject({ usdt: "1000", rate: "16500", grossIdr: "16500000", spreadIdr: "115500", spreadPercent: "0.7", serviceFeeIdr: "330000", networkFeeIdr: "33000", payoutIdr: "16021500", courierFeeIdr: "0", usdtToSend: "1000", source: "indodax", transport: "ws" });
+    expect(o.quote).toMatchObject({ usdt: "1000", rate: "16500", grossIdr: "16500000", spreadIdr: "115500", spreadPercent: "0.7", serviceFeeIdr: "330000", networkFeeIdr: "33000", payoutIdr: "16021500", courierFeeIdr: "0", source: "indodax", transport: "ws" });
+    expect(o.quote.usdtToSend).toMatch(/^1000\.00\d{1,2}$/);
     expect(o.depositAddress).toBe(ADDR);
     expect(o.quoteExpiresAt).toBe("2026-12-01T10:05:00.000Z");
     expect(o.reference).toMatch(/^LX-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
@@ -120,6 +121,56 @@ describe("createOrder", () => {
   it("references are unique and unguessable-looking", () => {
     const set = new Set(Array.from({ length: 5000 }, newReference));
     expect(set.size).toBe(5000);
+  });
+});
+
+describe("the amount to send names one order", () => {
+  const amounts = async (n: number) => {
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) out.push((await createOrder(db, deps(), input)).quote.usdtToSend);
+    return out;
+  };
+
+  it("adds under one cent, never repeats it while unpaid, and stores what the customer sees", async () => {
+    const got = await amounts(99);
+    expect(new Set(got).size).toBe(99);
+    for (const a of got) expect(Number(a) > 1000 && Number(a) < 1000.01).toBe(true);
+    const rows = await db.select({ a: orders.usdtToSend, base: orders.usdtAmount }).from(orders);
+    expect(rows.map((r) => Number(r.a)).sort()).toEqual(got.map(Number).sort());
+    expect(new Set(rows.map((r) => r.base))).toEqual(new Set(["1000.00000000"]));
+    // the 99 small steps are taken: the next one uses a slightly larger one instead of repeating
+    const [next] = await amounts(1);
+    expect(got).not.toContain(next);
+    expect(Number(next) > 1000.0099 && Number(next) < 1000.1).toBe(true);
+  });
+
+  it("orders created at the same moment still get different amounts", async () => {
+    const os = await Promise.all(Array.from({ length: 10 }, () => createOrder(db, deps(), input)));
+    expect(new Set(os.map((o) => o.quote.usdtToSend)).size).toBe(10);
+  });
+
+  it("a requote keeps the amount the customer already sent", async () => {
+    const o = await createOrder(db, deps(), input);
+    await recordDeposit(db, o.reference, { txHash: "a7".repeat(32), amountUsdt: o.quote.usdtToSend, actor: "op" }, new Date("2026-12-01T10:30:00Z"));
+    const q = await requoteOrder(db, deps(), o.reference, "op");
+    expect(q.quote.usdtToSend).toBe(o.quote.usdtToSend);
+    const [row] = await db.select().from(orders).where(eq(orders.reference, o.reference));
+    expect(Number(row!.usdtToSend)).toBe(Number(o.quote.usdtToSend));
+  });
+});
+
+describe("too many unpaid orders", () => {
+  it("refuses a contact's next order past the limit for a day, in any letter case; other contacts and paid orders are free", async () => {
+    const d = deps({ maxUnpaidPerContact: 2 });
+    const a = await createOrder(db, d, input);
+    await createOrder(db, d, { ...input, customerContact: "JANE@example.com " });
+    expect(await code(createOrder(db, d, input))).toBe("TOO_MANY_ORDERS");
+    expect(await code(createOrder(db, d, { ...input, customerContact: "other@example.com" }))).toBe("ok");
+    await recordDeposit(db, a.reference, { txHash: "a8".repeat(32), amountUsdt: "1000", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    expect(await code(createOrder(db, d, input))).toBe("ok");
+    expect(await code(createOrder(db, d, input))).toBe("TOO_MANY_ORDERS");
+    t0 = new Date("2026-12-02T10:00:01Z");
+    expect(await code(createOrder(db, deps({ maxUnpaidPerContact: 2 }), input))).toBe("ok");
   });
 });
 
@@ -209,7 +260,7 @@ describe("lifecycle", () => {
   it("flags an amount mismatch in the history and refuses duplicate or malformed tx hashes", async () => {
     const o = await createOrder(db, deps(), input);
     await recordDeposit(db, o.reference, { txHash: "d".repeat(64), amountUsdt: "990", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
-    expect((await orderHistory(db, o.reference)).at(-1)!.note).toMatch(/AMOUNT MISMATCH: expected 1000\.00000000, received 990/);
+    expect((await orderHistory(db, o.reference)).at(-1)!.note).toMatch(/AMOUNT MISMATCH: expected 1000\.00\d{6}, received 990/);
     const o2 = await createOrder(db, deps(), input);
     expect(await code(recordDeposit(db, o2.reference, { txHash: "d".repeat(64), amountUsdt: "1000", actor: "op" }))).toBe("CONFLICT");
     expect(await code(recordDeposit(db, o2.reference, { txHash: "zz", amountUsdt: "1000", actor: "op" }))).toBe("INVALID_INPUT");
@@ -218,7 +269,7 @@ describe("lifecycle", () => {
 
   it("exact amount with trailing zeros is not a mismatch", async () => {
     const o = await createOrder(db, deps(), input);
-    await recordDeposit(db, o.reference, { txHash: "f".repeat(64), amountUsdt: "1000.00", actor: "op" }, new Date("2026-12-01T10:01:00Z"));
+    await recordDeposit(db, o.reference, { txHash: "f".repeat(64), amountUsdt: `${Number(o.quote.usdtToSend).toFixed(4)}00`, actor: "op" }, new Date("2026-12-01T10:01:00Z"));
     expect((await orderHistory(db, o.reference)).at(-1)!.note).toBe("deposit confirmed");
   });
 

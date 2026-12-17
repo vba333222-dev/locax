@@ -31,5 +31,6 @@ export function orderDeps(): OrderDeps {
     // Hard switch: real-money orders also need this env flag, not just the database setting.
     ordersHardEnabled: process.env.ORDERS_ENABLED === "true" && process.env.RATE_MODE === "live",
     encryptionKey: parseKey(process.env.DATA_ENCRYPTION_KEY),
+    maxUnpaidPerContact: Number(process.env.ORDERS_MAX_UNPAID_PER_CONTACT ?? 10),
   };
 }

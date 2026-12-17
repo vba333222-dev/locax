@@ -15,3 +15,4 @@ export * from "./finance";
 export * from "./reports";
 export * from "./insights";
 export * from "./profile";
+export { jobHealth } from "./health";

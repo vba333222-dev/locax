@@ -27,7 +27,7 @@ export default defineConfig({
       url: "http://localhost:3101/en",
       reuseExistingServer: false,
       timeout: 60_000,
-      env: { NEXT_DIST_DIR: ".next-live", RATE_MODE: "live", MARKET_WORKER_URL: "http://127.0.0.1:4101", DATABASE_URL: DB, ORDERS_ENABLED: "true", ORDERS_RATE_LIMIT_PER_MIN: "1000", DATA_ENCRYPTION_KEY: KEY, MARKET_WORKER_TOKEN: "e2e-worker-token-0123456789", ADMIN_COOKIE_INSECURE: "true", ADMIN_LOGIN_RATE_LIMIT: "1000" },
+      env: { NEXT_DIST_DIR: ".next-live", RATE_MODE: "live", MARKET_WORKER_URL: "http://127.0.0.1:4101", DATABASE_URL: DB, ORDERS_ENABLED: "true", ORDERS_RATE_LIMIT_PER_MIN: "1000", ORDERS_MAX_UNPAID_PER_CONTACT: "1000", DATA_ENCRYPTION_KEY: KEY, MARKET_WORKER_TOKEN: "e2e-worker-token-0123456789", ADMIN_COOKIE_INSECURE: "true", ADMIN_LOGIN_RATE_LIMIT: "1000" },
     },
   ],
 });

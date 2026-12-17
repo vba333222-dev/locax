@@ -257,6 +257,8 @@ export const withdrawals = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
     decidedAt: ts("decided_at"),
     decidedBy: text("decided_by"),
+    /** When the owner's email about this request went out; null = still to send. */
+    ownerNotifiedAt: ts("owner_notified_at"),
   },
   (t) => [
     index("withdrawals_status_idx").on(t.status, t.createdAt),
@@ -305,6 +307,8 @@ export const orderEvents = pgTable(
     actor: text("actor").notNull(),
     note: text("note"),
     createdAt: ts("created_at").notNull().defaultNow(),
+    /** When the customer's email about this step was handled; only steps that email anything are ever set. */
+    customerNotifiedAt: ts("customer_notified_at"),
   },
   (t) => [index("order_events_order_idx").on(t.orderId, t.createdAt)],
 );

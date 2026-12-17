@@ -516,7 +516,7 @@ export async function lookupTransferAction(f: FormData): Promise<void> {
   if (!out || typeof out.stored !== "number" || typeof out.found !== "number") redirect(down);
   await audit(db, user.email, "deposit.lookup", txHash, { found: out.found, stored: out.stored });
   revalidatePath(DEPOSITS);
-  if (out.stored > 0) redirect(flash(DEPOSITS, "msg", `Found and stored ${out.stored} transfer(s). A transfer is listed only if a LocaX order was placed in the day before it.`));
-  if (out.found > 0) redirect(flash(DEPOSITS, "msg", "Already stored. A transfer is listed only if a LocaX order was placed in the day before it."));
+  if (out.stored > 0) redirect(flash(DEPOSITS, "msg", `Found and stored ${out.stored} transfer(s). It is listed only if a LocaX order was placed in the day before it, or an unpaid one from the last 30 days has this amount.`));
+  if (out.found > 0) redirect(flash(DEPOSITS, "msg", "Already stored. It is listed only if a LocaX order was placed in the day before it, or an unpaid one from the last 30 days has this amount."));
   redirect(flash(DEPOSITS, "err", "No confirmed USDT transfer to our addresses in that transaction."));
 }

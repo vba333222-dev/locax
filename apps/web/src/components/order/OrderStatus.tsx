@@ -259,6 +259,7 @@ export function OrderStatus({ reference, locale, dict }: { reference: string; lo
                   </span>
                   <CopyButton value={q.usdtToSend} label={t.copyAmount} copiedLabel={t.copied} className="min-h-11 text-sm" />
                 </dd>
+                <dd className="mt-2 text-pretty text-sm text-mist-200">{t.exactNote}</dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-mist-200">{t.onNetwork}</dt>

@@ -3,12 +3,15 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
 import type { Db } from "./client";
+import { adjustBalance, ensureCustomer } from "./balance";
 import { saveIncomingTransfers, type ChainTransfer } from "./deposits";
 import { createOrder, type OrderDeps } from "./orders";
-import { notifyOwner, resendSender, type OwnerEmail } from "./owner-notify";
-import { incomingTransfers, networks, orderEvents, orders } from "./schema";
+import { MailRefused, resendSender, type Mail } from "./mail";
+import { notifyOwner } from "./owner-notify";
+import { balanceEntries, customers, incomingTransfers, networks, orderEvents, orders, withdrawals } from "./schema";
 import { seed } from "./seed";
 import { setSetting } from "./settings";
+import { requestWithdrawal } from "./withdrawals";
 
 const ADDR = "TXyzExampleAddressForTestsOnly000000000";
 const at = (hhmm: string) => new Date(`2026-12-01T${hhmm}:00Z`);
@@ -18,8 +21,8 @@ const xfer = (over: Partial<ChainTransfer> = {}): ChainTransfer => ({ txHash: "a
 
 let db: Db;
 let close: () => Promise<void>;
-let sent: OwnerEmail[];
-const send = async (m: OwnerEmail) => void sent.push(m);
+let sent: Mail[];
+const send = async (m: Mail) => void sent.push(m);
 
 beforeAll(async () => {
   ({ db, close } = await createTestDb());
@@ -29,7 +32,10 @@ beforeEach(async () => {
   sent = [];
   await db.delete(incomingTransfers);
   await db.delete(orderEvents);
+  await db.delete(balanceEntries);
+  await db.delete(withdrawals);
   await db.delete(orders);
+  await db.delete(customers);
   await seed(db);
   await db.update(networks).set({ enabled: true, depositAddress: ADDR }).where(eq(networks.id, "trc20"));
   await setSetting(db, "orders_enabled", true, "test");
@@ -70,6 +76,8 @@ describe("owner notifications", () => {
 
   it("warns when two customers' orders have the same amount, and lists both", async () => {
     const [a, b] = [await mk(), await mk()];
+    // amounts are unique for new orders; orders from before that could share one
+    await db.update(orders).set({ usdtToSend: a.quote.usdtToSend });
     const m = await transferMail(a.quote.usdtToSend);
     expect(m.subject).toMatch(/^CHECK/);
     expect(m.text).toContain("CHECK: 2 open orders have this same amount");
@@ -97,6 +105,19 @@ describe("owner notifications", () => {
     expect(await notifyOwner(db, send)).toBe(0);
   });
 
+  it("emails a withdrawal request once, with the customer and amount but never the account details", async () => {
+    const c = await ensureCustomer(db, "user_w", "wendy@example.com");
+    await adjustBalance(db, c.id, "75000", "seed", "test");
+    await requestWithdrawal(db, c.id, { amountIdr: "60000", method: "ewallet", details: { provider: "GoPay", phoneNumber: "08123456789", accountHolder: "Wendy" } }, deps.encryptionKey);
+    expect(await notifyOwner(db, send)).toBe(1);
+    expect(await notifyOwner(db, send)).toBe(0);
+    expect(sent[0]!.to).toBe("sales@loca.exchange");
+    expect(sent[0]!.subject).toBe("Withdrawal request: Rp 60,000");
+    expect(sent[0]!.text).toContain("wendy@example.com");
+    expect(sent[0]!.text).toContain("https://control.loca.exchange/admin/withdrawals");
+    expect(sent[0]!.text).not.toContain("08123456789");
+  });
+
   it("a failed send is retried on the next run with the same key", async () => {
     await mk();
     const keys: string[] = [];
@@ -107,20 +128,28 @@ describe("owner notifications", () => {
 });
 
 describe("resendSender", () => {
-  const mail: OwnerEmail = { key: "order/1", subject: "s", text: "t" };
+  const mail: Mail = { key: "order/1", to: "sales@loca.exchange", subject: "s", text: "t" };
   const answer = (status: number, body: unknown) => {
     const calls: [string, RequestInit][] = [];
     const fetchFn = (async (url: string, init: RequestInit) => { calls.push([url, init]); return new Response(JSON.stringify(body), { status }); }) as unknown as typeof fetch;
     return { calls, send: resendSender("re_test", "LocaX <login@loca.exchange>", fetchFn) };
   };
 
-  it("sends to the owner's inbox with the idempotency key", async () => {
+  it("sends with the idempotency key; HTML and reply-to only when given", async () => {
     const r = answer(200, { id: "x" });
     await r.send(mail);
     const [url, init] = r.calls[0]!;
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers).toMatchObject({ authorization: "Bearer re_test", "idempotency-key": "order/1" });
     expect(JSON.parse(init.body as string)).toEqual({ from: "LocaX <login@loca.exchange>", to: ["sales@loca.exchange"], subject: "s", text: "t" });
+    await r.send({ ...mail, html: "<p>t</p>", replyTo: "sales@loca.exchange" });
+    expect(JSON.parse(r.calls[1]![1].body as string)).toMatchObject({ html: "<p>t</p>", reply_to: "sales@loca.exchange" });
+  });
+
+  it("tells a refused message (a bad address) apart from a failure worth retrying", async () => {
+    for (const status of [400, 422]) await expect(answer(status, { name: "validation_error" }).send(mail)).rejects.toBeInstanceOf(MailRefused);
+    for (const [status, name] of [[401, "validation_error"], [403, "validation_error"], [422, "invalid_from_address"], [429, "daily_quota_exceeded"], [500, "internal_server_error"]] as const)
+      await expect(answer(status, { name }).send(mail)).rejects.not.toBeInstanceOf(MailRefused);
   });
 
   it("throws on a refusal, so the row stays unsent", async () => {

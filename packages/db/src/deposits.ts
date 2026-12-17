@@ -1,11 +1,11 @@
-import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, sql, type SQLWrapper } from "drizzle-orm";
 import { audit } from "./admin";
 import type { Db } from "./client";
-import { canonicalTxHash, OrderError, recordDeposit, sameDecimal } from "./orders";
+import { canonicalTxHash, LATE_PAYMENT_DAYS, OrderError, recordDeposit, sameDecimal } from "./orders";
 import { depositWatchState, incomingTransfers, networks, orders, type OrderStatus } from "./schema";
 
 /** Standards the deposit watch can read. */
-const WATCHED_STANDARDS = ["TRC-20", "BEP-20"];
+export const WATCHED_STANDARDS = ["TRC-20", "BEP-20"];
 const DAY_MS = 86_400_000;
 
 export type IncomingTransfer = typeof incomingTransfers.$inferSelect;
@@ -29,7 +29,7 @@ export async function saveIncomingTransfers(db: Db, networkId: string, items: Ch
 
 /**
  * What to read: every enabled network's current address, plus the address of every order still open (or just expired)
- * from the last 7 days, because an order keeps the address it was created with even after the network's address changes.
+ * from the last 30 days, because an order keeps the address it was created with even after the network's address changes.
  */
 export async function watchTargets(db: Db, now: Date = new Date()): Promise<WatchTarget[]> {
   const cols = { networkId: networks.id, standard: networks.standard, minConfirmations: networks.minConfirmations };
@@ -38,7 +38,7 @@ export async function watchTargets(db: Db, now: Date = new Date()): Promise<Watc
     .selectDistinct({ ...cols, address: orders.depositAddress })
     .from(orders)
     .innerJoin(networks, eq(orders.networkId, networks.id))
-    .where(and(inArray(orders.status, ["PENDING_DEPOSIT", "EXPIRED"]), gte(orders.createdAt, new Date(now.getTime() - 7 * DAY_MS)), inArray(networks.standard, WATCHED_STANDARDS)));
+    .where(and(inArray(orders.status, ["PENDING_DEPOSIT", "EXPIRED"]), gte(orders.createdAt, new Date(now.getTime() - LATE_PAYMENT_DAYS * DAY_MS)), inArray(networks.standard, WATCHED_STANDARDS)));
   const out = new Map<string, WatchTarget>();
   for (const t of [...current, ...open]) out.set(`${t.networkId}\n${t.address}`, { ...t, address: t.address! });
   return [...out.values()].sort((a, b) => (a.networkId + a.address).localeCompare(b.networkId + b.address));
@@ -69,10 +69,15 @@ export async function latestBlockTime(db: Db, networkId: string, address: string
 }
 
 /**
- * True for a transfer some LocaX order can explain: same network and address, order created in the day before it (any status, so a
- * second payment or one on a cancelled order still counts). The wallet's other income matches no order and stays out of sight.
+ * Whether an order can explain a transfer, by time and amount: placed in the day before it (any amount and status, so a second payment or
+ * one on a cancelled order still counts), or still unpaid from the last 30 days and for this amount. "This amount" allows for an exchange
+ * that rounded the decimals or took its fee (up to 2 USDT) out of it.
  */
-export const fromLocaxOrder = sql<boolean>`exists (select 1 from ${orders} where ${orders.networkId} = ${incomingTransfers.networkId} and ${orders.depositAddress} = ${incomingTransfers.toAddress} and ${orders.createdAt} between ${incomingTransfers.blockTime} - interval '1 day' and ${incomingTransfers.blockTime} + interval '1 minute')`;
+const canExplain = (at: SQLWrapper, amount: SQLWrapper) => sql<boolean>`(${orders.createdAt} <= ${at} + interval '1 minute' and (${orders.createdAt} >= ${at} - interval '1 day' or (
+  ${orders.createdAt} >= ${at} - ${sql.raw(`interval '${LATE_PAYMENT_DAYS} days'`)} and ${orders.status} in ('PENDING_DEPOSIT','EXPIRED','CANCELLED') and ${amount} between ${orders.usdtToSend} - 2 and ${orders.usdtToSend} + 0.01)))`;
+
+/** True for a transfer some order to the same network and address can explain. The wallet's other income matches none and stays out of sight. */
+export const fromLocaxOrder = sql<boolean>`exists (select 1 from ${orders} where ${orders.networkId} = ${incomingTransfers.networkId} and ${orders.depositAddress} = ${incomingTransfers.toAddress} and ${canExplain(incomingTransfers.blockTime, incomingTransfers.amountUsdt)})`;
 
 export async function listIncomingTransfers(db: Db, opts: { status?: TransferStatus; locaxOnly?: boolean; limit?: number }): Promise<IncomingTransfer[]> {
   return db
@@ -94,13 +99,13 @@ export async function getIncomingTransfer(db: Db, id: string): Promise<IncomingT
   return row ?? null;
 }
 
-/** Orders this transfer could be paying: same network and address, open or just expired, created just before it. Equal amounts come first. */
+/** Orders this transfer could be paying: same network and address, open or expired, and able to explain it. Equal amounts come first. */
 export async function suggestOrders(db: Db, t: IncomingTransfer): Promise<{ matches: OrderPick[]; others: OrderPick[] }> {
   const rows: OrderPick[] = await db
     .select({ reference: orders.reference, status: orders.status, usdtToSend: orders.usdtToSend, createdAt: orders.createdAt, customerName: orders.customerName, customerContact: orders.customerContact })
     .from(orders)
-    .where(and(eq(orders.networkId, t.networkId), eq(orders.depositAddress, t.toAddress), inArray(orders.status, ["PENDING_DEPOSIT", "EXPIRED"]), lte(orders.createdAt, new Date(t.blockTime.getTime() + 60_000)), gte(orders.createdAt, new Date(t.blockTime.getTime() - DAY_MS))))
-    .orderBy(desc(orders.createdAt))
+    .where(and(eq(orders.networkId, t.networkId), eq(orders.depositAddress, t.toAddress), inArray(orders.status, ["PENDING_DEPOSIT", "EXPIRED"]), canExplain(sql`${t.blockTime.toISOString()}::timestamptz`, sql`${t.amountUsdt}::numeric`)))
+    .orderBy(sql`${orders.usdtToSend} = ${t.amountUsdt}::numeric desc`, desc(orders.createdAt))
     .limit(20);
   return { matches: rows.filter((o) => sameDecimal(o.usdtToSend, t.amountUsdt)), others: rows.filter((o) => !sameDecimal(o.usdtToSend, t.amountUsdt)) };
 }

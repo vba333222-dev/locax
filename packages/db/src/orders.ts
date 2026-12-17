@@ -1,7 +1,7 @@
 import { atmSplit, calculateQuote, type QuoteBreakdown } from "@locax/pricing";
 import Decimal from "decimal.js";
-import { and, desc, eq, gte, lt, lte, notExists, sql } from "drizzle-orm";
-import { randomBytes } from "node:crypto";
+import { and, desc, eq, gt, gte, isNull, lt, lte, notExists, sql } from "drizzle-orm";
+import { randomBytes, randomInt } from "node:crypto";
 import type { Db } from "./client";
 import { decryptJson, encryptJson } from "./crypto";
 import { getSetting } from "./settings";
@@ -39,7 +39,8 @@ export type OrderErrorCode =
   | "ACCOUNT_REQUIRED"
   | "ATM_TOO_SMALL"
   | "BALANCE_CHANGED"
-  | "METHOD_UNAVAILABLE";
+  | "METHOD_UNAVAILABLE"
+  | "TOO_MANY_ORDERS";
 
 export class OrderError extends Error {
   constructor(
@@ -73,6 +74,8 @@ export interface OrderDeps {
   encryptionKey: Buffer;
   /** Customer accounts are configured: ATM then needs a signed-in customer and pays whole notes, the rest to the balance. */
   accountsEnabled?: boolean;
+  /** Unpaid orders one contact may place in 24 hours; unset = no limit. */
+  maxUnpaidPerContact?: number;
 }
 
 export interface CreateOrderInput {
@@ -101,6 +104,29 @@ export function newReference(): string {
   let s = "";
   for (let i = 0; i < 10; i++) s += ALPHABET[b[i]! & 31];
   return `LX-${s.slice(0, 5)}-${s.slice(5)}`;
+}
+
+/** How long an unpaid order can still be paid late: its exact amount stays reserved, and a late payment is still shown to the admin. */
+export const LATE_PAYMENT_DAYS = 30;
+
+/**
+ * The amount this order asks for: the quoted one plus 0.0001 to 0.0099 USDT that no other unpaid order to the same address has,
+ * so an exact payment names its customer. Call with the network row locked, or two orders could pick the same amount.
+ */
+async function uniqueAmount(tx: Tx, networkId: string, address: string, quoted: string, now: Date): Promise<string> {
+  const base = new Decimal(quoted);
+  const rows = await tx
+    .select({ amount: orders.usdtToSend })
+    .from(orders)
+    .where(and(eq(orders.networkId, networkId), eq(orders.depositAddress, address), isNull(orders.depositTxHash), gte(orders.createdAt, new Date(now.getTime() - LATE_PAYMENT_DAYS * 86_400_000)), gt(orders.usdtToSend, quoted), lt(orders.usdtToSend, base.plus("0.1").toFixed())));
+  const taken = new Set(rows.map((r) => new Decimal(r.amount).toFixed()));
+  const steps = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => base.plus(new Decimal(from + i).div(10_000)).toFixed());
+  for (const range of [steps(1, 99), steps(100, 999)]) {
+    const free = range.filter((a) => !taken.has(a));
+    if (free.length) return free[randomInt(free.length)]!;
+  }
+  // shortcut: 999 unpaid orders for one amount in 30 days repeat one, and the admin is told to check; add a decimal if that ever happens
+  return steps(1, 999)[randomInt(999)]!;
 }
 
 export interface PublicOrder {
@@ -234,6 +260,13 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
         const payoutIdr = new Decimal(q.payoutIdr).plus(balanceUsed).toFixed(0);
         const split = atmNote ? atmSplit(payoutIdr, atmNote) : null;
         if (split && split.atmIdr === "0") throw new OrderError("ATM_TOO_SMALL", "This payout is below one ATM banknote. Pick another payout method or a larger amount.", { noteIdr: atmNote });
+        // one order at a time per network from here: the unpaid count and the unique amount must see each other
+        await tx.select({ id: networks.id }).from(networks).where(eq(networks.id, net.id)).for("no key update");
+        if (deps.maxUnpaidPerContact !== undefined) {
+          const [c] = await tx.select({ n: sql<number>`count(*)::int` }).from(orders).where(and(sql`lower(${orders.customerContact}) = ${contact.toLowerCase()}`, isNull(orders.depositTxHash), gte(orders.createdAt, new Date(now.getTime() - 86_400_000))));
+          if (c!.n >= deps.maxUnpaidPerContact) throw new OrderError("TOO_MANY_ORDERS", "Too many unpaid orders for this contact.");
+        }
+        const usdtToSend = await uniqueAmount(tx, net.id, net.depositAddress!, q.usdtToSend, now);
         const [row] = await tx
           .insert(orders)
           .values({
@@ -242,7 +275,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
             payoutMethod: input.payoutMethod,
             locationSlug,
             usdtAmount: q.usdt,
-            usdtToSend: q.usdtToSend,
+            usdtToSend,
             rateIdr: q.rate,
             rateSource: r.source!,
             rateBasis: r.basis,
@@ -263,7 +296,7 @@ export async function createOrder(db: Db, deps: OrderDeps, input: CreateOrderInp
             remainderIdr: split?.remainderIdr ?? null,
             feeMode: q.serviceFeeMode,
             servicePercent: q.servicePercent,
-            quoteSnapshot: q,
+            quoteSnapshot: { ...q, usdtToSend },
             quoteExpiresAt: expiresAt,
             depositAddress: net.depositAddress!,
             customerName: name,
@@ -423,7 +456,8 @@ export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "no
     const old = row.quoteSnapshot as QuoteBreakdown;
     const result = calculateQuote({ usdt: row.usdtAmount, rate: r.rate!, config: pricing, networkFee: { amount: net!.feeAmount, denomination: net!.feeDenomination as "USDT" | "IDR" }, courierFeeIdr: row.courierFeeIdr, ...(row.promoKind && row.promoValue ? { promo: { kind: row.promoKind as "percent" | "idr", value: row.promoValue } } : {}) });
     if (!result.ok) throw new OrderError("QUOTE_INVALID", result.message, { code: result.code });
-    const q = result.quote;
+    // the deposit is already here (that is why we requote): the amount to send stays the one the customer was given
+    const q = { ...result.quote, usdtToSend: old.usdtToSend };
     // balance used here was already given back when the order expired: a revived order must not spend it twice
     const balanceUsed = (await hasEntry(tx, row.id, "order_use_return")) ? "0" : row.balanceUsedIdr;
     const payoutIdr = new Decimal(q.payoutIdr).plus(balanceUsed).toFixed(0);
@@ -438,7 +472,7 @@ export async function requoteOrder(db: Db, deps: Pick<OrderDeps, "getRate" | "no
         rateIdr: q.rate, rateSource: r.source!, rateBasis: r.basis, rateTransport: r.transport!, rateAgeMs: Math.round(r.ageMs!),
         grossIdr: q.grossIdr, spreadIdr: q.spreadIdr, spreadPercent: q.spreadPercent, promoIdr: q.promoIdr, serviceFeeIdr: q.serviceFeeIdr, networkFeeIdr: q.networkFeeIdr, courierFeeIdr: q.courierFeeIdr, payoutIdr,
         balanceUsedIdr: balanceUsed, ...(split ? { atmIdr: split.atmIdr, remainderIdr: split.remainderIdr } : {}),
-        usdtToSend: q.usdtToSend, feeMode: q.serviceFeeMode, servicePercent: q.servicePercent, quoteSnapshot: q,
+        feeMode: q.serviceFeeMode, servicePercent: q.servicePercent, quoteSnapshot: q,
         quoteExpiresAt: new Date(now.getTime() + validity * 1000), quoteVersion: sql`${orders.quoteVersion} + 1`, updatedAt: now,
       })
       .where(eq(orders.id, row.id))

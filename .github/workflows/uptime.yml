@@ -1,0 +1,30 @@
+# Runs outside our server, so it can tell when the server is down. A failed run makes GitHub email whoever last changed the schedule.
+name: Uptime
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency: uptime
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Pages answer
+        run: |
+          curl -fsS -o /dev/null --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors https://loca.exchange/en || { echo "::error::The site does not answer"; exit 1; }
+          # 403 is fine here: the admin may be limited to known addresses, and GitHub's are not among them
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 3 --retry-delay 20 https://control.loca.exchange/admin/login || true)
+          [ "$code" = 200 ] || [ "$code" = 403 ] || { echo "::error::The admin answers $code"; exit 1; }
+      - name: Database, rate, emails and deposit watch work
+        run: |
+          # three tries over two minutes, so a restart or a short rate gap is not an alarm
+          for try in 1 2 3; do
+            body=$(curl -sS --max-time 20 https://loca.exchange/api/health || true)
+            echo "$body"
+            if jq -e '.ok and .db and .rate != "unavailable" and .jobs.maintenance == "ok" and .jobs.deposits == "ok"' <<<"$body" >/dev/null; then exit 0; fi
+            [ "$try" = 3 ] || sleep 60
+          done
+          echo "::error::Health check failed: $body"
+          exit 1

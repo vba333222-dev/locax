@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { jobHealth } from "@locax/db";
 import { WORKER_URL } from "@/lib/rate-server";
 import { getDb } from "@/lib/server/app";
 import { json } from "@/lib/server/http";
@@ -20,7 +21,9 @@ export async function GET() {
       rate = "unavailable";
     }
   }
+  // late = customers can still order, but emails or incoming payments are not being handled: the monitor alerts on it
+  const jobs = db && dbOk ? await jobHealth(db).catch(() => null) : null;
   // Ready = can serve pages. A missing price is not a web outage (quotes are paused), but a dead database is.
   const ok = dbOk !== false;
-  return json({ ok, db: dbOk, rate }, ok ? 200 : 503);
+  return json({ ok, db: dbOk, rate, jobs }, ok ? 200 : 503);
 }

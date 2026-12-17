@@ -34,7 +34,7 @@ export default async function DepositsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Flash err={sp.err} msg={sp.msg} />
-      <PageTitle title="Deposits" sub="USDT transfers that can belong to a LocaX order. Confirm which order each belongs to, or dismiss it. Other transfers to the wallet are not shown." />
+      <PageTitle title="Deposits" sub="USDT transfers that can belong to a LocaX order, late payments up to 30 days included. Confirm which order each belongs to, or dismiss it. Other transfers to the wallet are not shown." />
 
       <Panel title="Monitoring" className="mb-5">
         {states.length === 0 ? (

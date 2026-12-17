@@ -103,6 +103,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
   const [server, setServer] = useState<string[]>([]);
   const [missing, setMissing] = useState<string[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
+  const trapRef = useRef<HTMLInputElement>(null);
   const [acct, setAcct] = useState<AccountChoice>(NO_ACCOUNT);
   const [acctRefresh, setAcctRefresh] = useState(0);
   const leaving = useRef(false);
@@ -195,7 +196,7 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", payoutDetails: details, ...(promoCode ? { promoCode } : {}), ...(acct.use ? { useBalance: true, expectedBalanceIdr: acct.balanceIdr } : {}) }),
+        body: JSON.stringify({ usdt, networkId, payoutMethod: method, ...(method === "cash" ? { locationSlug: area } : {}), customerName: v.name ?? "", customerContact: v.contact ?? "", website2: trapRef.current?.value ?? "", payoutDetails: details, ...(promoCode ? { promoCode } : {}), ...(acct.use ? { useBalance: true, expectedBalanceIdr: acct.balanceIdr } : {}) }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 201) {
@@ -332,6 +333,10 @@ export function OrderForm({ locale, dict }: { locale: Locale; dict: Pick<Diction
             {busy ? f.submitting : f.submit}
           </Button>
         </Group>
+        {/* for form-filling bots only: out of sight, out of the tab order and hidden from screen readers; the server refuses it when filled */}
+        <div aria-hidden className="absolute -left-[9999px]">
+          <input ref={trapRef} type="text" name="website2" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" />
+        </div>
       </Card>
     </form>
   );

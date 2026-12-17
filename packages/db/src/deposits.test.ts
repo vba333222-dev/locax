@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
@@ -91,10 +92,51 @@ describe("only LocaX transfers", () => {
     expect(await countNewTransfers(db)).toBe(1);
   });
 
-  it("needs the order's own address and a time after the order, within a day", async () => {
+  it("needs the order's own address and a time after the order, within a day unless the amount is the order's", async () => {
     await mk("1000");
-    await saveIncomingTransfers(db, "trc20", [xfer({ txHash: "1".repeat(64), toAddress: ADDR2 }), xfer({ txHash: "2".repeat(64), blockTime: at("09:50") }), xfer({ txHash: "3".repeat(64), blockTime: new Date("2026-12-02T10:01:00Z") }), xfer({ txHash: "4".repeat(64) })]);
+    await saveIncomingTransfers(db, "trc20", [xfer({ txHash: "1".repeat(64), toAddress: ADDR2 }), xfer({ txHash: "2".repeat(64), blockTime: at("09:50") }), xfer({ txHash: "3".repeat(64), amountUsdt: "77", blockTime: new Date("2026-12-02T10:01:00Z") }), xfer({ txHash: "4".repeat(64) })]);
     expect(await shown()).toEqual(["4"]);
+  });
+
+  describe("late payments", () => {
+    const days = (n: number) => new Date(t0.getTime() + n * 86_400_000);
+    const pay = (amountUsdt: string, blockTime: Date) => saveIncomingTransfers(db, "trc20", [xfer({ txHash: randomBytes(32).toString("hex"), amountUsdt, blockTime })]);
+
+    it("keeps one for an unpaid order visible for 30 days, and suggests that order", async () => {
+      const o = await mk("1000");
+      await expireDueOrders(db, days(1));
+      await pay(o.quote.usdtToSend, days(29));
+      expect(await countNewTransfers(db)).toBe(1);
+      expect((await suggestOrders(db, await only())).matches.map((x) => x.reference)).toEqual([o.reference]);
+      expect(await recordTransferDeposit(db, (await only()).id, o.reference, "op", { now: days(29.5) })).toBe("REQUOTE_REQUIRED");
+    });
+
+    it("allows for an exchange that rounded the amount or took its fee from it", async () => {
+      const o = await mk("1000");
+      await expireDueOrders(db, days(1));
+      await pay("999", days(3));
+      expect(await countNewTransfers(db)).toBe(1);
+      expect((await suggestOrders(db, await only())).others.map((x) => x.reference)).toEqual([o.reference]);
+    });
+
+    it("still leaves out the wallet's other income: another amount, a paid order, or after 30 days", async () => {
+      const o = await mk("1000");
+      await expireDueOrders(db, days(1));
+      await pay("900", days(3));
+      await pay("1001", days(3));
+      await pay(o.quote.usdtToSend, days(31));
+      expect(await countNewTransfers(db)).toBe(0);
+      await db.update(orders).set({ status: "COMPLETED" }).where(eq(orders.reference, o.reference));
+      await pay(o.quote.usdtToSend, days(3));
+      expect(await countNewTransfers(db)).toBe(0);
+    });
+
+    it("the exact amount is offered even when many newer orders exist", async () => {
+      const o = await mk("1000");
+      for (let i = 0; i < 25; i++) await mk("500");
+      await pay(o.quote.usdtToSend, at("10:03"));
+      expect((await suggestOrders(db, await only())).matches.map((x) => x.reference)).toEqual([o.reference]);
+    });
   });
 
   it("keeps a wrong amount and a payment on a cancelled order visible: that is a customer's money", async () => {
@@ -109,11 +151,11 @@ describe("suggestOrders", () => {
   it("suggests the order with the same amount, and lists the rest", async () => {
     const o1 = await mk("1000");
     const o2 = await mk("500");
-    await saveIncomingTransfers(db, "trc20", [xfer()]);
+    await saveIncomingTransfers(db, "trc20", [xfer({ amountUsdt: o1.quote.usdtToSend })]);
     const s = await suggestOrders(db, await only());
     expect(s.matches.map((o) => o.reference)).toEqual([o1.reference]);
     expect(s.others.map((o) => o.reference)).toEqual([o2.reference]);
-    expect(s.matches[0]).toMatchObject({ status: "PENDING_DEPOSIT", usdtToSend: "1000.00000000", customerName: "Jane Visitor" });
+    expect(s.matches[0]).toMatchObject({ status: "PENDING_DEPOSIT", usdtToSend: new Decimal(o1.quote.usdtToSend).toFixed(8), customerName: "Jane Visitor" });
   });
 
   it("does not suggest orders on another address or network", async () => {
@@ -134,7 +176,8 @@ describe("suggestOrders", () => {
     await db.update(orders).set({ status: "COMPLETED" }).where(eq(orders.reference, o1.reference));
     const o2 = await mk("1000");
     await db.update(orders).set({ status: "EXPIRED" }).where(eq(orders.reference, o2.reference));
-    await saveIncomingTransfers(db, "trc20", [xfer({ blockTime: at("09:58") }), xfer({ txHash: "d".repeat(64), blockTime: at("10:03") })]);
+    const amountUsdt = o2.quote.usdtToSend;
+    await saveIncomingTransfers(db, "trc20", [xfer({ amountUsdt, blockTime: at("09:58") }), xfer({ amountUsdt, txHash: "d".repeat(64), blockTime: at("10:03") })]);
     const [late, early] = [(await listIncomingTransfers(db, {}))[0]!, (await listIncomingTransfers(db, {}))[1]!];
     // block 09:58 is more than a minute before the order existed (10:00)
     expect((await suggestOrders(db, early)).matches).toHaveLength(0);
@@ -272,10 +315,10 @@ describe("watchTargets", () => {
   it("keeps the old address of open orders", async () => {
     await mk("1000");
     await db.update(networks).set({ depositAddress: ADDR2 }).where(eq(networks.id, "trc20"));
-    const eight = new Date(t0.getTime() - 8 * 86_400_000);
-    await createOrder(db, deps(() => eight), input); // on ADDR2, 8 days old: adds nothing beyond the current address
+    const old = new Date(t0.getTime() - 31 * 86_400_000);
+    await createOrder(db, deps(() => old), input); // on ADDR2, 31 days old: adds nothing beyond the current address
     await db.update(networks).set({ depositAddress: "TThird0000000000000000000000000000" }).where(eq(networks.id, "trc20"));
-    await createOrder(db, deps(() => eight), input);
+    await createOrder(db, deps(() => old), input);
     const done = await mk("1000");
     await db.update(orders).set({ status: "COMPLETED" }).where(eq(orders.reference, done.reference));
     await db.update(networks).set({ depositAddress: ADDR2 }).where(eq(networks.id, "trc20"));
