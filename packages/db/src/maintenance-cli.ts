@@ -2,7 +2,8 @@ import { purgeExpiredSessions } from "./admin";
 import { createDb } from "./client";
 import { notifyCustomers } from "./customer-notify";
 import { markMaintenanceRun } from "./health";
-import { resendSender } from "./mail";
+import { OWNER_EMAIL, resendSender } from "./mail";
+import { notifyOps } from "./ops-notify";
 import { expireDueOrders } from "./orders";
 import { notifyOwner } from "./owner-notify";
 
@@ -20,7 +21,8 @@ try {
     const send = resendSender(key, process.env.EMAIL_FROM ?? "LocaX <login@loca.exchange>");
     const owner = await notifyOwner(db, send);
     const customer = await notifyCustomers(db, send);
-    if (owner || customer) console.log(JSON.stringify({ level: "info", msg: "emails sent", owner, customer }));
+    const ops = await notifyOps(db, send, process.env.OPS_EMAIL || OWNER_EMAIL);
+    if (owner || customer || ops) console.log(JSON.stringify({ level: "info", msg: "emails sent", owner, customer, ops }));
   }
   await markMaintenanceRun(db);
 } finally {

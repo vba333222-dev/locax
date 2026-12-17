@@ -70,14 +70,14 @@ export type LoginResult =
   | { ok: true; token: string; user: AdminUser; expiresAt: Date }
   | { ok: false; reason: "INVALID" | "LOCKED" | "TOTP_REQUIRED" | "TOTP_NOT_SET_UP" };
 
-export async function login(db: Db, p: { email: string; password: string; totp?: string; requireTotp: boolean; key: Buffer; now?: Date }): Promise<LoginResult> {
+export async function login(db: Db, p: { email: string; password: string; totp?: string; requireTotp: boolean; key: Buffer; now?: Date; from?: { ip: string; device: string } }): Promise<LoginResult> {
   const now = p.now ?? new Date();
   const email = normEmail(p.email);
   const [u] = await db.select().from(adminUsers).where(eq(adminUsers.email, email));
   if (!u) {
     dummyHash ??= hashPassword("not-a-real-password");
     await verifyPassword(p.password, await dummyHash);
-    await db.insert(auditLog).values({ actor: "unknown", action: "login.fail", target: email.slice(0, 200), detail: { reason: "unknown user" } });
+    await db.insert(auditLog).values({ actor: "unknown", action: "login.fail", target: email.slice(0, 200), detail: { reason: "unknown user", ...p.from } });
     return { ok: false, reason: "INVALID" };
   }
   if (u.disabled) return { ok: false, reason: "INVALID" };
@@ -87,7 +87,7 @@ export async function login(db: Db, p: { email: string; password: string; totp?:
     const n = u.failedAttempts + 1;
     const lock = n >= MAX_FAILED;
     await db.update(adminUsers).set({ failedAttempts: lock ? 0 : n, lockedUntil: lock ? new Date(now.getTime() + LOCK_MS) : null }).where(eq(adminUsers.id, u.id));
-    await db.insert(auditLog).values({ actor: email, action: lock ? "login.lockout" : "login.fail", target: u.id, detail: { reason: why } });
+    await db.insert(auditLog).values({ actor: email, action: lock ? "login.lockout" : "login.fail", target: u.id, detail: { reason: why, ...p.from } });
     return { ok: false, reason: "INVALID" } as const;
   };
 
@@ -107,7 +107,7 @@ export async function login(db: Db, p: { email: string; password: string; totp?:
   await db.transaction(async (tx) => {
     await tx.update(adminUsers).set({ failedAttempts: 0, lockedUntil: null, ...(step !== null ? { totpLastStep: step } : {}) }).where(eq(adminUsers.id, u.id));
     await tx.insert(adminSessions).values({ idHash: sha256(token), userId: u.id, expiresAt, createdAt: now });
-    await tx.insert(auditLog).values({ actor: email, action: "login.ok", target: u.id });
+    await tx.insert(auditLog).values({ actor: email, action: "login.ok", target: u.id, detail: p.from ?? null });
   });
   return { ok: true, token, user: { id: u.id, email: u.email, role: u.role as AdminRole }, expiresAt };
 }

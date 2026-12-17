@@ -353,6 +353,8 @@ export const auditLog = pgTable(
     target: text("target"),
     detail: jsonb("detail"),
     createdAt: ts("created_at").notNull().defaultNow(),
+    /** When the email about this entry went out; only admin sign-ins and lockouts are ever emailed. */
+    alertedAt: ts("alerted_at"),
   },
   (t) => [index("audit_created_idx").on(t.createdAt)],
 );

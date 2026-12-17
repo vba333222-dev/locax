@@ -12,6 +12,7 @@ import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { userAgent } from "next/server";
 import { z } from "zod";
 import { allow, WORKER_URL } from "@/lib/rate-server";
 import { WATCHED_STANDARDS } from "./deposits/monitoring";
@@ -24,11 +25,17 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const ipOf = async () => ((await headers()).get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
 
 // ---------- auth ----------
+/** "Firefox on Ubuntu", for the sign-in alert. */
+const deviceOf = async () => {
+  const { browser, os } = userAgent({ headers: await headers() });
+  return `${browser.name ?? "Unknown browser"} on ${os.name ?? "unknown system"}`.slice(0, 100);
+};
+
 export async function loginAction(f: FormData): Promise<void> {
   const db = getDb();
   if (!db) redirect(flash("/admin/login", "err", "Admin is not configured."));
   if (!allow(`login:${await ipOf()}`, Number(process.env.ADMIN_LOGIN_RATE_LIMIT ?? 10), 15 * 60_000)) redirect(flash("/admin/login", "err", "Too many attempts. Try again later."));
-  const r = await login(db, { email: str(f, "email"), password: String(f.get("password") ?? ""), totp: str(f, "code") || undefined, requireTotp: requireTotpForStaff(), key: adminKey() });
+  const r = await login(db, { email: str(f, "email"), password: String(f.get("password") ?? ""), totp: str(f, "code") || undefined, requireTotp: requireTotpForStaff(), key: adminKey(), from: { ip: await ipOf(), device: await deviceOf() } });
   if (!r.ok) {
     const msg = r.reason === "TOTP_REQUIRED" ? "Enter your authenticator code." : r.reason === "LOCKED" ? "Account temporarily locked. Try again later." : r.reason === "TOTP_NOT_SET_UP" ? "Two-factor authentication is not set up for this account. Ask an owner." : "Invalid credentials.";
     redirect(flash("/admin/login", "err", msg));

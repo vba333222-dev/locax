@@ -6,7 +6,7 @@ Nothing here has been deployed. This is how to run LocaX once you decide to. Rea
 - **Postgres 16** (private network only).
 - **market-worker** (private; outbound to Indodax and Tokocrypto; listens on 127.0.0.1:4100).
 - **web** (Next.js, port 3000) behind an **nginx** reverse proxy that terminates TLS. See `deploy/`.
-- **maintenance job** every minute (`npm run maintenance -w packages/db`): expires overdue quotes, purges old admin sessions, and sends email through Resend (needs `RESEND_API_KEY`; a failed send is retried every minute). To the owner (sales@loca.exchange): each new order, each incoming USDT transfer of 1 USDT or more that a LocaX order can explain, and each balance withdrawal request. To the customer, if their contact is an email address or they were signed in: order received, USDT received (when an admin records the deposit), payout completed. An address Resend refuses is skipped and logged. Quotes also expire lazily when read, so a late job is not a correctness problem.
+- **maintenance job** every minute (`npm run maintenance -w packages/db`): expires overdue quotes, purges old admin sessions, and sends email through Resend (needs `RESEND_API_KEY`; a failed send is retried every minute). To the owner (sales@loca.exchange): each new order, each incoming USDT transfer of 1 USDT or more that a LocaX order can explain, and each balance withdrawal request. To whoever looks after the system (`OPS_EMAIL`): each admin sign-in and lockout, with the IP address and device. To the customer, if their contact is an email address or they were signed in: order received, USDT received (when an admin records the deposit), payout completed. An address Resend refuses is skipped and logged. Quotes also expire lazily when read, so a late job is not a correctness problem.
 
 ## Environment
 Copy the examples and fill them, outside git, `chmod 600`:
@@ -54,7 +54,7 @@ From a machine with normal internet: `INDODAX_WS_TOKEN=... npm run probe`. All c
 Nightly `pg_dump -Fc` to encrypted off-host storage, retention per your policy, and a **quarterly restore test**. Keep `DATA_ENCRYPTION_KEY` in a separate secret store.
 
 ## Monitoring
-UptimeRobot (the owner's account, free plan, every 5 minutes, alerts by email) watches two addresses from outside the server:
+UptimeRobot (the account of whoever looks after the system, free plan, every 5 minutes, alerts by email) watches two addresses from outside the server:
 
 - `https://loca.exchange/api/health?all`: 503 when the database, market rate, maintenance job (emails included) or deposit watch is not working. Open it in a browser to see which part.
 - `https://loca.exchange/en`: the site itself.
