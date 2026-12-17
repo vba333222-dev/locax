@@ -45,7 +45,7 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<false | "email" | "provider">(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -53,6 +53,19 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
   useEffect(() => {
     if (isSignedIn) router.replace(target);
   }, [isSignedIn, router, target]);
+
+  // Clerk keeps an unfinished attempt in the browser. Once that one has expired, or was for an email code, its sso() returns without
+  // going anywhere and without an error, so the email step always starts from a clean one.
+  useEffect(() => {
+    if (step === "email" && !busy && signIn.id) void signIn.reset();
+  }, [step, busy, signIn]);
+
+  // Back from Google can restore this page exactly as it was left: waiting
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => e.persisted && setBusy(false);
+    addEventListener("pageshow", restored);
+    return () => removeEventListener("pageshow", restored);
+  }, []);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -65,7 +78,7 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
 
   // Google / Apple: Clerk sends the browser to the provider and back to our callback page, which finishes sign-in or sign-up
   async function withProvider(strategy: "oauth_google" | "oauth_apple") {
-    setBusy(true);
+    setBusy("provider");
     setError(null);
     const { error: err } = await signIn.sso({ strategy, redirectUrl: target, redirectCallbackUrl: `${localeHref(locale, "/sso-callback")}?redirect=${encodeURIComponent(target)}` });
     if (err) {
@@ -77,7 +90,7 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t.errors.email);
-    setBusy(true);
+    setBusy("email");
     setError(null);
     const created = await signIn.create({ identifier: email.trim(), signUpIfMissing: true });
     const sent = created.error ? created : await signIn.emailCode.sendCode();
@@ -92,7 +105,7 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
   async function verify(value: string) {
     if (busy) return;
     if (!/^\d{6}$/.test(value)) return setError(t.errors.code);
-    setBusy(true);
+    setBusy("email");
     setError(null);
     const { error: err } = await signIn.emailCode.verifyCode({ code: value });
     if (clerkCode(err) === "sign_up_if_missing_transfer") {
@@ -117,12 +130,12 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
             <>
           <div className="grid gap-2.5">
             {PROVIDERS.includes("google") && (
-            <button type="button" onClick={() => void withProvider("oauth_google")} disabled={busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-mist-50 px-6 font-semibold text-night-950 transition-[background-color,transform] duration-200 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
-              <GoogleMark /> {t.google}
+            <button type="button" onClick={() => void withProvider("oauth_google")} disabled={!!busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-mist-50 px-6 font-semibold text-night-950 transition-[background-color,transform] duration-200 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60">
+              {busy === "provider" ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <GoogleMark />} {t.google}
             </button>
             )}
             {PROVIDERS.includes("apple") && (
-            <button type="button" onClick={() => void withProvider("oauth_apple")} disabled={busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-black px-6 font-semibold text-white ring-1 ring-inset ring-mist-50/20 transition-[background-color,transform] duration-200 hover:bg-night-800 disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="button" onClick={() => void withProvider("oauth_apple")} disabled={!!busy} className="press inline-flex min-h-13 items-center justify-center gap-3 rounded-full bg-black px-6 font-semibold text-white ring-1 ring-inset ring-mist-50/20 transition-[background-color,transform] duration-200 hover:bg-night-800 disabled:cursor-not-allowed disabled:opacity-60">
               <AppleMark /> {t.apple}
             </button>
             )}
@@ -134,9 +147,9 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
           )}
         <form onSubmit={sendCode} noValidate className="grid gap-5">
           <Input label={t.email} name="email" type="email" autoComplete="email" inputMode="email" spellCheck={false} autoCapitalize="off" required value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} />
-          <Button type="submit" variant="primary" size="lg" disabled={busy} aria-busy={busy}>
-            {busy ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <Mail aria-hidden className="size-5" />}
-            {busy ? t.sending : t.send}
+          <Button type="submit" variant="primary" size="lg" disabled={!!busy} aria-busy={busy === "email"}>
+            {busy === "email" ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <Mail aria-hidden className="size-5" />}
+            {busy === "email" ? t.sending : t.send}
           </Button>
         </form>
         </div>
@@ -158,7 +171,7 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
             }}
             error={error ?? undefined}
           />
-          <Button type="submit" variant="primary" size="lg" disabled={busy} aria-busy={busy}>
+          <Button type="submit" variant="primary" size="lg" disabled={!!busy} aria-busy={!!busy}>
             {busy && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
             {busy ? t.verifying : t.verify}
           </Button>
@@ -166,7 +179,7 @@ export function SignInForm({ locale, t }: { locale: Locale; t: T }) {
             <button type="button" onClick={() => (setStep("email"), setError(null))} className="min-h-11 font-medium text-mist-200 underline-offset-4 hover:text-mist-50 hover:underline">
               {t.otherEmail}
             </button>
-            <button type="button" onClick={() => void sendCode()} disabled={wait > 0 || busy} className="min-h-11 font-medium text-ember-300 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-mist-300 disabled:no-underline">
+            <button type="button" onClick={() => void sendCode()} disabled={wait > 0 || !!busy} className="min-h-11 font-medium text-ember-300 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-mist-300 disabled:no-underline">
               <span aria-live="polite">{wait > 0 ? fmt(t.resendIn, { s: String(wait) }) : t.resend}</span>
             </button>
           </div>
