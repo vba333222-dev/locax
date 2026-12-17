@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { networks, orders, seed, setSetting, type Db } from "@locax/db";
+import { networks, orders, seed, setSetting, settings, setWatchState, type Db } from "@locax/db";
 import { createTestDb } from "@locax/db/testing";
 
 const state: { db: Db | null } = { db: null };
@@ -64,8 +64,20 @@ describe("order form against bots", () => {
 
 describe("health for the uptime monitor", () => {
   it("says which background job is late, without turning the site itself unhealthy", async () => {
-    const r = await health();
+    const r = await health(new Request("http://localhost/api/health"));
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ ok: true, db: true, rate: "ok", jobs: { maintenance: "late", deposits: "late" } });
+  });
+
+  it("?all answers 503 until every part works, so a plain status check is enough", async () => {
+    const all = async () => (await health(new Request("http://localhost/api/health?all"))).status;
+    expect(await all()).toBe(503);
+    await state.db!.insert(settings).values({ key: "maintenance_last_run", value: true });
+    expect(await all()).toBe(503); // the deposit watch is still late
+    await setWatchState(state.db!, "trc20", "TXyzExampleAddressForTestsOnly000000000", { state: "watching", lastOkAt: new Date() });
+    expect(await all()).toBe(200);
+    vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
+    expect(await all()).toBe(503); // no market rate
+    expect((await health(new Request("http://localhost/api/health"))).status).toBe(200);
   });
 });

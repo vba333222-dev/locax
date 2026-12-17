@@ -54,6 +54,11 @@ From a machine with normal internet: `INDODAX_WS_TOKEN=... npm run probe`. All c
 Nightly `pg_dump -Fc` to encrypted off-host storage, retention per your policy, and a **quarterly restore test**. Keep `DATA_ENCRYPTION_KEY` in a separate secret store.
 
 ## Monitoring
-`.github/workflows/uptime.yml` runs on GitHub, so it still works when the server is down. Every 10 minutes it checks the home page, the admin sign-in page and `GET /api/health`, and fails when the site, database, market rate, maintenance job (emails included) or deposit watch is not working. GitHub then emails the person who last changed the schedule (GitHub > Settings > Notifications > Actions must be on). GitHub can start a scheduled run late, and switches schedules off after 60 days without a commit: re-enable it under Actions > Uptime.
+UptimeRobot (the owner's account, free plan, every 5 minutes, alerts by email) watches two addresses from outside the server:
 
-`/api/health` answers 200 or 503 (503 = database down) with `jobs.maintenance` and `jobs.deposits`: `late` means no full run, or no successful chain read, for 10 minutes. Also watch by hand: orders stuck in DEPOSIT_RECEIVED/UNDER_REVIEW, disk and DB size.
+- `https://loca.exchange/api/health?all`: 503 when the database, market rate, maintenance job (emails included) or deposit watch is not working. Open it in a browser to see which part.
+- `https://loca.exchange/en`: the site itself.
+
+Do not monitor the admin host: it answers 403 to unknown addresses when its allowlist is on.
+
+Without `?all`, `/api/health` answers 503 only when the database is down (the deploy check uses this). Both show `jobs.maintenance` and `jobs.deposits`: `late` means no full run, or no successful chain read, for 10 minutes. Also watch by hand: orders stuck in DEPOSIT_RECEIVED/UNDER_REVIEW, disk and DB size.
