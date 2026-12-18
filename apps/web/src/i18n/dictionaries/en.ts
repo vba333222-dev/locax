@@ -571,6 +571,7 @@ export const en = {
     "title": "Your first exchange, step by step",
     "intro": "Never sent USDT before? This takes five minutes and covers the two mistakes that can't be undone.",
     "readTime": "5 minute read",
+    "updated": "Updated",
     "contents": "Contents",
     "need": {
       "title": "What you need",

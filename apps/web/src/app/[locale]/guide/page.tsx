@@ -58,6 +58,7 @@ export default async function GuidePage({ params }: LocaleParams) {
     { id: "safety", title: g.safety.title },
   ];
 
+  const updated = PAGE_UPDATED["/guide"]!;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -66,7 +67,7 @@ export default async function GuidePage({ params }: LocaleParams) {
     inLanguage: locale,
     mainEntityOfPage: `${SITE_URL}${localeHref(locale, "/guide")}`,
     datePublished: "2026-12-04",
-    dateModified: PAGE_UPDATED["/guide"],
+    dateModified: updated,
     author: { "@id": `${SITE_URL}/#business` },
     publisher: { "@id": `${SITE_URL}/#business` },
   };
@@ -79,8 +80,13 @@ export default async function GuidePage({ params }: LocaleParams) {
         <Mood />
         <section data-glow="0.85" data-warm="0.6" className="pb-16 pt-12 sm:pt-20 lg:pb-24 lg:pt-28">
           <Container>
-            <p data-reveal="fade-load" className="text-sm font-medium text-ember-300">
-              {g.readTime}
+            <p data-reveal="fade-load" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-ember-300">
+              <span>{g.readTime}</span>
+              <span aria-hidden className="size-1 rounded-full bg-mist-50/25" />
+              {/* the same date the Article data carries; UTC so the day never shifts with the server's zone */}
+              <span className="whitespace-nowrap text-mist-300">
+                {g.updated} <time dateTime={updated}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(updated))}</time>
+              </span>
             </p>
             <SplitText as="h1" text={g.title} locale={locale} className="hero-display mt-4 max-w-4xl font-dusk-display" onLoad />
             <p data-reveal="fade-load" className="mt-6 max-w-xl text-pretty text-lg text-mist-200 sm:text-xl">

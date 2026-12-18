@@ -569,6 +569,7 @@ export const ja: Dictionary = {
     "title": "はじめての両替を、一歩ずつ",
     "intro": "USDT を送ったことがない方へ。5分で、取り返しのつかない2つのミスを避ける方法がわかります。",
     "readTime": "約5分",
+    "updated": "更新",
     "contents": "目次",
     "need": {
       "title": "必要なもの",

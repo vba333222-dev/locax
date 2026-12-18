@@ -569,6 +569,7 @@ export const zh: Dictionary = {
     "title": "第一次兑换，一步一步来",
     "intro": "从没发送过 USDT？五分钟读完，了解两个无法挽回的错误。",
     "readTime": "约 5 分钟",
+    "updated": "更新于",
     "contents": "目录",
     "need": {
       "title": "需要准备",
