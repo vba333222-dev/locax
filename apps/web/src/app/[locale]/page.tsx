@@ -42,6 +42,7 @@ export default async function Home({ params }: LocaleParams) {
   // Structured data mirrors exactly the questions visible on the page.
   // The business itself: no storefront address (cash is delivered), so the service area carries the place.
   const area = (name: string) => ({ "@type": "City", name, containedInPlace: { "@type": "AdministrativeArea", name: "Bali, Indonesia" } });
+  const sameAs = (process.env.NEXT_PUBLIC_SAME_AS ?? "").split(",").map((u) => u.trim()).filter(Boolean);
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -56,6 +57,8 @@ export default async function Home({ params }: LocaleParams) {
         areaServed: [area("Kuta"), area("Denpasar")],
         currenciesAccepted: "USDT",
         knowsLanguage: ["en", "ru", "zh", "ja"],
+        // Real public profiles only, set per deploy; omitted when none are listed.
+        ...(sameAs.length ? { sameAs } : {}),
       },
       {
         "@type": "FAQPage",

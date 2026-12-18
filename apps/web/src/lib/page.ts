@@ -4,6 +4,20 @@ import { isLocale, localeHref, locales, type Locale } from "@/i18n/config";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
+/** When each page's content last really changed (YYYY-MM-DD); bump it with the edit. Feeds the sitemap lastmod and the guide's dateModified. */
+export const PAGE_UPDATED: Record<string, string> = {
+  "": "2026-12-06",
+  "/kuta": "2026-12-06",
+  "/denpasar": "2026-12-06",
+  "/rate": "2026-12-07",
+  "/cash-in-bali": "2026-12-07",
+  "/guide": "2026-12-04",
+  "/track": "2026-12-05",
+  "/terms": "2026-12-06",
+  "/privacy": "2026-12-06",
+  "/risk-disclosure": "2026-12-06",
+};
+
 export type LocaleParams = { params: Promise<{ locale: string }> };
 
 /** Resolve and validate the locale route param, 404 on anything else. */

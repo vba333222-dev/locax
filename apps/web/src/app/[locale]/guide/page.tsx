@@ -13,7 +13,7 @@ import { Shader } from "@/components/motion/Shader";
 import { SplitText } from "@/components/motion/SplitText";
 import { getDictionary } from "@/i18n";
 import { localeHref } from "@/i18n/config";
-import { pageMetadata, resolveLocale, type LocaleParams } from "@/lib/page";
+import { PAGE_UPDATED, pageMetadata, resolveLocale, SITE_URL, type LocaleParams } from "@/lib/page";
 import { getRateMode } from "@/lib/rate-server";
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
@@ -58,8 +58,22 @@ export default async function GuidePage({ params }: LocaleParams) {
     { id: "safety", title: g.safety.title },
   ];
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: g.title,
+    description: g.metaText,
+    inLanguage: locale,
+    mainEntityOfPage: `${SITE_URL}${localeHref(locale, "/guide")}`,
+    datePublished: "2026-12-04",
+    dateModified: PAGE_UPDATED["/guide"],
+    author: { "@id": `${SITE_URL}/#business` },
+    publisher: { "@id": `${SITE_URL}/#business` },
+  };
+
   return (
     <PageTransition>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div data-surface="dark" className="relative isolate overflow-x-clip text-mist-50">
         <Shader fixed />
         <Mood />
