@@ -36,7 +36,7 @@ function NavLink({ href, ...rest }: React.ComponentProps<"a"> & { href: string }
 
 const languages = [
   { id: "en", label: "EN", name: "English" },
-  { id: "ru", label: "RU", name: "Русский" },
+  { id: "ru", label: "RU", name: "RU Русский" },
   { id: "zh", label: "中", name: "中文" },
   { id: "ja", label: "日", name: "日本語" },
 ] as const satisfies ReadonlyArray<{ id: Locale; label: string; name: string }>;
