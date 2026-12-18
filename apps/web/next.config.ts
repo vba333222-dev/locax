@@ -61,6 +61,10 @@ const config: NextConfig = {
       { source: "/:locale(en|ru|zh|ja)/:page(exchange|how-it-works|faq|contact|about|design|locations)", destination: "/:locale", permanent: false },
       { source: "/:locale(en|ru|zh|ja)/locations/:slug(kuta|denpasar)", destination: "/:locale/:slug", permanent: true },
       { source: "/:locale(en|ru|zh|ja)/locations/:slug", destination: "/:locale", permanent: false },
+      // Page paths without a language (Google probes them) land on the English page, not a 404.
+      { source: "/:page(cash-in-bali|terms|privacy|risk-disclosure|guide|rate|kuta|denpasar|track)", destination: "/en/:page", permanent: true },
+      // Crawlers and browsers ask for /favicon.ico by habit; the icon is the SVG.
+      { source: "/favicon.ico", destination: "/icon.svg", permanent: false },
     ];
   },
 };
